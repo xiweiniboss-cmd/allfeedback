@@ -77,7 +77,6 @@
   function fmtCN(ms) { return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' '); }
   function fmtPoints(n) {
     if (typeof n !== 'number' || !isFinite(n)) return '—';
-    if (Math.round(n) === n) return String(n);
     return String(n);
   }
   function fmtBalanceTime(iso) {
