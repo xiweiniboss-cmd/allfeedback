@@ -5,6 +5,7 @@
 - 部署：Cloudflare Pages（Functions），项目名 `allfeedback`，输出目录 `public`
 - 数据：与各站共用 KV 命名空间 `FEEDBACK_KV` 和 R2 存储桶 `xhs-feedback-files`（`FEEDBACK_BUCKET`）；解析失败统计读 D1 数据库 `parse_log`（`PARSE_DB`）
 - 登录：环境变量 `FEEDBACK_ADMIN_KEY`（密钥类型）
+- RedFox 余额：环境变量 `BALANCE_TOKEN`（密钥类型，与 alljiexi 生产环境同一份只读令牌）
 
 ## 目录
 
@@ -36,6 +37,7 @@
 | `GET /api/blocklist` | 黑名单 |
 | `POST /api/block` / `POST /api/unblock` | JSON `{type: "ip"|"device"|"fp", value, note}`，同源；IPv6 统一按 /64 存 |
 | `GET /api/failures` | 解析失败统计（只读）：`days`(7/30) `site`；各站近 7 / 30 天次数、每天次数、主要原因、常见报错、最新 50 条样本 |
+| `GET /api/redfox-balance` | 已登录管理员查询 RedFox 积分余额（总 / 免费 / 付费 + 查询时间）。服务端用 `BALANCE_TOKEN` 向 alljiexi 的只读接口查询，浏览器拿不到令牌；未配置令牌返回 503 |
 
 ## 安全边界
 

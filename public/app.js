@@ -36,6 +36,7 @@
     play: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM10 8l6 4-6 4z',
     image: 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
     broken: 'M2 2l20 20M10.41 10.41a2 2 0 1 1-2.83-2.83M21 15l-3.09-3.09M13.5 13.5L6 21M3 3a2 2 0 0 0-1 1.73V19a2 2 0 0 0 2 2h14.27M21 16V5a2 2 0 0 0-2-2H8',
+    coin: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v12M16 10H9.5a2.5 2.5 0 0 0 0 5H14',
   };
   function icon(name) {
     var s = document.createElementNS(SVGNS, 'svg');
@@ -74,6 +75,32 @@
   }
   function dayCN(ms) { return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 10); }
   function fmtCN(ms) { return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' '); }
+  function fmtPoints(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '—';
+    if (Math.round(n) === n) return String(n);
+    return String(n);
+  }
+  function fmtBalanceTime(iso) {
+    var ms = Date.parse(iso);
+    if (!ms) return '';
+    return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ') + ' 北京时间';
+  }
+  async function loadBalance() {
+    var btn = $('balanceRefreshBtn');
+    if (btn) btn.disabled = true;
+    $('balanceTotal').textContent = '…';
+    var j = await api('/api/redfox-balance');
+    if (btn) btn.disabled = false;
+    if (!j.ok) {
+      $('balanceTotal').textContent = '—';
+      $('balanceDetail').textContent = j.error || '暂时无法查询余额';
+      $('balanceTime').textContent = '';
+      return;
+    }
+    $('balanceTotal').textContent = fmtPoints(j.totalAvailablePoints);
+    $('balanceDetail').textContent = '免费 ' + fmtPoints(j.freeAvailablePoints) + ' · 付费 ' + fmtPoints(j.paidAvailablePoints);
+    $('balanceTime').textContent = fmtBalanceTime(j.checkedAt);
+  }
 
   /* ---------- 复制 ---------- */
   function copyFallback(text) {
@@ -1163,7 +1190,7 @@
     });
   })();
 
-  function reloadAll() { renderKpisLoading(); loadStats(); loadPage(true); if (state.view === 'pf') loadPf(); if (state.view === 'pl') { loadPl(true); loadPlStats(); } if (state.view === 'bl') loadBl(); }
+  function reloadAll() { renderKpisLoading(); loadBalance(); loadStats(); loadPage(true); if (state.view === 'pf') loadPf(); if (state.view === 'pl') { loadPl(true); loadPlStats(); } if (state.view === 'bl') loadBl(); }
   var qTimer;
   $('fQ').addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(function () { loadPage(true); }, 350); });
   $('fQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(qTimer); loadPage(true); } });
@@ -1173,6 +1200,8 @@
   $('moreBtn').addEventListener('click', function () { loadPage(false); });
   $('refreshBtn').appendChild(icon('refresh'));
   $('refreshBtn').addEventListener('click', function () { reloadAll(); toast('已刷新'); });
+  $('balanceRefreshBtn').appendChild(icon('refresh'));
+  $('balanceRefreshBtn').addEventListener('click', function () { loadBalance(); });
   $('logoutBtnM').appendChild(icon('logout'));
   $('logoutBtnM').addEventListener('click', logout);
   var lb = $('logoutBtn'); lb.appendChild(icon('logout')); lb.appendChild(el('span', null, '退出登录')); lb.addEventListener('click', logout);
