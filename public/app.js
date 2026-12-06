@@ -89,8 +89,12 @@
     clearTimeout(toast._t); toast._t = setTimeout(function () { e.hidden = true; }, 2400);
   }
   var TZ = 'Asia/Shanghai';
+  function fmtDateTime(ms) {
+    if (!ms) return '';
+    return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  }
   function fmtAbs(ms) {
-    return new Date(ms).toLocaleString('zh-CN', { hour12: false, timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return fmtDateTime(ms);
   }
   function fmtHM(ms) {
     return new Date(ms).toLocaleString('zh-CN', { hour12: false, timeZone: TZ, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -350,7 +354,9 @@
       var top = el('div', 'cs-top');
       top.appendChild(el('span', 'chip site', s.siteLabel || SITES[s.site] || s.site));
       if (s.status === 'closed') top.appendChild(el('span', 'chip st-done', '已结束'));
-      var tm = el('span', 'cs-time', s.lastMsgAt ? fmtRel(s.lastMsgAt) : fmtRel(s.createdAt));
+      var ts = s.lastMsgAt || s.createdAt;
+      var tm = el('span', 'cs-time', ts ? fmtDateTime(ts) : '');
+      if (ts) tm.title = fmtRel(ts) + ' · 北京时间 ' + fmtDateTime(ts);
       top.appendChild(tm);
       item.appendChild(top);
 
