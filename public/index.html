@@ -120,6 +120,7 @@
                 <div class="chat-peer-meta muted small" id="chatPeerMeta"></div>
               </div>
               <div class="chat-room-acts">
+                <button type="button" class="act-btn" id="chatCopyAllBtn" title="复制整段对话内容">复制对话</button>
                 <button type="button" class="act-btn" id="chatLookParsesBtn" title="查看该用户的解析记录">解析记录</button>
                 <button type="button" class="act-btn" id="chatToggleStatusBtn">结束对话</button>
                 <button type="button" class="act-btn danger" id="chatBlockIpBtn">拉黑 IP</button>
@@ -131,13 +132,14 @@
 
             <form class="chat-composer" id="chatForm" novalidate>
               <div class="chat-pick-preview" id="chatPickPreview" hidden>
-                <img id="chatPickImg" alt="待发送图片">
+                <img id="chatPickImg" alt="待发送图片" hidden>
+                <video id="chatPickVid" muted playsinline hidden></video>
                 <span class="muted small" id="chatPickName"></span>
                 <button type="button" class="btn ghost sm" id="chatPickClear">移除</button>
               </div>
               <div class="chat-compose-row">
-                <button type="button" class="icon-btn" id="chatImgBtn" aria-label="发送图片" title="发送图片（也支持直接粘贴截图）"></button>
-                <input type="file" id="chatImgInput" accept="image/*" hidden>
+                <button type="button" class="icon-btn" id="chatImgBtn" aria-label="发送图片或视频" title="发送图片或视频（支持直接粘贴图片）"></button>
+                <input type="file" id="chatImgInput" accept="image/*,video/*" hidden>
                 <textarea id="chatInput" rows="2" maxlength="2000" placeholder="输入回复…（Enter 发送，Shift+Enter 换行，可直接粘贴截图）"></textarea>
                 <button type="submit" class="btn primary" id="chatSendBtn">发送</button>
               </div>

@@ -20,6 +20,7 @@
       summary: null,
       activeId: '',
       activeSession: null,
+      messages: [],
       lastMsgId: 0,
       renderedIds: {},
       unreadTotal: 0,
@@ -61,6 +62,7 @@
     trend: 'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',
     play: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM10 8l6 4-6 4z',
     image: 'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
+    download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
     chat: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
     back: 'M19 12H5M12 19l-7-7 7-7',
   };
@@ -416,25 +418,106 @@
     $('chatLookParsesBtn').hidden = !(s.ip || s.deviceId);
   }
 
+  function chatFileUrl(m, download) {
+    var u = '/api/file?key=' + encodeURIComponent(m.attKey);
+    if (download) u += '&download=1&name=' + encodeURIComponent(m.attName || m.attKey.split('/').pop());
+    return u;
+  }
+
+  async function downloadChatFile(m, btn) {
+    if (!m || !m.attKey) return;
+    if (btn) btn.disabled = true;
+    var st = 0;
+    try {
+      var r = await fetch(chatFileUrl(m, false), { credentials: 'same-origin', cache: 'no-store', headers: { Range: 'bytes=0-0' } });
+      try { if (r.body && r.body.cancel) r.body.cancel(); } catch (e) {}
+      if (r.status === 401) showLogin('登录已过期，请重新登录');
+      st = r.status === 416 ? 200 : r.status;
+    } catch (e) { st = 0; }
+    if (btn) btn.disabled = false;
+    if (st >= 200 && st < 300) {
+      var a = el('a');
+      a.href = chatFileUrl(m, true);
+      a.setAttribute('download', '');
+      a.rel = 'noopener';
+      a.hidden = true;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); }, 1000);
+      toast('开始下载：' + (m.attName || m.attKey.split('/').pop()));
+    } else if (st !== 401) {
+      toast(st === 404 ? '文件不存在（可能已删除）' : st === 0 ? '网络错误，下载失败' : '下载失败（HTTP ' + st + '）');
+    }
+  }
+
+  function chatTranscriptText(s, msgs) {
+    var geo = [s.country, s.region, s.city].filter(Boolean).join(' · ');
+    var head = [
+      '站点：' + (s.siteLabel || SITES[s.site] || s.site),
+      s.ip ? 'IP：' + s.ip + (geo ? '（' + geo + '）' : '') : (geo ? '地区：' + geo : ''),
+      s.page ? '页面：' + s.page : '',
+      '会话：' + s.id,
+    ].filter(Boolean).join('\n');
+    var lines = (msgs || []).map(function (m) {
+      var who = m.sender === 'admin' ? '站长' : '访客';
+      var tm = m.createdAt ? fmtAbs(m.createdAt) : '';
+      var parts = [];
+      if (m.body) parts.push(m.body);
+      if (m.attKey) parts.push('[附件：' + (m.attName || m.attKey.split('/').pop()) + ']');
+      return '[' + tm + '] ' + who + '：' + parts.join(' ');
+    }).join('\n');
+    return head + (lines ? '\n---\n' + lines : '');
+  }
+
   function appendChatMessage(m) {
     if (state.chat.renderedIds[m.id]) return false;
     state.chat.renderedIds[m.id] = 1;
+    state.chat.messages.push(m);
     if (m.id > state.chat.lastMsgId) state.chat.lastMsgId = m.id;
     var row = el('div', 'cm-row ' + (m.sender === 'admin' ? 'is-admin' : 'is-user'));
     var bub = el('div', 'cm-bubble');
     if (m.body) bub.appendChild(el('div', 'cm-text', m.body));
+    var isImg = false, isVid = false;
     if (m.attKey) {
-      var src = '/api/file?key=' + encodeURIComponent(m.attKey);
-      var a = el('a', 'cm-img-link');
-      a.href = src; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = '点击查看原图';
-      var img = el('img', 'cm-img');
-      img.src = src; img.alt = m.attName || '截图'; img.loading = 'lazy';
-      a.appendChild(img);
-      bub.appendChild(a);
+      var src = chatFileUrl(m, false);
+      var fname = m.attName || m.attKey.split('/').pop();
+      isImg = /^image\/(png|jpe?g|pjpeg|gif|webp|heic|heif|avif|bmp)$/i.test(m.attType || '');
+      isVid = /^video\//i.test(m.attType || '');
+      if (isImg) {
+        var a = el('a', 'cm-img-link');
+        a.href = src; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = fname + '（点击查看原图）';
+        var img = el('img', 'cm-img');
+        img.src = src; img.alt = fname; img.loading = 'lazy';
+        a.appendChild(img);
+        bub.appendChild(a);
+      } else if (isVid) {
+        var vid = el('video', 'cm-video');
+        vid.src = src; vid.controls = true; vid.preload = 'metadata'; vid.setAttribute('playsinline', '');
+        bub.appendChild(vid);
+      } else {
+        var fa = el('a', 'cm-file-link');
+        fa.href = chatFileUrl(m, true); fa.setAttribute('download', ''); fa.rel = 'noopener noreferrer';
+        fa.appendChild(icon('file')); fa.appendChild(el('span', null, fname));
+        bub.appendChild(fa);
+      }
     }
     row.appendChild(bub);
-    var tm = el('div', 'cm-time', (m.sender === 'admin' ? '我' : '访客') + ' · ' + (m.createdAt ? fmtHM(m.createdAt) : ''));
-    row.appendChild(tm);
+    var foot = el('div', 'cm-foot');
+    foot.appendChild(el('span', 'cm-time', (m.sender === 'admin' ? '我' : '访客') + ' · ' + (m.createdAt ? fmtAbs(m.createdAt) : '')));
+    if (m.body) {
+      var cpBtn = el('button', 'cm-act'); cpBtn.type = 'button'; cpBtn.title = '复制这条消息文字';
+      cpBtn.appendChild(icon('copy')); cpBtn.appendChild(el('span', null, '复制'));
+      cpBtn.addEventListener('click', function () { copyText(m.body, '已复制消息内容'); });
+      foot.appendChild(cpBtn);
+    }
+    if (m.attKey) {
+      var dlBtn = el('button', 'cm-act'); dlBtn.type = 'button'; dlBtn.title = '下载原文件：' + (m.attName || m.attKey.split('/').pop());
+      dlBtn.appendChild(icon('download'));
+      dlBtn.appendChild(el('span', null, isVid ? '下载视频' : isImg ? '下载图片' : '下载文件'));
+      dlBtn.addEventListener('click', function () { downloadChatFile(m, dlBtn); });
+      foot.appendChild(dlBtn);
+    }
+    row.appendChild(foot);
     $('chatMsgs').appendChild(row);
     return true;
   }
@@ -451,30 +534,40 @@
     state.chat.pickUrl = '';
     $('chatImgInput').value = '';
     $('chatPickPreview').hidden = true;
-    $('chatPickImg').removeAttribute('src');
+    $('chatPickImg').hidden = true; $('chatPickImg').removeAttribute('src');
+    $('chatPickVid').hidden = true; $('chatPickVid').removeAttribute('src');
   }
 
   function setPickImage(file) {
     if (!file) return;
-    if (!/^image\/(png|jpe?g|pjpeg|gif|webp|heic|heif|avif|bmp)$/i.test(file.type || '')) {
-      toast('只支持发送常见格式图片');
+    var isImg = /^image\/(png|jpe?g|pjpeg|gif|webp|heic|heif|avif|bmp)$/i.test(file.type || '');
+    var isVid = /^video\/[a-z0-9.+-]+$/i.test(file.type || '');
+    if (!isImg && !isVid) {
+      toast('只支持发送常见格式的图片和视频');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast('单张图片不能超过 10MB');
+    if (file.size > 20 * 1024 * 1024) {
+      toast('单个附件不能超过 20MB');
       return;
     }
     clearPickImage();
     state.chat.pickFile = file;
     state.chat.pickUrl = URL.createObjectURL(file);
-    $('chatPickImg').src = state.chat.pickUrl;
-    $('chatPickName').textContent = (file.name || '截图') + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+    if (isVid) {
+      $('chatPickVid').src = state.chat.pickUrl;
+      $('chatPickVid').hidden = false;
+    } else {
+      $('chatPickImg').src = state.chat.pickUrl;
+      $('chatPickImg').hidden = false;
+    }
+    $('chatPickName').textContent = (file.name || (isVid ? '视频' : '图片')) + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
     $('chatPickPreview').hidden = false;
   }
 
   function selectChatSession(s) {
     state.chat.activeId = s.id;
     state.chat.activeSession = s;
+    state.chat.messages = [];
     state.chat.lastMsgId = 0;
     state.chat.renderedIds = {};
     clearPickImage();
@@ -1283,6 +1376,12 @@
       if ($('chatImgInput').files && $('chatImgInput').files[0]) setPickImage($('chatImgInput').files[0]);
     });
     $('chatPickClear').addEventListener('click', clearPickImage);
+
+    $('chatCopyAllBtn').addEventListener('click', function () {
+      var s = state.chat.activeSession;
+      if (!s) return;
+      copyText(chatTranscriptText(s, state.chat.messages), '已复制整段对话');
+    });
 
     $('chatLookParsesBtn').addEventListener('click', function () {
       var s = state.chat.activeSession;

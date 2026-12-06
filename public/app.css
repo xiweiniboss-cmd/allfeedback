@@ -2913,3 +2913,67 @@ a.pl-title:hover {
     grid-template-columns: 1fr;
   }
 }
+
+.cm-video {
+  display: block;
+  max-width: 280px;
+  max-height: 240px;
+  border-radius: 9px;
+  margin-top: 6px;
+  background: #000;
+  border: 1px solid var(--line);
+}
+.cm-bubble .cm-video:first-child {
+  margin-top: 0;
+}
+.cm-file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+}
+.cm-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.cm-foot .cm-time {
+  margin-top: 0;
+}
+.cm-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.14s var(--ease), color 0.14s var(--ease);
+}
+.cm-act:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.cm-act svg.ico {
+  width: 12px;
+  height: 12px;
+}
+.chat-pick-preview video {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #000;
+}
