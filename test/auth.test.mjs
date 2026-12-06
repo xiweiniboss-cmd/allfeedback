@@ -96,6 +96,6 @@ test('退出登录：同源 POST 清除 Cookie 并下线心跳', async () => {
   assert.equal(r.status, 200);
   assert.match(r.headers.get('set-cookie'), /af_admin=; .*Max-Age=0/);
   const after = await db.prepare("SELECT last_seen FROM chat_presence WHERE k = 'admin'").first();
-  assert.equal(after.last_seen, 0);
+  assert.equal(after.last_seen, -stillOn.last_seen);
   assert.equal((await call(env, '/api/logout', { method: 'POST', body: {}, headers: { origin: 'https://evil.example' } })).status, 403);
 });

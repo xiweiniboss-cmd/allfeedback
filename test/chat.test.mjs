@@ -27,6 +27,7 @@ test('完整在线对话闭环：访客发起 → 后台在线心跳与回复 �
   const st0 = await (await lc.handle(makeVisitorReq('/api/chat/status'), env)).json();
   assert.equal(st0.ok, true);
   assert.equal(st0.adminOnline, false);
+  assert.equal(st0.adminLastSeenMinutesAgo, null);
 
   // 2. 管理员拉取会话带 active=1 后，访客看到在线
   const sess0 = await (await call(env, '/api/chat/sessions?active=1', { cookie })).json();
@@ -34,6 +35,7 @@ test('完整在线对话闭环：访客发起 → 后台在线心跳与回复 �
   assert.equal(sess0.items.length, 0);
   const st1 = await (await lc.handle(makeVisitorReq('/api/chat/status'), env)).json();
   assert.equal(st1.adminOnline, true);
+  assert.equal(st1.adminLastSeenMinutesAgo, 0);
 
   // 3. 访客发第一条消息（自动建会话 + 下发 token 与 HttpOnly Cookie；跨站 page 被归一为本站）
   const sendResp = await lc.handle(makeVisitorReq('/api/chat/send', {
@@ -214,6 +216,27 @@ test('防渗透加固：Turnstile 强校验（fail-closed / 域名匹配 / 15 �
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('站长自然离线和退出登录后仍可显示上次在线时间', async () => {
+  const { env, db } = makeChatEnv();
+  const cookie = await login(env);
+  const now = Date.now();
+  const chat = createLiveChat('xiaohongshu', { now: () => now });
+  const age = 125 * 60000;
+  await db.prepare("INSERT INTO chat_presence (k, last_seen) VALUES ('admin', ?)").bind(now - age).run();
+  const status = async () => (await chat.handle(makeVisitorReq('/api/chat/status'), env)).json();
+  let snapshot = await status();
+  assert.equal(snapshot.adminOnline, false);
+  assert.equal(snapshot.adminLastSeenMinutesAgo, 125);
+
+  await db.prepare("UPDATE chat_presence SET last_seen = ? WHERE k = 'admin'").bind(now).run();
+  assert.equal((await status()).adminOnline, true);
+  const logout = await call(env, '/api/logout', { method: 'POST', body: {}, cookie });
+  assert.equal(logout.status, 200);
+  snapshot = await status();
+  assert.equal(snapshot.adminOnline, false);
+  assert.equal(snapshot.adminLastSeenMinutesAgo, 0);
 });
 
 test('桌宠素材上传校验：只收合法 WebP，且可通过解析站 /api/pet/ 读取', async () => {
