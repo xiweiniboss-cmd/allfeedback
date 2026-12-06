@@ -86,7 +86,13 @@ test('退出登录：同源 POST 清除 Cookie 并下线心跳', async () => {
   await call(env, '/api/chat/sessions?active=1', { cookie });
   const before = await db.prepare("SELECT last_seen FROM chat_presence WHERE k = 'admin'").first();
   assert.ok(before.last_seen > 0);
-  const r = await call(env, '/api/logout', { method: 'POST', body: {} });
+  // 未登录退出不能把管理员在线状态清零
+  const anonOut = await call(env, '/api/logout', { method: 'POST', body: {} });
+  assert.equal(anonOut.status, 200);
+  const stillOn = await db.prepare("SELECT last_seen FROM chat_presence WHERE k = 'admin'").first();
+  assert.ok(stillOn.last_seen > 0);
+  // 已登录退出才清除 Cookie 并下线心跳
+  const r = await call(env, '/api/logout', { method: 'POST', body: {}, cookie });
   assert.equal(r.status, 200);
   assert.match(r.headers.get('set-cookie'), /af_admin=; .*Max-Age=0/);
   const after = await db.prepare("SELECT last_seen FROM chat_presence WHERE k = 'admin'").first();
