@@ -101,7 +101,7 @@ test('没绑定 D1：提示未绑定，其他功能不受影响；整个流程�
   const r = await call(env, '/api/parses', { cookie });
   assert.equal(r.status, 500);
   assert.match((await r.json()).error, /D1/);
-  assert.equal((await call(env, '/api/feedback', { cookie })).status, 200);
+  assert.equal((await call(env, '/api/pet/status', { cookie })).status, 200);
   const { env: env2, cookie: c2 } = await setup();
   env2.FEEDBACK_KV.log.length = 0;
   await call(env2, '/api/parses', { cookie: c2 });

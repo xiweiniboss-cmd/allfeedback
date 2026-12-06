@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const MODULES = [['pf-recorder', './pf-recorder.js'], ['parse-log', './parse-log.js']];
+const MODULES = [['pf-recorder', './pf-recorder.js'], ['parse-log', './parse-log.js'], ['live-chat', './live-chat.js']];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function block(src, name = 'pf-recorder') {
   const re = new RegExp('// ==== ' + esc(name) + ' v\\d+ BEGIN ====[\\s\\S]*?// ==== ' + esc(name) + ' v\\d+ END ====');

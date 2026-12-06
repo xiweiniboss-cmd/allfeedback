@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<title>统一反馈后台</title>
+<title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/app.css">
 </head>
@@ -16,8 +16,8 @@
   <div class="login-bg" aria-hidden="true"></div>
   <form id="loginForm" class="login-card" autocomplete="on" novalidate>
     <div class="brand-mark big" aria-hidden="true"></div>
-    <h1>统一反馈后台</h1>
-    <p class="muted">汇总各解析站、DeepSeek 与智驾模拟器的用户反馈</p>
+    <h1>在线对话后台</h1>
+    <p class="muted">各解析站在线对话、解析失败统计、解析记录与黑名单</p>
     <label class="field">
       <span>管理密码</span>
       <input type="password" id="loginKey" autocomplete="current-password" placeholder="请输入管理密码" required>
@@ -33,7 +33,7 @@
   <aside class="sidebar" aria-label="站点导航">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"></div>
-      <div class="brand-text"><b>反馈中心</b><span>All Feedback</span></div>
+      <div class="brand-text"><b>对话中心</b><span>All Feedback</span></div>
     </div>
     <nav class="site-nav" id="siteNav"></nav>
     <div class="side-foot">
@@ -45,8 +45,8 @@
   <div class="main">
     <header class="topbar">
       <div class="topbar-title">
-        <h1 id="pageTitle">全部反馈</h1>
-        <p class="muted" id="pageSub">所有站点的用户反馈</p>
+        <h1 id="pageTitle">在线对话</h1>
+        <p class="muted" id="pageSub">保持本页打开，访客将看到「在线」状态并可实时沟通</p>
       </div>
       <div class="balance" id="balance" aria-label="RedFox 余额">
         <div class="balance-copy">
@@ -66,51 +66,85 @@
 
     <div class="view-tabs">
       <div class="seg" id="segView" role="tablist" aria-label="切换视图">
-        <button type="button" role="tab" data-v="fb" aria-selected="true" aria-checked="true">用户反馈</button>
+        <button type="button" role="tab" data-v="chat" aria-selected="true" aria-checked="true">在线对话<span class="tab-badge" id="chatTabBadge" hidden>0</span></button>
         <button type="button" role="tab" data-v="pf" aria-selected="false" aria-checked="false">解析失败</button>
         <button type="button" role="tab" data-v="pl" aria-selected="false" aria-checked="false">解析记录</button>
         <button type="button" role="tab" data-v="bl" aria-selected="false" aria-checked="false">黑名单</button>
       </div>
     </div>
 
-    <div id="fbView">
-    <section class="kpis" id="kpis" aria-label="概览"></section>
+    <!-- 在线对话 -->
+    <div id="chatView">
+      <div class="chat-status-bar">
+        <span class="online-pill"><i aria-hidden="true"></i>在线接单中 · 每 3 秒自动同步</span>
+        <div class="chat-bar-right">
+          <button type="button" class="btn ghost sm" id="petMgrBtn">桌宠素材</button>
+          <button type="button" class="btn ghost sm" id="chatSoundBtn" aria-pressed="true">提示音：开</button>
+        </div>
+      </div>
 
-    <section class="panels">
-      <div class="panel chart-panel">
-        <div class="panel-head"><h2>最近 30 天</h2><span class="muted small" id="chartLegend"></span></div>
-        <div class="chart" id="chart" role="img" aria-label="最近 30 天每天反馈数量"></div>
-      </div>
-      <div class="panel dist-panel">
-        <div class="panel-head"><h2>各站分布</h2></div>
-        <div class="dist" id="dist"></div>
-      </div>
-    </section>
-    <p class="muted small note" id="statNote"></p>
+      <div class="chat-layout" id="chatLayout">
+        <!-- 左侧会话列表 -->
+        <section class="panel chat-list-pane" aria-label="会话列表">
+          <div class="chat-list-head">
+            <div class="search chat-search">
+              <span class="search-ico" id="chatSearchIco" aria-hidden="true"></span>
+              <input type="search" id="chatQ" placeholder="搜索消息、IP、地区或会话 ID" maxlength="80" aria-label="搜索对话">
+            </div>
+            <div class="seg sm" id="segChatStatus" role="radiogroup" aria-label="会话状态">
+              <button type="button" role="radio" data-v="" aria-checked="true">全部</button>
+              <button type="button" role="radio" data-v="open" aria-checked="false">进行中</button>
+              <button type="button" role="radio" data-v="closed" aria-checked="false">已结束</button>
+            </div>
+          </div>
+          <div class="chat-sessions" id="chatSessions" aria-live="polite"></div>
+        </section>
 
-    <div class="toolbar" id="toolbar">
-      <div class="search">
-        <span class="search-ico" aria-hidden="true"></span>
-        <input type="search" id="fQ" placeholder="搜索内容、联系方式、链接、IP、编号" maxlength="100" aria-label="搜索">
-      </div>
-      <div class="tool-row">
-      <div class="seg" id="segStatus" role="radiogroup" aria-label="处理状态">
-        <button type="button" role="radio" data-v="" aria-checked="true">全部</button>
-        <button type="button" role="radio" data-v="open" aria-checked="false">未处理</button>
-        <button type="button" role="radio" data-v="done" aria-checked="false">已处理</button>
-      </div>
-      <select id="fKind" class="select" aria-label="问题类型"><option value="">全部类型</option></select>
-      <div class="seg" id="segOrder" role="radiogroup" aria-label="排序">
-        <button type="button" role="radio" data-v="desc" aria-checked="true">最新</button>
-        <button type="button" role="radio" data-v="asc" aria-checked="false">最早</button>
-      </div>
-      </div>
-    </div>
+        <!-- 右侧聊天区 -->
+        <section class="panel chat-room-pane" aria-label="对话内容">
+          <div class="chat-empty-room" id="chatEmptyRoom">
+            <div class="state-ico" id="chatEmptyIco"></div>
+            <h3>选择一个对话开始沟通</h3>
+            <p class="muted">访客在解析站点击桌宠发起对话后，会第一时间出现在左侧列表。</p>
+          </div>
 
-    <div id="listState"></div>
-    <main id="list" class="list" aria-live="polite"></main>
-    <div class="more"><button type="button" class="btn ghost" id="moreBtn" hidden>加载更多</button></div>
-    <p class="muted small center" id="listNote"></p>
+          <div class="chat-active-room" id="chatActiveRoom" hidden>
+            <div class="chat-room-head">
+              <button type="button" class="icon-btn sm chat-back-btn" id="chatBackBtn" aria-label="返回会话列表" title="返回列表"></button>
+              <div class="chat-peer-info">
+                <div class="chat-peer-top">
+                  <span class="chip site" id="chatPeerSite"></span>
+                  <span class="chip" id="chatPeerStatus"></span>
+                  <strong class="chat-peer-id" id="chatPeerTitle"></strong>
+                </div>
+                <div class="chat-peer-meta muted small" id="chatPeerMeta"></div>
+              </div>
+              <div class="chat-room-acts">
+                <button type="button" class="act-btn" id="chatLookParsesBtn" title="查看该用户的解析记录">解析记录</button>
+                <button type="button" class="act-btn" id="chatToggleStatusBtn">结束对话</button>
+                <button type="button" class="act-btn danger" id="chatBlockIpBtn">拉黑 IP</button>
+                <button type="button" class="icon-btn sm danger" id="chatDeleteBtn" aria-label="删除对话" title="删除整个对话及截图"></button>
+              </div>
+            </div>
+
+            <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
+
+            <form class="chat-composer" id="chatForm" novalidate>
+              <div class="chat-pick-preview" id="chatPickPreview" hidden>
+                <img id="chatPickImg" alt="待发送图片">
+                <span class="muted small" id="chatPickName"></span>
+                <button type="button" class="btn ghost sm" id="chatPickClear">移除</button>
+              </div>
+              <div class="chat-compose-row">
+                <button type="button" class="icon-btn" id="chatImgBtn" aria-label="发送图片" title="发送图片（也支持直接粘贴截图）"></button>
+                <input type="file" id="chatImgInput" accept="image/*" hidden>
+                <textarea id="chatInput" rows="2" maxlength="2000" placeholder="输入回复…（Enter 发送，Shift+Enter 换行，可直接粘贴截图）"></textarea>
+                <button type="submit" class="btn primary" id="chatSendBtn">发送</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
     </div>
 
     <!-- 解析失败（只读）：各解析站解析失败时自动记录，按站点 + 北京日期汇总 -->
@@ -195,6 +229,20 @@
         <div class="panel-head"><h2>已拉黑</h2><span class="muted small" id="blCount"></span></div>
         <div id="blList" class="pl-list"></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 桌宠素材管理弹窗 -->
+<div id="petModal" class="modal" hidden>
+  <div class="modal-card pet-modal-card" role="dialog" aria-modal="true" aria-labelledby="petModalTitle">
+    <h3 id="petModalTitle">桌宠素材（R2 存储）</h3>
+    <p class="muted small">各解析站共用同一份 R2 动图素材（不提交到公开 GitHub）。可一次多选 <code>idle.webp</code>、<code>interact.webp</code>、<code>happy.webp</code> 上传。</p>
+    <div class="pet-slots" id="petSlots"></div>
+    <div class="modal-actions">
+      <input type="file" id="petUploadInput" accept="image/webp" multiple hidden>
+      <button type="button" class="btn primary" id="petUploadBtn">选择 WebP 上传</button>
+      <button type="button" class="btn ghost" id="petModalClose">关闭</button>
     </div>
   </div>
 </div>
