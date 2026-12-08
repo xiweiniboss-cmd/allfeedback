@@ -87,9 +87,11 @@ test('/api/failures：只读 D1（两条 SELECT，走 ts 索引），不碰共�
   const body = await r.text();
   assert.ok(!body.includes('SECRET-SESSION') && !body.includes('private chat'));
   assert.equal(env.FEEDBACK_KV.log.filter(([op]) => op !== 'get' || true).filter(([, k]) => !String(k).startsWith('afsess') && !String(k).startsWith('admfail')).length, 0, JSON.stringify(env.FEEDBACK_KV.log.slice(0, 3)));
-  assert.equal(env.PARSE_DB.log.length, 2);
   assert.ok(env.PARSE_DB.log.every((q) => /^SELECT /.test(q)));
-  for (const q of env.PARSE_DB.log) {
+  const plQueries = env.PARSE_DB.log.filter((q) => q.includes('parse_log'));
+  assert.equal(plQueries.length, 2);
+  assert.equal(env.PARSE_DB.log.length, 3);
+  for (const q of plQueries) {
     const plan = env.PARSE_DB.db.prepare('EXPLAIN QUERY PLAN ' + q).all(...(q.includes('site = ?') ? [0, 'x'] : [0])).map((x) => x.detail).join(' | ');
     assert.match(plan, /idx_pl_ts/, plan);
   }

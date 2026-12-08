@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeEnv, call, login } from './helpers.mjs';
+import { makeCookie } from '../lib/app.js';
 
 const TOKEN = 'test-balance-token';
 const POINTS = { totalAvailablePoints: 178.4, freeAvailablePoints: 178.4, paidAvailablePoints: 0 };
@@ -74,7 +75,7 @@ test('已登录且配置令牌时返回三个积分数和 checkedAt', async (t) 
 test('未绑定 KV 时仍可查询余额', async (t) => {
   const mock = t.mock.method(globalThis, 'fetch', okUpstream);
   const { env } = makeEnv({ BALANCE_TOKEN: TOKEN, FEEDBACK_KV: null });
-  const cookie = await login(env);
+  const cookie = (await makeCookie(env)).split(';')[0];
   const r = await call(env, '/api/redfox-balance', { cookie });
   assert.equal(r.status, 200);
   assert.equal((await r.json()).totalAvailablePoints, 178.4);

@@ -91,11 +91,83 @@ test('退出登录：同源 POST 清除 Cookie 并下线心跳', async () => {
   assert.equal(anonOut.status, 200);
   const stillOn = await db.prepare("SELECT last_seen FROM chat_presence WHERE k = 'admin'").first();
   assert.ok(stillOn.last_seen > 0);
-  // 已登录退出才清除 Cookie 并下线心跳
+  // 已登录退出才清除 Cookie、下线心跳，并立即服务端吊销旧 Cookie（防重放）
   const r = await call(env, '/api/logout', { method: 'POST', body: {}, cookie });
   assert.equal(r.status, 200);
   assert.match(r.headers.get('set-cookie'), /af_admin=; .*Max-Age=0/);
   const after = await db.prepare("SELECT last_seen FROM chat_presence WHERE k = 'admin'").first();
   assert.equal(after.last_seen, -stillOn.last_seen);
+  assert.equal((await call(env, '/api/chat/sessions', { cookie })).status, 401, '旧 Cookie 登出后必须立刻失效');
+  // 同秒重新登录签发全新 Cookie，不误杀新会话，旧 Cookie 仍保持吊销
+  const freshCookie = await login(env);
+  assert.notEqual(freshCookie, cookie);
+  assert.equal((await call(env, '/api/chat/sessions', { cookie: freshCookie })).status, 200);
+  assert.equal((await call(env, '/api/chat/sessions', { cookie })).status, 401);
   assert.equal((await call(env, '/api/logout', { method: 'POST', body: {}, headers: { origin: 'https://evil.example' } })).status, 403);
+});
+
+test('登录防渗透：裸脚本无 Origin 拦截、超大包 413、类型混淆/畸形 JSON 400、缺 IP 或存储故障 fail-closed 503', async () => {
+  const { env } = makeChatEnv();
+  // 无 Origin 且无 Sec-Fetch-Site 的裸 POST 拒绝
+  const bare = new Request(ORIGIN + '/api/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.1' },
+    body: JSON.stringify({ key: ADMIN_KEY }),
+  });
+  assert.equal((await handleApi(bare, env)).status, 403);
+
+  // Content-Length 超限与流式 chunked 超限 -> 413
+  assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: 'a' }, headers: { 'content-length': '99999' } })).status, 413);
+  const bigStream = new ReadableStream({ start(c) { c.enqueue(new Uint8Array(4096)); c.close(); } });
+  const bigReq = new Request(ORIGIN + '/api/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: ORIGIN, 'cf-connecting-ip': '198.51.100.2' },
+    body: bigStream,
+    duplex: 'half',
+  });
+  assert.equal((await handleApi(bigReq, env)).status, 413);
+
+  // 畸形 JSON / 数组 / 类型混淆 / 空密码 / 超长密码 -> 400
+  for (const raw of ['{bad', '[]', JSON.stringify({ key: '' }), JSON.stringify({ key: ['x'] }), JSON.stringify({ key: { a: 1 } }), JSON.stringify({ key: 'x'.repeat(257) })]) {
+    assert.equal((await call(env, '/api/login', { method: 'POST', body: raw, ip: '198.51.100.3' })).status, 400, raw.slice(0, 30));
+  }
+  // 缺 IP / 非法 IP -> 503 fail-closed
+  assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '' })).status, 503);
+  assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: 'not-an-ip' })).status, 503);
+  // 既无 D1 又无 KV -> 503 fail-closed
+  assert.equal((await call({ FEEDBACK_ADMIN_KEY: ADMIN_KEY }, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.4' })).status, 503);
+  // D1 故障 -> 503 fail-closed（不静默放行）
+  const brokenD1 = makeEnv({ PARSE_DB: { prepare() { throw new Error('D1 down'); } } }).env;
+  assert.equal((await call(brokenD1, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.5' })).status, 503);
+  // KV 降级路径读写故障 -> 503 fail-closed
+  const brokenKv = makeEnv({ FEEDBACK_KV: { async get() { throw new Error('KV down'); }, async put() { throw new Error('KV down'); } } }).env;
+  assert.equal((await call(brokenKv, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.6' })).status, 503);
+});
+
+test('D1 原子防爆破：并发 20 次只验密 10 次、其余 429 带 Retry-After；登录成功清零单 IP 计数；全局防分布式爆破', async () => {
+  const { env } = makeChatEnv();
+  const rs = await Promise.all(Array.from({ length: 20 }, () =>
+    call(env, '/api/login', { method: 'POST', body: { key: 'wrong-pass' }, ip: '198.51.100.20' })
+  ));
+  assert.equal(rs.filter((r) => r.status === 403).length, 10);
+  const blocked = rs.filter((r) => r.status === 429);
+  assert.equal(blocked.length, 10);
+  assert.ok(Number(blocked[0].headers.get('retry-after')) > 0);
+  // 锁定后连正确密码也拒
+  assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.20' })).status, 429);
+
+  // 另一 IP 错 5 次后输对密码，单 IP 计数被清零
+  for (let i = 0; i < 5; i++) assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: 'bad' }, ip: '198.51.100.21' })).status, 403);
+  assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.21' })).status, 200);
+  for (let i = 0; i < 6; i++) assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: 'bad' }, ip: '198.51.100.21' })).status, 403);
+
+  // 全局分布式爆破上限：不同 IP 累计错满 60 次后，全新 IP 也被 429 拦截
+  const { env: env2 } = makeChatEnv();
+  for (let i = 0; i < 60; i++) {
+    const ip = '203.0.113.' + (1 + Math.floor(i / 5));
+    assert.equal((await call(env2, '/api/login', { method: 'POST', body: { key: 'bad' }, ip })).status, 403);
+  }
+  const gBlock = await call(env2, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '203.0.113.250' });
+  assert.equal(gBlock.status, 429);
+  assert.ok(Number(gBlock.headers.get('retry-after')) > 0);
 });

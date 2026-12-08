@@ -194,6 +194,8 @@
     try { j = await r.json(); } catch (e) {}
     if (!j) j = { ok: false, error: '服务器出错（HTTP ' + r.status + '）' };
     j.status = r.status;
+    var ra = parseInt(r.headers.get('Retry-After') || '', 10);
+    if (ra > 0) j.retryAfter = ra;
     if (r.status === 401 && path !== '/api/login') showLogin('登录已过期，请重新登录');
     return j;
   }
@@ -222,24 +224,56 @@
     clearTimeout(state.chat.pollTimer); state.chat.pollTimer = null;
     clearTimeout(state.chat.msgTimer); state.chat.msgTimer = null;
   }
+  function clearSensitiveDom() {
+    state.chat.sessions = [];
+    state.chat.summary = null;
+    state.chat.activeId = '';
+    state.chat.activeSession = null;
+    state.chat.messages = [];
+    state.chat.lastMsgId = 0;
+    state.chat.renderedIds = {};
+    state.chat.unreadTotal = 0;
+    state.pf = null;
+    ['chatSessions', 'chatMsgs', 'pfSamples', 'plList', 'blList'].forEach(function (id) {
+      var node = $(id);
+      if (node) node.textContent = '';
+    });
+    if ($('chatActiveRoom')) $('chatActiveRoom').hidden = true;
+    if ($('chatEmptyRoom')) $('chatEmptyRoom').hidden = false;
+    if ($('balanceTotal')) $('balanceTotal').textContent = '—';
+    if ($('balanceDetail')) $('balanceDetail').textContent = '免费 — · 付费 —';
+    if ($('balanceTime')) $('balanceTime').textContent = '';
+  }
   function showLogin(msg) {
     state.authed = false;
     stopChatPolling();
+    clearSensitiveDom();
     document.title = BASE_TITLE;
     $('app').hidden = true; $('login').hidden = false;
     $('loginErr').textContent = msg || '';
     setTimeout(function () { $('loginKey').focus(); }, 30);
   }
   function showApp() { state.authed = true; $('login').hidden = true; $('app').hidden = false; }
+  var loginBusy = false;
   $('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    if (!$('loginKey').value) { $('loginErr').textContent = '请输入管理密码'; return; }
+    if (loginBusy) return;
+    var keyVal = $('loginKey').value;
+    if (!keyVal) { $('loginErr').textContent = '请输入管理密码'; return; }
+    if (keyVal.length > 256) { $('loginErr').textContent = '密码长度超出限制'; return; }
+    loginBusy = true;
     var btn = $('loginBtn'); btn.disabled = true; btn.textContent = ''; btn.appendChild(el('span', 'spin')); btn.appendChild(el('span', null, '登录中…'));
     $('loginErr').textContent = '';
-    var j = await api('/api/login', { method: 'POST', body: { key: $('loginKey').value } });
+    var j = await api('/api/login', { method: 'POST', body: { key: keyVal } });
+    loginBusy = false;
     btn.disabled = false; btn.textContent = '登录';
     if (j.ok) { $('loginKey').value = ''; showApp(); reloadAll(); startChatPolling(); }
-    else $('loginErr').textContent = j.error || '登录失败';
+    else {
+      var msg = j.error || '登录失败';
+      if (j.status === 429 && j.retryAfter) msg += '（约 ' + Math.max(1, Math.ceil(j.retryAfter / 60)) + ' 分钟后可重试）';
+      $('loginErr').textContent = msg;
+      $('loginKey').select();
+    }
   });
   async function logout() {
     if (!(await confirmBox('退出登录', '确定要退出管理后台吗？退出后解析站访客将看到离线状态。', '退出'))) return;
