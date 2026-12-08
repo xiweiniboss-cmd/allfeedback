@@ -118,7 +118,7 @@ test('登录防渗透：裸脚本无 Origin 拦截、超大包 413、类型混�
 
   // Content-Length 超限与流式 chunked 超限 -> 413
   assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: 'a' }, headers: { 'content-length': '99999' } })).status, 413);
-  const bigStream = new ReadableStream({ start(c) { c.enqueue(new Uint8Array(4096)); c.close(); } });
+  const bigStream = new ReadableStream({ start(c) { c.enqueue(new Uint8Array(8192)); c.close(); } });
   const bigReq = new Request(ORIGIN + '/api/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: ORIGIN, 'cf-connecting-ip': '198.51.100.2' },
@@ -135,7 +135,7 @@ test('登录防渗透：裸脚本无 Origin 拦截、超大包 413、类型混�
   assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '' })).status, 503);
   assert.equal((await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: 'not-an-ip' })).status, 503);
   // 既无 D1 又无 KV -> 503 fail-closed
-  assert.equal((await call({ FEEDBACK_ADMIN_KEY: ADMIN_KEY }, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.4' })).status, 503);
+  assert.equal((await call({ FEEDBACK_ADMIN_KEY: ADMIN_KEY, TURNSTILE_DISABLED: '1' }, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.4' })).status, 503);
   // D1 故障 -> 503 fail-closed（不静默放行）
   const brokenD1 = makeEnv({ PARSE_DB: { prepare() { throw new Error('D1 down'); } } }).env;
   assert.equal((await call(brokenD1, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.5' })).status, 503);
@@ -170,4 +170,53 @@ test('D1 原子防爆破：并发 20 次只验密 10 次、其余 429 带 Retry-
   const gBlock = await call(env2, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '203.0.113.250' });
   assert.equal(gBlock.status, 429);
   assert.ok(Number(gBlock.headers.get('retry-after')) > 0);
+});
+
+test('登录 Turnstile 人机验证：未配密钥 fail-closed 503、缺 token 400、错域名/错 action 403、不消耗失败次数、通过后正常登录', async () => {
+  const { env: noTs } = makeChatEnv({ TURNSTILE_DISABLED: '' });
+  const k0 = await (await call(noTs, '/api/turnstile-key')).json();
+  assert.deepEqual(k0, { ok: true, siteKey: '', required: true });
+  assert.equal((await call(noTs, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.50' })).status, 503);
+
+  const { env } = makeChatEnv({ TURNSTILE_DISABLED: '', TURNSTILE_SITE_KEY: 'pub-af', TURNSTILE_SECRET_KEY: 'sec-af' });
+  const k1Res = await call(env, '/api/turnstile-key');
+  const k1Text = await k1Res.text();
+  assert.deepEqual(JSON.parse(k1Text), { ok: true, siteKey: 'pub-af', required: true });
+  assert.ok(!k1Text.includes('sec-af'), '绝不泄露 secret');
+
+  // 缺 token -> 400 HUMAN_REQUIRED
+  const rMiss = await call(env, '/api/login', { method: 'POST', body: { key: 'wrong' }, ip: '198.51.100.51' });
+  assert.equal(rMiss.status, 400);
+  assert.equal((await rMiss.json()).code, 'HUMAN_REQUIRED');
+
+  const realFetch = globalThis.fetch;
+  let mockResp = { success: true, hostname: 'evil.pages.dev', action: 'login' };
+  globalThis.fetch = async (u) => {
+    if (String(u).includes('turnstile/v0/siteverify')) return Response.json(mockResp);
+    return realFetch(u);
+  };
+  try {
+    // 跨站 hostname -> 403 HUMAN_FAILED
+    let r = await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY, turnstile: 'tok-1' }, ip: '198.51.100.51' });
+    assert.equal(r.status, 403);
+    assert.equal((await r.json()).code, 'HUMAN_FAILED');
+
+    // 错误 action -> 403 HUMAN_FAILED
+    mockResp = { success: true, hostname: 'allfeedback.pages.dev', action: 'parse' };
+    r = await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY, turnstile: 'tok-2' }, ip: '198.51.100.51' });
+    assert.equal(r.status, 403);
+    assert.equal((await r.json()).code, 'HUMAN_FAILED');
+
+    // 确认未过人机验证的请求不会消耗 D1 失败计数（防锁号 DoS）
+    const cnt = await env.PARSE_DB.prepare("SELECT n FROM rate_counter WHERE k = 'af_fail:global'").first();
+    assert.equal(cnt, null);
+
+    // 域名与 action 均匹配 -> 放行并登录成功
+    mockResp = { success: true, hostname: 'allfeedback.pages.dev', action: 'login' };
+    r = await call(env, '/api/login', { method: 'POST', body: { key: ADMIN_KEY, turnstile: 'tok-ok' }, ip: '198.51.100.51' });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('set-cookie') || '', /^af_admin=/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

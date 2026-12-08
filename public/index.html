@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
-<link rel="stylesheet" href="/app.css?v=20261206">
+<link rel="stylesheet" href="/app.css?v=20261208">
 </head>
 <body>
 <!-- 登录 -->
@@ -22,6 +22,9 @@
       <span>管理密码</span>
       <input type="password" id="loginKey" maxlength="256" spellcheck="false" autocomplete="current-password" placeholder="请输入管理密码" required>
     </label>
+    <div id="loginTsWrap" class="login-ts" hidden>
+      <div id="loginTsBox" class="login-ts-box"></div>
+    </div>
     <button type="submit" class="btn primary block" id="loginBtn"><span class="btn-label">登录</span></button>
     <div class="form-err" id="loginErr" role="alert"></div>
     <p class="login-foot muted">仅限管理员访问 · 登录状态保持 12 小时</p>
@@ -262,6 +265,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261206"></script>
+<script src="/app.js?v=20261208"></script>
 </body>
 </html>

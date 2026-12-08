@@ -156,11 +156,12 @@ test('previewCover / previewTitle', () => {
   assert.equal(previewTitle('a\u0007b\u2066c'), 'a b c');
 });
 
-test('CSP：img-src 放开 https: 外链图片，script-src / style-src 仍只允许本站，_headers 和中间件一致', () => {
+test('CSP：img-src 放开 https: 外链图片，script-src / frame-src 仅允许本站与 Turnstile，style-src 仍只允许本站，_headers 和中间件一致', () => {
   const dir = (csp) => Object.fromEntries(csp.split(';').map((x) => x.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
   const d = dir(PAGE_CSP);
   assert.deepEqual(d['img-src'], ["'self'", 'blob:', 'https:']);
-  assert.deepEqual(d['script-src'], ["'self'"]);
+  assert.deepEqual(d['script-src'], ["'self'", 'https://challenges.cloudflare.com']);
+  assert.deepEqual(d['frame-src'], ['https://challenges.cloudflare.com']);
   assert.deepEqual(d['style-src'], ["'self'"]);
   assert.deepEqual(d['default-src'], ["'none'"]);
   const hdr = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();

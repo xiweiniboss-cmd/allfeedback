@@ -189,6 +189,11 @@
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(opts.body);
     }
+    if (opts.headers) {
+      for (var hk in opts.headers) {
+        if (Object.prototype.hasOwnProperty.call(opts.headers, hk)) init.headers[hk] = opts.headers[hk];
+      }
+    }
     var r, j = null;
     try { r = await fetch(path, init); } catch (e) { return { ok: false, status: 0, error: '网络错误，请检查网络后重试' }; }
     try { j = await r.json(); } catch (e) {}
@@ -244,6 +249,96 @@
     if ($('balanceDetail')) $('balanceDetail').textContent = '免费 — · 付费 —';
     if ($('balanceTime')) $('balanceTime').textContent = '';
   }
+  /* ---------- 登录页 Turnstile 人机验证 ---------- */
+  var loginTs = (function () {
+    var cfgP = null, scriptP = null, wid = null, token = '', waiters = [];
+    function flush(ok, val) {
+      var list = waiters; waiters = [];
+      list.forEach(function (p) { ok ? p[0](val) : p[1](val); });
+    }
+    function fetchCfg() {
+      if (!cfgP) {
+        cfgP = fetch('/api/turnstile-key', { cache: 'no-store', credentials: 'same-origin' })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { return { siteKey: (j && j.ok && j.siteKey) ? String(j.siteKey).trim() : '', required: !!(j && j.required) }; })
+          .catch(function () { cfgP = null; return { siteKey: '', required: true, err: true }; });
+      }
+      return cfgP;
+    }
+    function loadScript() {
+      if (window.turnstile && typeof window.turnstile.render === 'function') return Promise.resolve();
+      if (!scriptP) {
+        scriptP = new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          s.async = true;
+          s.onload = function () { resolve(); };
+          s.onerror = function () { scriptP = null; reject(new Error('人机验证组件加载失败，请检查网络后重试')); };
+          document.head.appendChild(s);
+        });
+      }
+      return scriptP;
+    }
+    function ensure() {
+      var wrap = $('loginTsWrap'), box = $('loginTsBox');
+      if (!wrap || !box) return Promise.resolve('');
+      return fetchCfg().then(function (cfg) {
+        if (cfg.err) throw new Error('无法获取人机验证配置，请刷新重试');
+        if (!cfg.required) { wrap.hidden = true; return ''; }
+        if (!cfg.siteKey) throw new Error('人机验证未就绪，请检查后台配置');
+        wrap.hidden = false;
+        return loadScript().then(function () {
+          if (wid === null) {
+            token = '';
+            wid = window.turnstile.render(box, {
+              sitekey: cfg.siteKey,
+              action: 'login',
+              theme: isDark() ? 'dark' : 'light',
+              language: 'zh-cn',
+              callback: function (t) { token = t || ''; flush(true, token); },
+              'error-callback': function () { token = ''; flush(false, new Error('人机验证未通过，请重新完成验证')); return true; },
+              'expired-callback': function () { token = ''; try { window.turnstile.reset(wid); } catch (e) {} },
+            });
+          }
+          return cfg.siteKey;
+        });
+      });
+    }
+    function getToken() {
+      return ensure().then(function (sk) {
+        if (!sk) return '';
+        var cur = token;
+        if (!cur && wid !== null && window.turnstile) {
+          try { cur = window.turnstile.getResponse(wid) || ''; } catch (e) {}
+        }
+        if (cur) return cur;
+        return new Promise(function (resolve, reject) {
+          var tm = setTimeout(function () { reject(new Error('请先完成人机验证后再点登录')); }, 90000);
+          waiters.push([
+            function (v) { clearTimeout(tm); resolve(v); },
+            function (e) { clearTimeout(tm); reject(e); },
+          ]);
+        });
+      });
+    }
+    function reset() {
+      token = '';
+      if (wid !== null && window.turnstile) {
+        try { window.turnstile.reset(wid); } catch (e) {}
+      }
+    }
+    function remove() {
+      token = '';
+      flush(false, new Error('已取消'));
+      if (wid !== null && window.turnstile) {
+        try { window.turnstile.remove(wid); } catch (e) {}
+      }
+      wid = null;
+      if ($('loginTsWrap')) $('loginTsWrap').hidden = true;
+    }
+    return { ensure: ensure, getToken: getToken, reset: reset, remove: remove };
+  })();
+
   function showLogin(msg) {
     state.authed = false;
     stopChatPolling();
@@ -251,9 +346,10 @@
     document.title = BASE_TITLE;
     $('app').hidden = true; $('login').hidden = false;
     $('loginErr').textContent = msg || '';
+    loginTs.ensure().catch(function () {});
     setTimeout(function () { $('loginKey').focus(); }, 30);
   }
-  function showApp() { state.authed = true; $('login').hidden = true; $('app').hidden = false; }
+  function showApp() { state.authed = true; loginTs.remove(); $('login').hidden = true; $('app').hidden = false; }
   var loginBusy = false;
   $('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -262,9 +358,21 @@
     if (!keyVal) { $('loginErr').textContent = '请输入管理密码'; return; }
     if (keyVal.length > 256) { $('loginErr').textContent = '密码长度超出限制'; return; }
     loginBusy = true;
-    var btn = $('loginBtn'); btn.disabled = true; btn.textContent = ''; btn.appendChild(el('span', 'spin')); btn.appendChild(el('span', null, '登录中…'));
+    var btn = $('loginBtn'); btn.disabled = true; btn.textContent = ''; btn.appendChild(el('span', 'spin')); btn.appendChild(el('span', null, '验证中…'));
     $('loginErr').textContent = '';
-    var j = await api('/api/login', { method: 'POST', body: { key: keyVal } });
+    var tsTok = '';
+    try {
+      tsTok = await loginTs.getToken();
+    } catch (ve) {
+      loginBusy = false;
+      btn.disabled = false; btn.textContent = '登录';
+      $('loginErr').textContent = (ve && ve.message) || '请先完成人机验证';
+      return;
+    }
+    btn.textContent = ''; btn.appendChild(el('span', 'spin')); btn.appendChild(el('span', null, '登录中…'));
+    var hdrs = tsTok ? { 'X-Turnstile-Token': tsTok } : undefined;
+    var j = await api('/api/login', { method: 'POST', body: { key: keyVal, turnstile: tsTok }, headers: hdrs });
+    if (tsTok) loginTs.reset();
     loginBusy = false;
     btn.disabled = false; btn.textContent = '登录';
     if (j.ok) { $('loginKey').value = ''; showApp(); reloadAll(); startChatPolling(); }

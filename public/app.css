@@ -450,6 +450,21 @@ svg.ico {
   font-weight: 500;
 }
 
+.login-ts {
+  margin: 0 0 14px;
+  display: flex;
+  justify-content: center;
+}
+.login-ts[hidden] {
+  display: none;
+}
+.login-ts-box {
+  min-height: 65px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
 .login-foot {
   margin: 12px 0 0;
   font-size: 12px;

@@ -89,7 +89,7 @@ export function seed() {
 
 export function makeEnv(opts = {}) {
   const s = seed();
-  return { env: { FEEDBACK_ADMIN_KEY: ADMIN_KEY, FEEDBACK_KV: memKV(s.kv), FEEDBACK_BUCKET: memR2(s.r2), ...opts }, seed: s };
+  return { env: { FEEDBACK_ADMIN_KEY: ADMIN_KEY, TURNSTILE_DISABLED: '1', FEEDBACK_KV: memKV(s.kv), FEEDBACK_BUCKET: memR2(s.r2), ...opts }, seed: s };
 }
 export function makeChatEnv(opts = {}) {
   const db = opts.PARSE_DB !== undefined ? opts.PARSE_DB : fakeD1();

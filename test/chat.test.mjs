@@ -164,11 +164,12 @@ test('防渗透加固：Turnstile 强校验（fail-closed / 域名匹配 / 15 �
   assert.equal((await lc.handle(makeVisitorReq("/api/chat/messages?sessionId=' OR 1=1 --"), { ...baseEnv, TURNSTILE_DISABLED: '1' })).status, 403);
 
   // 7. Turnstile 强校验：未配密钥 fail-closed 503；缺 token 400；跨站 hostname 403；通过后 15 分钟同 IP 免重复验证
+  const strictEnv = { ...baseEnv, TURNSTILE_DISABLED: '' };
   assert.equal((await lc.handle(makeVisitorReq('/api/chat/send', {
     method: 'POST', body: { body: 'no secret' }, ip: '198.51.100.99',
-  }), baseEnv)).status, 503);
+  }), strictEnv)).status, 503);
 
-  const tsEnv = { ...baseEnv, TURNSTILE_SECRET_KEY: 'sec-test' };
+  const tsEnv = { ...strictEnv, TURNSTILE_SECRET_KEY: 'sec-test' };
   const rNoTok = await lc.handle(makeVisitorReq('/api/chat/send', {
     method: 'POST', body: { body: 'no token' }, ip: '198.51.100.99',
   }), tsEnv);
