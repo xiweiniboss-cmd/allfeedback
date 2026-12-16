@@ -263,3 +263,17 @@ test('桌宠素材上传校验：只收合法 WebP，且可通过解析站 /api/
   assert.equal(petResp.headers.get('content-type'), 'image/webp');
   assert.equal((await lc.handle(makeVisitorReq('/api/pet/evil.webp'), env)).status, 404);
 });
+
+test('Instagram 与 X 在线反馈分别显示并按站点筛选', async () => {
+  const { env } = makeChatEnv();
+  const cookie = await login(env);
+  for (const [site, ip] of [['ins', '198.51.100.1'], ['x', '198.51.100.2']]) {
+    const req = makeVisitorReq('/api/chat/send', { method: 'POST', ip, body: { body: '反馈' } });
+    const res = await createLiveChat(site).handle(req, { ...env, TURNSTILE_DISABLED: '1' });
+    assert.equal(res.status, 200);
+  }
+  for (const [site, label] of [['ins', 'Instagram'], ['x', 'X']]) {
+    const result = await (await call(env, '/api/chat/sessions?site=' + site, { cookie })).json();
+    assert.deepEqual(result.items.map(item => item.siteLabel), [label]);
+  }
+});

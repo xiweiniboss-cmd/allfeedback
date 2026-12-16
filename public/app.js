@@ -3,8 +3,8 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var SVGNS = 'http://www.w3.org/2000/svg';
-  var SITE_KEYS = ['douyin', 'xiaohongshu', 'bilibili', 'youtube', 'tiktok', 'kuaishou', 'weibo', 'deepseek', 'zhijia', 'brake', 'aisitebijia', 'other'];
-  var SITES = { douyin: '抖音', xiaohongshu: '小红书', bilibili: 'B站', youtube: 'YouTube', tiktok: 'TikTok', kuaishou: '快手', weibo: '微博', deepseek: 'DeepSeek', zhijia: '智驾模拟器', brake: '刹车模拟器', aisitebijia: '可乐AI比价', other: '其他' };
+  var SITE_KEYS = ['douyin', 'xiaohongshu', 'bilibili', 'youtube', 'tiktok', 'kuaishou', 'weibo', 'ins', 'x', 'deepseek', 'zhijia', 'brake', 'aisitebijia', 'other'];
+  var SITES = { douyin: '抖音', xiaohongshu: '小红书', bilibili: 'B站', youtube: 'YouTube', tiktok: 'TikTok', kuaishou: '快手', weibo: '微博', ins: 'Instagram', x: 'X', deepseek: 'DeepSeek', zhijia: '智驾模拟器', brake: '刹车模拟器', aisitebijia: '可乐AI比价', other: '其他' };
   var PF_SITES = ['douyin', 'xiaohongshu', 'bilibili', 'youtube', 'tiktok', 'kuaishou', 'weibo'];
   var BASE_TITLE = '在线对话与运维后台';
 
