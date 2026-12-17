@@ -113,3 +113,7 @@ if (url.pathname === '/api/parse') return pf.wrap(request, env, ctx, () => handl
 - **后台卡片**：左侧缩略图（`referrerpolicy=no-referrer`、懒加载；没有封面 / 加载失败显示占位并注明类型），点封面或标题新标签打开原链接（`noopener noreferrer`）。
   页面 CSP 只放开 `img-src https:`，`script-src` / `style-src` 不变。
 
+
+### 总入口聊天附件
+
+`functions/api/attachment.js` 只服务 alljiexi 的服务端请求。总入口通过共用 D1 的 rate_counter 写入有效期 60 秒的随机授权，绑定操作、文件路径和上传类型。后台原子消费授权并核对会话来源，再对 FEEDBACK_BUCKET 的对应 chat/ 对象执行操作。无需共享管理员密钥或余额令牌。
