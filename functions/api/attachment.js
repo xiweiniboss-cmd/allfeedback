@@ -30,7 +30,8 @@ export async function onRequest({ request, env }) {
     return reply(204);
   }
   const range = request.headers.get('X-Chat-Range');
-  const obj = await bucket.get(key, range ? { range: JSON.parse(range) } : undefined);
+  const metadata = request.headers.get('X-Chat-Metadata') === '1';
+  const obj = metadata ? await bucket.head(key) : await bucket.get(key, range ? { range: JSON.parse(range) } : undefined);
   if (!obj) return reply(404);
   const headers = new Headers({
     'Content-Type': 'application/octet-stream', 'Cache-Control': 'private, no-store',
@@ -38,5 +39,5 @@ export async function onRequest({ request, env }) {
     'Content-Security-Policy': "default-src 'none'; sandbox",
   });
   if (obj.range) headers.set('X-Object-Range', JSON.stringify(obj.range));
-  return new Response(obj.body, { headers });
+  return new Response(metadata ? null : obj.body, { headers });
 }
