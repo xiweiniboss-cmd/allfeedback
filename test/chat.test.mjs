@@ -277,3 +277,30 @@ test('Instagram 与 X 在线反馈分别显示并按站点筛选', async () => {
     assert.deepEqual(result.items.map(item => item.siteLabel), [label]);
   }
 });
+
+test('共享模板首发确认复用原令牌验证和回执，不额外扣减三种额度', async t => {
+  const { db, env } = makeChatEnv();
+  t.after(() => db.db.close());
+  const chat = createLiveChat('xiaohongshu');
+  const prepare = await chat.handle(makeVisitorReq('/api/chat/prepare', { method: 'POST', body: {} }), env);
+  const cookie = prepare.headers.get('Set-Cookie').split(';')[0];
+  const body = new FormData();
+  body.set('image', new File([VALID_PNG], 'test.png', { type: 'image/png' }));
+  const send = cookie => chat.handle(makeVisitorReq('/api/chat/send', {
+    cookie, method: 'POST', body, headers: { 'Idempotency-Key': 'retry-first', 'X-Chat-First': '1' },
+  }), env);
+  const first = await (await send(cookie)).json();
+  assert.ok(first.sessionId);
+  assert.equal(first.token, undefined);
+  const counters = () => db.db.prepare("SELECT k,n,last FROM rate_counter WHERE k LIKE 'chat%' ORDER BY k").all();
+  const before = counters();
+  assert.equal(before.length, 3);
+  assert.equal((await send('')).status, 409);
+  const replay = await send(cookie);
+  assert.deepEqual((await replay.json()).message, first.message);
+  const messages = await chat.handle(makeVisitorReq('/api/chat/messages?sessionId=' + first.sessionId, {
+    cookie: replay.headers.get('Set-Cookie'),
+  }), env);
+  assert.equal((await messages.json()).messages.length, 1);
+  assert.deepEqual(counters(), before);
+});
