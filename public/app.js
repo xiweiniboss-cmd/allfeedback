@@ -780,16 +780,22 @@
     state.chat.sending = true;
     $('chatSendBtn').disabled = true;
     $('chatSendBtn').textContent = '发送中…';
+    var pending = state.chat.pendingReply;
+    if (!pending || pending.sid !== sid || pending.text !== text || pending.file !== file) {
+      pending = state.chat.pendingReply = { sid: sid, text: text, file: file, key: crypto.randomUUID() };
+    }
+    var headers = { 'Idempotency-Key': pending.key };
     var j;
     if (file) {
       var fd = new FormData();
       fd.append('sessionId', sid);
       fd.append('body', text);
       fd.append('image', file, file.name || 'reply.png');
-      j = await api('/api/chat/reply', { method: 'POST', formData: fd });
+      j = await api('/api/chat/reply', { headers: headers, method: 'POST', formData: fd });
     } else {
-      j = await api('/api/chat/reply', { method: 'POST', body: { sessionId: sid, body: text } });
+      j = await api('/api/chat/reply', { headers: headers, method: 'POST', body: { sessionId: sid, body: text } });
     }
+    if (j.ok) state.chat.pendingReply = null;
     state.chat.sending = false;
     $('chatSendBtn').disabled = false;
     $('chatSendBtn').textContent = '发送';

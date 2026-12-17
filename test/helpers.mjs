@@ -45,6 +45,8 @@ export function memR2(init = {}) {
       return { body: data, size: o.data.length, httpMetadata: { contentType: o.type }, range };
     },
     async put(k, val, opts) {
+      if (opts?.onlyIf?.etagDoesNotMatch === '*' && m.has(k)) return null;
+      if (val instanceof Blob) val = await val.arrayBuffer();
       let data;
       if (val instanceof Uint8Array) data = val;
       else if (val instanceof ArrayBuffer) data = new Uint8Array(val);
@@ -64,6 +66,7 @@ export function memR2(init = {}) {
         data = new TextEncoder().encode(String(val || ''));
       }
       m.set(k, { data, type: (opts && opts.httpMetadata && opts.httpMetadata.contentType) || 'application/octet-stream' });
+      return { key: k, size: data.byteLength };
     },
     async delete(k) { deleted.push(k); m.delete(k); },
   };

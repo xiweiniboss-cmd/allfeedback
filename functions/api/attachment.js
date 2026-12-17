@@ -1,6 +1,6 @@
 // Server-to-server access for alljiexi. A grant is valid for a single operation
 // on one chat object. Its random bearer value never travels to the browser.
-import { SAFE_ATTACH_TYPE, CHAT_IMG_MAX } from '../../lib/app.js';
+import { SAFE_ATTACH_TYPE, CHAT_IMG_MAX, matchAttachMagic } from '../../lib/app.js';
 
 export async function onRequest({ request, env }) {
   const reply = status => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -9,7 +9,7 @@ export async function onRequest({ request, env }) {
   const token = request.headers.get('Authorization') || '';
   const method = request.method;
   if (!match || !/^Bearer [a-f0-9]{64}$/.test(token) || !['GET','PUT','DELETE'].includes(method)) return reply(403);
-  const type = method === 'PUT' ? request.headers.get('Content-Type') : '';
+  const type = method === 'PUT' ? (request.headers.get('Content-Type') || '').toLowerCase().split(';')[0].trim() : '';
   const length = Number(request.headers.get('Content-Length'));
   if (method === 'PUT' && (!SAFE_ATTACH_TYPE.test(type) || !(length > 0 && length <= CHAT_IMG_MAX))) return reply(400);
   if (!env.PARSE_DB || !env.FEEDBACK_BUCKET) return reply(503);
@@ -20,12 +20,21 @@ export async function onRequest({ request, env }) {
   if (!authorized) return reply(403);
   const bucket = env.FEEDBACK_BUCKET;
   if (method === 'PUT') {
-    const stored = await bucket.put(key, request.body, {
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.length !== length || !matchAttachMagic(type, bytes)) return reply(400);
+    const pending = await env.PARSE_DB.prepare(
+      "SELECT 1 FROM chat_uploads WHERE session_id=? AND att_key=? AND state='pending' AND due>?"
+    ).bind(match[1], key, Date.now()).first();
+    if (!pending) return reply(403);
+    const stored = await bucket.put(key, bytes, {
       httpMetadata: { contentType: type }, onlyIf: { etagDoesNotMatch: '*' },
     });
     return reply(stored ? 204 : 409);
   }
   if (method === 'DELETE') {
+    const protectedKey = await env.PARSE_DB.prepare(`SELECT 1 FROM chat_messages WHERE att_key=?
+      UNION ALL SELECT 1 FROM chat_uploads WHERE att_key=? LIMIT 1`).bind(key, key).first();
+    if (protectedKey) return reply(409);
     await bucket.delete(key);
     return reply(204);
   }
