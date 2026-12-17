@@ -527,6 +527,14 @@
     var j = await api('/api/chat/sessions?' + p.toString());
     if (my !== state.chat.sessSeq || !j.ok) return;
     if (j.siteNames) SITES = j.siteNames;
+    var queue = j.cleanup;
+    $('cleanupWarning').hidden = !!(queue && queue.available && !queue.failed);
+    $('cleanupRetry').hidden = !(queue && queue.available && queue.retryable);
+    $('cleanupStatus').textContent = !queue ? '暂时无法读取附件清理状态'
+      : !queue.available ? '附件存储未绑定，清理任务已暂停'
+      : '附件清理连续失败 ' + queue.failed + ' 项，当前可重试 ' + queue.retryable + ' 项。'
+        + (!queue.retryable && queue.earliestRetry ? '最早可在 ' + new Date(queue.earliestRetry).toLocaleString() + ' 重试。' : '')
+        + (queue.quarantined ? '其中 ' + queue.quarantined + ' 项已隔离，请联系运维核查。' : '');
     var prevUnread = state.chat.unreadTotal;
     var nextUnread = j.summary ? (j.summary.unread || 0) : 0;
     if (state.chat.hasLoadedOnce && nextUnread > prevUnread) playChime();
@@ -1445,6 +1453,14 @@
     $('chatImgBtn').appendChild(icon('image'));
     paintSoundBtn();
 
+    $('cleanupRetry').addEventListener('click', async function () {
+      this.disabled = true;
+      try {
+        var result = await api('/api/chat/cleanup-retry', { method: 'POST', body: { retry: true } });
+        toast(result.ok ? '已清理 ' + result.files + ' 项，失败 ' + result.fileErrors + ' 项' : result.error);
+        await loadChatSessions(true);
+      } finally { this.disabled = false; }
+    });
     $('chatSoundBtn').addEventListener('click', function () {
       state.chat.sound = !state.chat.sound;
       try { localStorage.setItem('af_chat_sound', state.chat.sound ? '1' : '0'); } catch (e) {}

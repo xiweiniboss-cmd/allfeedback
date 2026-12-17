@@ -174,3 +174,87 @@ test('markRead preserves the next page and a concurrent arrival', async t => {
   assert.equal(page.messages.length,200);
   assert.equal(row('chat_sessions').unread_admin,2);
 });
+
+test('exhausted cleanup is visible and only an authenticated same-origin admin can retry due jobs', async t => {
+  const { db, reply, remove, env, cookie, bucket, row } = await setup(t);
+  const { message } = await (await reply()).json();
+  const del = bucket.delete;
+  bucket.delete = async () => { throw new Error('offline'); };
+  await remove();
+  for (let i = 1; i < 8; i++) await drainUploads(db, bucket, '', row('chat_uploads').due);
+  bucket.delete = del;
+  const status = async () => (await (await call(env, '/api/chat/sessions', { cookie })).json()).cleanup;
+  assert.deepEqual(await status(), { failed: 1, retryable: 0, quarantined: 0, available: true, earliestRetry: row('chat_uploads').due });
+  const retry = (opts = {}) => call(env, '/api/chat/cleanup-retry', {
+    cookie, method: 'POST', body: { retry: true }, ...opts,
+  });
+  assert.equal((await (await retry()).json()).files, 0);
+  db.db.exec('UPDATE chat_uploads SET due=0');
+  assert.equal((await status()).retryable, 1);
+  assert.equal((await retry({ cookie: '' })).status, 401);
+  assert.equal((await retry({ headers: { Origin: 'https://example.org' } })).status, 403);
+  assert.equal((await retry({ body: { retry: true, key: message.attKey } })).status, 400);
+  assert.ok(bucket.m.has(message.attKey));
+  await Promise.all([retry(), retry()]);
+  assert.deepEqual(bucket.deleted, [message.attKey]);
+  assert.equal(row('chat_uploads').state, 'done');
+  assert.equal((await status()).failed, 0);
+});
+
+test('cron runs without an admin, limits batches, and keeps valid references and malformed keys isolated', async t => {
+  const { default: worker } = await import('../cleanup/worker.js');
+  const { env, db, bucket, reply } = await setup(t);
+  const { message } = await (await reply()).json();
+  db.db.exec("UPDATE chat_uploads SET state='removing', attempts=8, due=0");
+  const add = db.db.prepare("INSERT INTO chat_uploads VALUES (?,?,'removing',0,8)");
+  for (let i = 0; i < 10; i++) add.run('chat/' + sessionId + '/' + i + '.png', sessionId);
+  add.run('chat/ch_other_01/file.png', sessionId);
+  const bindings = { PARSE_DB: db, FEEDBACK_BUCKET: bucket };
+  assert.equal(worker.fetch, undefined);
+  await worker.scheduled({}, bindings);
+  assert.ok(bucket.deleted.length <= 8);
+  await worker.scheduled({}, bindings);
+  await worker.scheduled({}, bindings);
+  assert.equal(new Set(bucket.deleted).size, 10);
+  assert.equal(bucket.deleted.length, 10);
+  assert.ok(bucket.m.has(message.attKey));
+  assert.ok(bucket.deleted.every(k => k.startsWith('chat/' + sessionId + '/')));
+  assert.equal(db.db.prepare('SELECT count(*) n FROM chat_uploads WHERE due=?').get(Number.MAX_SAFE_INTEGER).n, 1);
+});
+
+test('cron respects pending grace, slow probes after eight failures and late PUT confirmation', async t => {
+  const { default: worker } = await import('../cleanup/worker.js');
+  const { db, bucket, row } = await setup(t);
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const run = () => worker.scheduled({}, { PARSE_DB: db, FEEDBACK_BUCKET: bucket });
+  db.db.prepare("INSERT INTO chat_uploads VALUES (?,?,'pending',?,0)").run('chat/' + sessionId + '/a.png',sessionId,now+1);
+  const del = bucket.delete;
+  let calls = 0;
+  bucket.delete = async () => { calls++; throw new Error('offline'); };
+  await run();
+  assert.equal(calls, 0);
+  for (let i = 0; i < 8; i++) {
+    now = row('chat_uploads').due;
+    await run();
+  }
+  assert.equal(calls, 8);
+  now = row('chat_uploads').due + 86400000 - 1;
+  await run();
+  assert.equal(calls, 8);
+  now++;
+  await run();
+  assert.equal(calls, 9);
+  assert.equal(row('chat_uploads').attempts, 9);
+  await run();
+  assert.equal(calls, 9);
+  bucket.delete = del;
+  now = row('chat_uploads').due + 86400000;
+  await run();
+  assert.equal(row('chat_uploads').state, 'removing');
+  assert.equal(row('chat_uploads').attempts, 0);
+  now += 86400000;
+  await run();
+  assert.equal(row('chat_uploads').state, 'done');
+  assert.equal(bucket.deleted.length, 2);
+});
