@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/app.css?v=20261208">
 <link rel="stylesheet" href="/rossi.css?v=5">
 <link rel="stylesheet" href="/rossi/pages.css?v=1">
+<link rel="stylesheet" href="/skins.css?v=1">
 </head>
 <body>
 <!-- 登录 -->
@@ -44,7 +45,6 @@
     <nav class="site-nav" id="siteNav"></nav>
     <div class="operator" aria-hidden="true"></div>
     <div class="side-foot">
-      <button type="button" class="side-btn" id="themeBtn"></button>
       <button type="button" class="side-btn" id="logoutBtn"></button>
     </div>
   </aside>
@@ -70,7 +70,6 @@
         <button type="button" class="icon-btn sm" id="balanceRefreshBtn" aria-label="刷新余额" title="刷新余额"></button>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="icon-btn mobile-only" id="themeBtnM" aria-label="切换深色模式"></button>
         <button type="button" class="icon-btn" id="refreshBtn" aria-label="刷新" title="刷新"></button>
         <button type="button" class="icon-btn mobile-only" id="logoutBtnM" aria-label="退出登录" title="退出登录"></button>
       </div>
@@ -163,6 +162,12 @@
             </form>
           </div>
         </section>
+      </div>
+      <div class="skin-picker" id="skinPicker" role="radiogroup" aria-labelledby="skinLabel">
+        <span id="skinLabel">切换皮肤</span>
+        <label><input type="radio" name="skin" value="rossi" checked><span>洛茜</span></label>
+        <label><input type="radio" name="skin" value="light"><span>白色</span></label>
+        <label><input type="radio" name="skin" value="dark"><span>黑色</span></label>
       </div>
     </div>
 
@@ -290,6 +295,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261208-rossi4"></script>
+<script src="/app.js?v=20261208-rossi5"></script>
 </body>
 </html>

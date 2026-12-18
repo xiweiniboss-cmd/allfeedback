@@ -263,7 +263,7 @@
       var rect = sheet.getBoundingClientRect();
       if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) closePhoneSheet();
     }
-    if (b && !['themeBtnM', 'chatSoundBtn', 'balanceRefreshBtn'].includes(b.id)) closePhoneSheet();
+    if (b && !['chatSoundBtn', 'balanceRefreshBtn'].includes(b.id)) closePhoneSheet();
   });
   [phone, compactRoom].forEach(function (query) {
     query.addEventListener('change', closePhoneSheet);
@@ -295,20 +295,6 @@
     if (t) return t === 'dark';
     return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
   }
-  function paintThemeButtons() {
-    var dark = isDark();
-    var b = $('themeBtn'); b.textContent = ''; b.appendChild(icon(dark ? 'sun' : 'moon')); b.appendChild(el('span', null, dark ? '浅色模式' : '深色模式'));
-    var m = $('themeBtnM'); m.textContent = ''; m.appendChild(icon(dark ? 'sun' : 'moon')); m.title = dark ? '切换浅色模式' : '切换深色模式';
-    m.setAttribute('aria-label', m.title);
-  }
-  function toggleTheme() {
-    var next = isDark() ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('af_theme', next); } catch (e) {}
-    paintThemeButtons();
-  }
-  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', paintThemeButtons); }
-
   /* ---------- 登录 ---------- */
   function stopChatPolling() {
     clearTimeout(state.chat.pollTimer); state.chat.pollTimer = null;
@@ -1737,9 +1723,6 @@
   $('logoutBtnM').appendChild(icon('logout'));
   $('logoutBtnM').addEventListener('click', logout);
   var lb = $('logoutBtn'); lb.appendChild(icon('logout')); lb.appendChild(el('span', null, '退出登录')); lb.addEventListener('click', logout);
-  $('themeBtn').addEventListener('click', toggleTheme);
-  $('themeBtnM').addEventListener('click', toggleTheme);
-  paintThemeButtons();
 
   api('/api/me').then(function (j) {
     if (j.ok && j.admin) {
