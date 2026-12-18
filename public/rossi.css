@@ -294,7 +294,7 @@ html:has(#phoneSheet[open]) {overflow:hidden}
 }
 @media(max-width:860px) {
   .sidebar,.topbar .balance,.topbar .topbar-actions,.topbar p,.chat-status-bar .chat-bar-right {display:none}
-  .main {--pad:14px;--dock:calc(64px + env(safe-area-inset-bottom));min-height:0;flex:none;padding:0 var(--pad) calc(var(--dock) + 18px)}
+  .main {--pad:14px;--dock:calc(76px + env(safe-area-inset-bottom));min-height:0;flex:none;padding:0 var(--pad) calc(var(--dock) + 18px)}
   .main:has(#chatView:not([hidden])):not(:has(.in-room)) {height:100dvh;padding-bottom:var(--dock)}
   .topbar {
     margin:0 calc(-1 * var(--pad)) 14px;padding:calc(17px + env(safe-area-inset-top)) 16px 16px;
@@ -316,17 +316,50 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   .phone-sites {display:inline-flex;vertical-align:middle;align-items:center;gap:10px;padding:0 12px;height:38px;margin-top:10px;background:#142f38db;border:1px solid #ffdb9166;color:#ffe3af;border-radius:7px;font-size:13px}
   .phone-sites::after {content:"";width:6px;height:6px;border-width:0 1.5px 1.5px 0;border-style:solid;transform:translateY(-2px) rotate(45deg)}
   .main:has(#blView:not([hidden])) .phone-sites {display:none}
+  /* 手帐底边与四枚随身物件 */
   .view-tabs {
     position:fixed;bottom:0;left:0;right:0;z-index:12;margin:0;
-    height:var(--dock);padding:0 6px env(safe-area-inset-bottom);border:0;border-top:1px solid var(--line);
-    box-shadow:0 -4px 16px #45260808;background:var(--surface)
+    height:var(--dock);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left));
+    border:0;box-shadow:0 -4px 16px #2f160f1f,inset 0 2px #d9ab68;
+    background:linear-gradient(#1b3d48,#0a2330 85%)
   }
-  #segView {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
-  #segView button {height:62px;position:relative;padding:4px 0;flex-direction:column;gap:3px;font-size:12px;line-height:1.5}
-  #segView button[aria-checked=true] {background:none;box-shadow:none;font-weight:700}
-  #segView button[aria-checked=true]::before {content:"";position:absolute;top:0;width:32px;height:3px;border-radius:0 0 3px 3px;background:var(--primary)}
-  #segView button .ico {width:22px;height:22px}
-  .tab-badge {position:absolute;top:4px;left:calc(50% + 7px);box-shadow:0 0 0 2px var(--surface)}
+  .view-tabs::before {
+    content:"";position:absolute;inset:5px 0 auto;height:1px;
+    background:repeating-linear-gradient(90deg,#ebc183a1 0 4px,transparent 4px 8px)
+  }
+  #segView {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow:visible}
+  #segView button {
+    position:relative;isolation:isolate;height:76px;padding:3px 0 0;
+    flex-direction:column;gap:1px;font:600 13px/18px var(--font-sans);
+    color:#f6e6c9;background:transparent;text-shadow:0 1px 2px #081e2c;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation
+  }
+  #segView button .ico {display:none}
+  #segView button::before {
+    content:"";width:36px;height:36px;
+    background:url(rossi/keepsakes.svg) var(--item) center/400% 100% no-repeat;
+    filter:drop-shadow(0 2px 1px #06111b75);
+    transition:transform .18s var(--ease)
+  }
+  #segView [data-v="chat"] {--item:0%}
+  #segView [data-v="pf"] {--item:33.3333%}
+  #segView [data-v="pl"] {--item:66.6667%}
+  #segView [data-v="bl"] {--item:100%}
+  #segView button[aria-checked=true] {box-shadow:none;font-weight:700;color:#fffbdf}
+  #segView button[aria-checked=true]::before {transform:translateY(-3px) scale(1.12)}
+  #segView button[aria-checked=true]::after {
+    content:"";position:absolute;top:0;z-index:-1;width:min(100%,90px);height:75px;
+    background:url(rossi/ribbon.svg) center/100% 100% no-repeat;
+    filter:drop-shadow(0 2px 3px #02121e73)
+  }
+  #segView button:active::before {transform:scale(.92)}
+  #segView button:focus-visible {outline:2px solid var(--gold);outline-offset:-3px}
+  .tab-badge {
+    position:absolute;top:5px;left:calc(50% + 10px);transform:translateX(-15%);padding:0 4px;
+    min-width:18px;height:18px;border:1px solid #ffe6a9;box-shadow:0 1px 3px #30131988;
+    background:#bd221d;font:700 11px/1 var(--font-sans);text-shadow:none
+  }
+  #segView button[aria-checked=true] .tab-badge {background:#ffdf94;color:#711a17}
   .main:has(#chatView:not([hidden])) .topbar {margin-bottom:0}
   .chat-status-bar:not(#cleanupWarning) {display:none}
   .phone-presence {display:none}
