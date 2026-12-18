@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 260" fill="#326059">
+ <defs>
+ <path id="fir" d="m0 0-5 17 3-2-8 13 6-1-10 14 8-3-12 17 10-3-13 18 19-4v13h4V66l19 4-13-18 10 3L6 38l8 3L4 27l6 1-8-13 3 2Z"/>
+ <g id="woods"><use href="#fir" y="12"/><use href="#fir" transform="translate(23 33) scale(.77)"/><use href="#fir" transform="translate(50) scale(1.25)"/><use href="#fir" x="77" y="19"/></g>
+ <g id="paw" fill="#854831">
+  <path d="M0 0Q-3 0-7 6Q-10 12-3 10Q0 9 3 10Q10 12 7 6Q3 0 0 0"/>
+  <ellipse cx="-3" cy="-5" rx="2.3" ry="3.5"/><ellipse cx="3" cy="-5" rx="2.3" ry="3.5"/><ellipse cx="-8" rx="2" ry="3"/><ellipse cx="8" rx="2" ry="3"/>
+ </g>
+ </defs>
+ <g opacity=".46"><path d="M0 137 93 193 146 176 263 235 390 146 436 185 455 174 502 215 590 181 645 215 800 89V260H0Z"/>
+ <path fill="#fff9de" d="M390 146 338 182 375 165 366 180 395 157 417 170Z"/></g>
+ <path opacity=".7" d="M0 190 Q130 182 297 241T620 214L800 155V260H0Z"/>
+ <use href="#woods" transform="translate(0 101) scale(1.8)"/><use href="#woods" transform="translate(137 180) scale(.85)"/><use href="#woods" transform="translate(214 203) scale(.55)"/><use href="#woods" transform="translate(499 213) scale(.55)"/><use href="#woods" transform="translate(572 161) scale(1.1)"/><use href="#woods" transform="translate(694 60) scale(2.15)"/>
+ <path d="M0 227 Q140 215 255 243T588 238L800 184V260H0Z"/>
+ <g><use href="#paw" transform="translate(681 179) rotate(-28)"/><use href="#paw" transform="translate(682 147) rotate(-39)"/><use href="#paw" transform="translate(648 139) rotate(-58)"/><use href="#paw" transform="translate(637 110) rotate(-67)"/><use href="#paw" transform="translate(591 113) rotate(-80)"/><use href="#paw" transform="translate(565 89) rotate(-83)"/></g>
+</svg>

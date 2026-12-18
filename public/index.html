@@ -9,6 +9,7 @@
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/app.css?v=20261208">
+<link rel="stylesheet" href="/rossi.css?v=2">
 </head>
 <body>
 <!-- 登录 -->
@@ -16,6 +17,7 @@
   <div class="login-bg" aria-hidden="true"></div>
   <form id="loginForm" class="login-card" autocomplete="on" novalidate>
     <div class="brand-mark big" aria-hidden="true"></div>
+    <div class="journal-title">洛茜的观察笔记</div>
     <h1>在线对话后台</h1>
     <p class="muted">各解析站在线对话、解析失败统计、解析记录与黑名单</p>
     <label class="field">
@@ -36,9 +38,10 @@
   <aside class="sidebar" aria-label="站点导航">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"></div>
-      <div class="brand-text"><b>对话中心</b><span>All Feedback</span></div>
+      <div class="brand-text"><b>对话中心</b><span>ALL FEEDBACK</span></div>
     </div>
     <nav class="site-nav" id="siteNav"></nav>
+    <div class="operator" aria-hidden="true"></div>
     <div class="side-foot">
       <button type="button" class="side-btn" id="themeBtn"></button>
       <button type="button" class="side-btn" id="logoutBtn"></button>
@@ -48,6 +51,7 @@
   <div class="main">
     <header class="topbar">
       <div class="topbar-title">
+        <div class="operator-label" aria-hidden="true">洛茜的观察笔记</div>
         <h1 id="pageTitle">在线对话</h1>
         <p class="muted" id="pageSub">保持本页打开，访客将看到「在线」状态并可实时沟通</p>
       </div>
@@ -147,7 +151,7 @@
               <div class="chat-compose-row">
                 <button type="button" class="icon-btn" id="chatImgBtn" aria-label="发送图片或视频" title="发送图片或视频（支持直接粘贴图片）"></button>
                 <input type="file" id="chatImgInput" accept="image/*,video/*" hidden>
-                <textarea id="chatInput" rows="2" maxlength="2000" placeholder="输入回复…（Enter 发送，Shift+Enter 换行，可直接粘贴截图）"></textarea>
+                <textarea id="chatInput" rows="2" maxlength="2000" aria-label="输入回复" title="Enter 发送，Shift+Enter 换行，可直接粘贴截图" placeholder="输入回复… 可粘贴截图"></textarea>
                 <button type="submit" class="btn primary" id="chatSendBtn">发送</button>
               </div>
             </form>
@@ -269,6 +273,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261208"></script>
+<script src="/app.js?v=20261208-rossi2"></script>
 </body>
 </html>

@@ -42,6 +42,13 @@
 
   /* ---------- 工具 ---------- */
   var ICONS = {
+    shield: 'M12 2l9 4v6c0 5-5 9-9 10-4-1-9-5-9-10V6zM9 9l6 6m0-6-6 6',
+    send: 'M2 22L16 8M6 18l1-7 7-7q7-5 8 0t-4 9h-5l2 2-3 3z',
+    journal: 'M6 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM3 18a3 3 0 0 1 3-3h14M11 3v8l3-2 3 2V3',
+    letter: 'M2 5h20v15H2zM2 5l10 8 10-8M2 20l7-9m6 0 7 9',
+    sound: 'M11 4L5 9H2v6h3l6 5zM15 8q4 4 0 8M18 5q7 7 0 14',
+    silent: 'M11 4L5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6',
+    paw: 'M8 14q4-7 8 0c6 6 1 8-2 7q-2-1-4 0c-3 1-8-1-2-7zM4 8a1.6 2.4 0 1 1-.1 0zM9 3a1.6 2.4 0 1 1-.1 0zM15 3a1.6 2.4 0 1 1-.1 0zM20 8a1.6 2.4 0 1 1-.1 0z',
     refresh: 'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6',
     logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
     sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42',
@@ -72,6 +79,13 @@
     var p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', ICONS[name] || ICONS.inbox); s.appendChild(p);
     return s;
   }
+  var tabIcons = { chat: 'letter', pf: 'alert', pl: 'journal', bl: 'shield' };
+  $('segView').querySelectorAll('button').forEach(function (button) {
+    button.prepend(icon(tabIcons[button.dataset.v]));
+  });
+  $('chatSendBtn').prepend(icon('send'));
+  $('chatCopyAllBtn').prepend(icon('copy'));
+  $('chatLookParsesBtn').prepend(icon('layers'));
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -443,6 +457,7 @@
   function paintSoundBtn() {
     var b = $('chatSoundBtn');
     b.textContent = state.chat.sound ? '提示音：开' : '提示音：关';
+    b.prepend(icon(state.chat.sound ? 'sound' : 'silent'));
     b.setAttribute('aria-pressed', state.chat.sound ? 'true' : 'false');
   }
 
@@ -806,7 +821,7 @@
     if (j.ok) state.chat.pendingReply = null;
     state.chat.sending = false;
     $('chatSendBtn').disabled = false;
-    $('chatSendBtn').textContent = '发送';
+    $('chatSendBtn').replaceChildren(icon('send'), '发送');
     if (!j.ok) {
       if (j.status !== 401) toast('发送失败：' + (j.error || ''));
       return;
@@ -1474,6 +1489,7 @@
       if (!j.ok) return;
       var missing = (j.files || []).filter(function (f) { return !f.exists; }).length;
       $('petMgrBtn').textContent = missing ? '桌宠素材（缺 ' + missing + ' 个）' : '桌宠素材 ✓';
+      $('petMgrBtn').prepend(icon('paw'));
       var box = $('petSlots');
       box.textContent = '';
       (j.files || []).forEach(function (f) {

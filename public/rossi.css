@@ -1,0 +1,287 @@
+/* 洛茜的观察笔记 · 林间营地 */
+:root:root {
+  --bg:light-dark(#f3eada,#102129);
+  --bg-2:light-dark(#eaddc6,#10252c);
+  --surface:light-dark(#fffaf0,#1d343a);
+  --surface-2:light-dark(#f9efdb,#243f43);
+  --btn-top:var(--surface);
+  --btn-bot:var(--surface);
+  --line:light-dark(#e2d1b5,#3c5555);
+  --line-2:light-dark(#d1b997,#54706c);
+  --text:light-dark(#362921,#fff4dc);
+  --text-2:light-dark(#554337,#f1e5ce);
+  --muted:light-dark(#795f4b,#c3cdbc);
+  --primary:light-dark(#9f2221,#ffa38b);
+  --primary-2:light-dark(#c43e29,#ffb5c0);
+  --primary-soft:light-dark(#fbe5cf,#503330);
+  --danger:light-dark(#a32218,#ff91a6);
+  --red:linear-gradient(115deg,#c73726,#98231b);
+  --night:#0a222e;
+  --gold:#ffdb91;
+  --shadow-sm:0 2px 7px #1a183509;
+  --shadow:0 8px 24px #15193c0a;
+  --inset-hi:inset 0 0 transparent;
+  --r-sm:6px; --r:8px; --r-lg:12px;
+  --sidebar:clamp(200px,16vw,254px);
+}
+body {background:var(--bg)}
+.brand-mark,.brand-mark.big {border:0}
+.brand-mark::before,.brand-mark::after {display:none}
+.sidebar {
+  background:linear-gradient(160deg,#133344,var(--night) 60%,#081d26);
+  --text:white;--text-2:#efe9d6;--muted:#bdd0c6;--line:#ffffff21;
+  --surface:#1b414c;--line-2:#ffffff36;--danger:white;--danger-soft:#be3324;
+  color:white;border:0;padding-inline:12px;
+}
+.brand-text b {font-size:19px;letter-spacing:.08em}
+.brand-text span {color:var(--gold);font-size:10px;letter-spacing:.17em}
+.nav-item,.side-btn {height:40px;flex-shrink:0;border-radius:6px}
+.sidebar .nav-item[aria-current=true],.seg:not(#segView) button[aria-checked=true],.btn.primary,.cm-row.is-admin .cm-bubble {
+  background:var(--red);color:white;border-color:transparent;box-shadow:none
+}
+.nav-item[aria-current=true]::before {display:none}
+.nav-item .dot {border-radius:1px;transform:rotate(45deg);box-shadow:none;background:color-mix(in srgb,var(--c) 65%,white)}
+.nav-item[aria-current=true] .dot {background:var(--gold)}
+.nav-item[aria-current=true] .badge {background:white;color:#ae0e30}
+.nav-item[aria-current=true] .count {color:white}
+.operator {
+  flex:none;height:min(30vh,var(--sidebar));margin-inline:-12px;
+  background:url(rossi/journal.png) center 48%/cover no-repeat;
+  mask-image:linear-gradient(transparent,#000 10%,#000 91%,transparent);
+}
+.site-nav {flex:1 1 auto;min-height:0}
+.main {--pad:clamp(16px,2vw,36px);padding:0 var(--pad) 18px;max-width:1800px}
+.topbar {
+  position:relative;isolation:isolate;align-items:center;margin:0 calc(-1 * var(--pad));
+  padding:16px var(--pad);min-height:144px;gap:12px;
+  background:#102937 url(rossi/camp.svg) 55% bottom / auto 100% no-repeat;
+  color:white;--muted:#e7e4ef;--text:white;--text-2:white;
+}
+.topbar::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#0b2331 1%,#0f2938dc 23%,transparent 44%,transparent 70%,#0b233186);
+}
+.topbar::after {
+  content:"";position:absolute;left:var(--pad);top:0;width:43px;height:85px;
+  background:url(rossi/paw.svg) center 26px/25px no-repeat,
+    linear-gradient(90deg,#991c13 6%,#ecaa62 6% 8%,transparent 8% 92%,#ecaa62 92% 94%,#991c13 94%),
+    linear-gradient(#871d14,#d83520);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%);
+}
+.topbar-title {margin-left:62px;max-width:37%;text-shadow:0 1px 6px #190819}
+.operator-label {color:var(--gold);font:700 14px var(--font-serif);letter-spacing:.16em;margin-bottom:6px}
+.operator-label::after {content:"";display:inline-block;vertical-align:middle;width:76px;height:7px;margin-left:12px;background:linear-gradient(90deg,var(--gold),transparent) center/100% 1px no-repeat}
+.operator-label::before {content:"✦";margin-right:8px}
+
+.topbar h1 {font-size:31px;letter-spacing:.05em}
+.topbar p {font-size:12px}
+.balance,.topbar .icon-btn {background:#061f2ca6;border:1px solid #ffffff36;box-shadow:none;backdrop-filter:blur(12px)}
+.balance {border-radius:8px;max-width:29%}
+.balance-total {color:var(--gold)}
+.topbar .icon-btn:hover {color:var(--gold);background:#ffffff20}
+.topbar-actions {padding:0}
+.view-tabs {margin:0 calc(-1 * var(--pad)) 14px;padding:0 var(--pad);background:var(--surface);border-bottom:1px solid var(--line)}
+#segView {display:flex;gap:24px;background:none;border:0;padding:0;box-shadow:none;border-radius:0}
+#segView button {display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 10px;color:var(--text-2);border-radius:0;box-shadow:none}
+#segView button:hover,#segView button[aria-checked=true] {color:var(--primary);background:var(--primary-soft)}
+#segView button[aria-checked=true] {background:linear-gradient(transparent,var(--primary-soft));box-shadow:inset 0 -3px var(--primary)}
+.tab-badge,.badge {background:#af2d22;color:white;margin:0}
+.chat-status-bar {margin-bottom:12px}
+.online-pill {background:none;padding-left:4px}
+.chat-layout {grid-template-columns:clamp(284px,23vw,365px) minmax(0,1fr);}
+.chat-list-head {display:grid;gap:10px}
+#segChatStatus {display:flex;background:var(--surface-2)}
+#segChatStatus button {flex:1}
+.chat-sess-item {border-radius:7px}
+.chat-sess-item.active {box-shadow:inset 3px 0 var(--primary)}
+.chat-sess-item:not(.active) {border-bottom-color:var(--line)}
+.chat-room-head {gap:8px}
+.chat-room-acts .act-btn.danger {color:var(--danger)}
+.chat-room-acts .act-btn {display:inline-flex;align-items:center;gap:5px}
+.chat-room-acts svg.ico,.chat-bar-right svg.ico {width:15px;height:15px}
+.chat-room-pane {position:relative;isolation:isolate;background:var(--surface-2)}
+.chat-msgs,.chat-empty-room {background:transparent}
+.chat-msgs,.chat-empty-room {
+  position:relative;isolation:isolate;background:repeating-linear-gradient(transparent 0 27px,color-mix(in srgb,var(--muted) 9%,transparent) 27px 28px);
+}
+.chat-room-pane::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:url(rossi/trail.svg) center bottom 76px/100% auto no-repeat;opacity:.20
+}
+.cm-row {position:relative;padding-left:42px}
+.cm-row.is-admin {padding:0 42px 0 0}
+.cm-row::before {
+  content:"";position:absolute;top:0;left:0;width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle at 50% 37%,white 17%,transparent 19%),radial-gradient(circle at 50% 90%,white 30%,transparent 32%),#427171;
+  box-shadow:0 0 0 2px var(--surface),var(--shadow-sm)
+}
+.cm-row.is-admin::before {left:auto;right:0;background:url(rossi/journal.png) 57% 43% / 225% auto}
+.cm-row .cm-bubble {border-radius:10px}
+.cm-row.is-user .cm-bubble {border-radius:2px 10px 10px 10px}
+.cm-row.is-admin .cm-bubble {border-radius:10px 2px 10px 10px}
+.cm-foot {color:var(--text-2);gap:8px}
+.cm-foot .cm-time {color:var(--text-2)}
+.cm-act {background:none;border:none;padding:0 3px}
+.cm-act:hover {color:var(--primary)}
+.chat-compose-row {align-items:center}
+.chat-compose-row textarea::placeholder {color:var(--muted)}
+.chat-compose-row textarea {min-width:0;background:var(--surface-2)}
+#chatSendBtn {height:42px;padding:0 20px}
+.btn.primary:hover {filter:brightness(1.1)}
+.login {background:#0c2430}
+.login-bg {background:url(rossi/camp.svg) center bottom/auto 40% no-repeat;opacity:.5}
+.login-bg::after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 24px,#ffebbc08 24px 25px)}
+.login-card {
+  margin-left:min(45vw,530px);border:0;border-radius:0 14px 14px 0;
+  min-height:510px;padding-top:54px;box-shadow:inset 15px 0 22px -20px #3a1c0f80,0 18px 44px #05141f66;
+  outline:1px dashed #bc945b91;outline-offset:-10px;
+}
+.login-card::before {
+  content:"";position:absolute;right:100%;top:0;height:100%;width:min(45vw,530px);
+  background:url(rossi/journal.png) center/cover;border-radius:14px 0 0 14px;
+  box-shadow:inset -22px 0 24px -22px #120f0e;
+}
+.journal-title {font:700 15px var(--font-serif);letter-spacing:.15em;color:var(--primary)}
+.login-card .brand-mark {position:absolute;right:32px;top:32px;width:50px;height:50px}
+.login-card h1 {margin-top:12px}
+/* 视口高度不足时保留会话滚动区 */
+.main:has(#chatView:not([hidden])),#chatView {display:flex;flex-direction:column}
+.main:has(#chatView:not([hidden])) {height:100dvh}
+.topbar,.view-tabs,.chat-status-bar {flex:none}
+#chatView {flex:auto;min-height:320px}
+.chat-layout {height:auto;flex:1;min-height:260px}
+.cm-img-link img,.cm-bubble .cm-video {max-width:100%}
+@media(max-height:790px),(max-width:1150px) {
+  .topbar {min-height:112px;padding-block:10px}
+  .topbar h1 {font-size:25px}
+  .operator-label {margin-bottom:2px}
+  .operator-label::after {width:36px}
+  #segView button {height:44px}
+  .view-tabs,.chat-status-bar {margin-bottom:9px}
+  .chat-room-head {padding:9px 12px}
+  .chat-composer {padding:9px}
+  .chat-msgs {gap:9px;padding:12px}
+  .cm-bubble {padding:8px 11px}
+  .main {padding-bottom:10px}
+  .nav-item {height:34px}
+}
+@media(max-width:1150px) {
+  .balance {max-width:31%;padding:7px;gap:4px}
+  .balance-copy {gap:2px 5px}
+  .balance-total {font-size:16px}
+  .balance-detail,.balance #balanceTime {font-size:11px}
+  .topbar-title {margin-left:48px}
+  .topbar::after {width:34px;height:68px;background-position:center 20px,center,center}
+  .chat-room-acts {gap:4px}
+  .chat-room-acts .act-btn {padding-inline:6px;font-size:12px}
+  .chat-room-acts .act-btn svg {display:none}
+}
+@media(max-width:900px) {
+  .chat-layout {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .shell:has(#chatView:not([hidden]) .in-room) :is(.sidebar,.topbar,.view-tabs,.chat-status-bar:not(#cleanupWarning)) {display:none}
+  .main:has(#chatView:not([hidden]) .in-room) {padding:0}
+  .in-room .chat-room-pane {border:0;border-radius:0}
+  .in-room .chat-composer {padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .in-room .chat-room-head {background:linear-gradient(120deg,#0e2834,#315451);--text:white;--muted:#efdee5;--text-2:white;--surface:#0e2834;--line-2:#ffffff44;--btn-top:#152e37;--btn-bot:#152e37;--danger:#ffabb8}
+  .chat-peer-top .chip {background:#fff;color:#33384d}
+  .chat-peer-top .res-ok {color:#12614c;background:#d1fbe8}
+  .chat-room-acts .act-btn {height:34px}
+  .chat-back-btn {height:38px;width:38px}
+  .chat-msgs {padding:15px 10px;gap:16px}
+  .chat-compose-row textarea {font-size:16px}
+  .chat-compose-row textarea::placeholder {font-size:12px;line-height:1.4}
+  .login-card {margin-left:0;border-radius:0 0 14px 14px;min-height:0;padding:28px}
+  .login {align-items:flex-start;padding-top:calc(min(42vh,340px) + 26px)}
+  .login-card::before {left:0;top:auto;bottom:100%;width:100%;height:min(42vh,340px);border-radius:14px 14px 0 0;background-position:center 48%}
+  .login-card .brand-mark {width:42px;height:42px;top:20px}
+  .login-card h1 {margin-top:6px;font-size:21px}
+}
+@media(max-width:860px) {
+  .sidebar {padding:8px 10px;position:static}
+  .operator {display:none}
+  .site-nav {flex:1 1 auto}
+  .main {--pad:12px;min-height:0;flex:none}
+  .main:has(#chatView:not([hidden])):not(:has(.in-room)) {height:calc(100dvh - 55px)}
+  .topbar {gap:6px;min-height:0;padding:10px var(--pad) 7px}
+  .operator-label::after {display:none}
+  .topbar-title {max-width:54%;min-height:68px;display:flex;justify-content:center;flex-direction:column}
+  .topbar h1 {font-size:21px}
+  .topbar p {display:none}
+  .topbar-actions {gap:4px}
+  .topbar {background-size:auto 100%;background-position:56% bottom}
+  .topbar::before {background:linear-gradient(90deg,#0e2734 0%,transparent 52%,transparent 74%,#0e2734af)}
+  .topbar::after {
+    left:auto;right:50%;transform:translateX(50%) rotate(6deg);top:12px;
+    width:64px;height:64px;clip-path:none;border-radius:50%;
+    background:url(rossi/journal.png) center/cover;
+    box-shadow:0 0 0 2px #ffdb91,0 0 0 5px #16303c,0 0 0 6px #d6a665;
+  }
+  .topbar {background-position:42% bottom}
+  .operator-label {font-size:12px;letter-spacing:.06em}
+  .topbar-title {margin-left:0}
+  .balance {order:3;max-width:none;width:100%;padding:3px 6px;gap:3px}
+  .balance-label,.balance #balanceTime {flex:0 0 auto}
+  .balance-copy {gap:0 8px}
+  .balance #balanceTime {font-size:10px}
+  #segView {gap:0;justify-content:space-between}
+  #segView button {font-size:13px;gap:4px;padding:0 3px}
+  .chat-status-bar {gap:5px}
+  .chat-bar-right {gap:4px}
+  .chat-bar-right .btn {height:35px;padding:0 6px;font-size:12px}
+  .chat-list-head {grid-template-columns:minmax(0,1fr)}
+  .chat-search input {min-width:0}
+  .chat-sess-item {min-width:0}
+}
+@media(max-width:540px) {
+  .topbar-actions {display:grid;grid-template-columns:repeat(2,36px)}
+  #logoutBtnM {grid-column:2}
+  #themeBtnM {grid-row:1/3;align-self:center}
+  .topbar-title {max-width:38%}
+  .topbar::after {top:18px;right:46%;width:56px;height:56px}
+  .balance-copy {gap:0 6px}
+  .balance #balanceTime {flex-basis:100%}
+  #segView button svg {width:14px}
+  .online-pill {font-size:11px;max-width:125px;line-height:1.35}
+  .online-pill i {flex:none}
+  .chat-room-acts {width:100%;justify-content:space-between}
+  .chat-room-acts .act-btn {padding:0 4px}
+  .chat-room-head {padding:10px 8px}
+  .cm-row {max-width:97%}
+  #chatSendBtn {padding:0 10px}
+  .chat-room-pane::before {background-size:130% auto;background-position:right bottom 78px}
+}
+@media(max-width:374px) {
+  .topbar::after {width:44px;height:44px;top:24px}
+  #segView button svg,#chatSendBtn svg {display:none}
+  .chat-room-acts .act-btn {font-size:11px}
+}
+
+/* 缝线、书签和信笺 */
+.sidebar {box-shadow:inset -4px 0 8px #071b2477}
+.brand {border-bottom:1px dashed #d7b37877}
+.brand-mark,.brand-mark.big {border-radius:50%;background:var(--red);box-shadow:0 0 0 1px #e5b777,inset 0 0 0 2px #81231d,inset 0 0 0 3px #e19958;transform:rotate(-10deg)}
+.brand-mark::before,.brand-mark.big::before {display:block;content:"";position:absolute;inset:20%;width:auto;height:auto;background:url(rossi/paw.svg) center/contain no-repeat;border:none;transform:none;box-shadow:none}
+.sidebar .nav-item[aria-current=true],.btn.primary,#segChatStatus button[aria-checked=true] {outline:1px dashed #ffde9991;outline-offset:-4px}
+.sidebar .nav-item[aria-current=true] .dot {background:url(rossi/paw.svg) center/contain no-repeat;width:15px;height:15px;transform:rotate(-15deg)}
+.chat-sess-item.active {position:relative;box-shadow:inset 3px 0 var(--primary);padding-right:27px}
+.chat-sess-item.active::after {content:"";position:absolute;right:9px;top:-1px;background:var(--red);width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+.chat-room-head,.chat-list-head {border-bottom:1px dashed var(--line-2)}
+.chat-composer {border-top:1px dashed var(--line-2)}
+.cm-row.is-admin .cm-bubble {outline:1px solid #ffd28872;outline-offset:-4px}
+.cm-bubble {box-shadow:0 2px 2px #5c3f2612}
+.cm-row::before {box-shadow:0 0 0 2px var(--surface),0 0 0 3px #bd965e88}
+.chat-room-acts .act-btn,.chat-bar-right .btn {background:var(--surface);border-color:var(--line-2);border-radius:5px}
+.chat-room-acts .act-btn:hover,.chat-bar-right .btn:hover {border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.chat-bar-right .ico {color:var(--primary)}
+@media(min-width:861px) {
+  .sidebar .nav-item[aria-current=true] {border-radius:4px 0 0 4px;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%);padding-right:18px}
+  #segView button {padding:0 20px;font:700 15px var(--font-serif)}
+  #segView button[aria-checked=true] {color:white;background:var(--red);box-shadow:none;outline:1px dashed #ffde9991;outline-offset:-5px}
+  #segView button[aria-checked=true] .tab-badge {background:#ffedbd;color:#872617}
+}
+@media(max-width:900px) {
+  .in-room .chat-room-head {background:linear-gradient(90deg,#102937 12%,#102937cf 69%,transparent),#0f2c39 url(rossi/camp.svg) 27% center/auto 100%;--surface:#112e39;--line-2:#f1c37e73}
+  .chat-peer-info {text-shadow:0 1px 3px #081622,0 0 6px #04141b}
+  .chat-peer-top .chip {text-shadow:none}
+  .in-room .chat-room-acts .act-btn:hover {background:#284450;color:var(--gold)}
+}
