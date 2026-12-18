@@ -9,11 +9,26 @@
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/app.css?v=20261208">
+<!-- 可选皮肤：只在 html[data-skin="rossi"] 时生效，默认观感不变 -->
+<link rel="stylesheet" href="/skins/rossi/rossi.css?v=20261218c">
 </head>
 <body>
 <!-- 登录 -->
 <div id="login" class="login" hidden>
-  <div class="login-bg" aria-hidden="true"></div>
+  <div class="login-bg" aria-hidden="true">
+    <!-- 洛茜皮肤的干员档案卡（装饰）；默认皮肤里 hidden 不显示 -->
+    <div class="rossi-card" hidden>
+      <div class="rc-ghost">0028</div>
+      <div class="rc-art"></div>
+      <div class="rc-top"><span>干员档案</span><span>CHR-0028</span></div>
+      <div class="rc-ruler"></div>
+      <div class="rc-info">
+        <div class="rc-name"><b>洛茜</b><span>ROSSI</span><i>6★</i></div>
+        <div class="rc-tags"><span>近卫</span><span>物理</span><span>单手剑</span></div>
+        <div class="rc-foot"><span>终末地工业 / 鲁珀</span><span>立绘 © 鹰角网络</span></div>
+      </div>
+    </div>
+  </div>
   <form id="loginForm" class="login-card" autocomplete="on" novalidate>
     <div class="brand-mark big" aria-hidden="true"></div>
     <h1>在线对话后台</h1>
@@ -39,7 +54,10 @@
       <div class="brand-text"><b>对话中心</b><span>All Feedback</span></div>
     </div>
     <nav class="site-nav" id="siteNav"></nav>
+    <!-- 洛茜皮肤的「当值干员」条（装饰）；默认皮肤里 hidden 不显示 -->
+    <div class="rossi-op" aria-hidden="true" hidden><i></i><div><b>洛茜<span>CHR-0028</span></b><em>近卫 / 物理 / 单手剑</em></div></div>
     <div class="side-foot">
+      <button type="button" class="side-btn skin-btn" id="skinBtn" aria-pressed="false" title="换成洛茜皮肤"><span class="skin-dot" aria-hidden="true"></span><span class="skin-label">洛茜皮肤：关</span></button>
       <button type="button" class="side-btn" id="themeBtn"></button>
       <button type="button" class="side-btn" id="logoutBtn"></button>
     </div>
@@ -61,6 +79,7 @@
         <button type="button" class="icon-btn sm" id="balanceRefreshBtn" aria-label="刷新余额" title="刷新余额"></button>
       </div>
       <div class="topbar-actions">
+        <button type="button" class="icon-btn mobile-only skin-btn" id="skinBtnM" aria-pressed="false" aria-label="洛茜皮肤" title="换成洛茜皮肤"><span class="skin-dot" aria-hidden="true"></span></button>
         <button type="button" class="icon-btn mobile-only" id="themeBtnM" aria-label="切换深色模式"></button>
         <button type="button" class="icon-btn" id="refreshBtn" aria-label="刷新" title="刷新"></button>
         <button type="button" class="icon-btn mobile-only" id="logoutBtnM" aria-label="退出登录" title="退出登录"></button>
