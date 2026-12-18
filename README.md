@@ -122,5 +122,7 @@ if (url.pathname === '/api/parse') return pf.wrap(request, env, ctx, () => handl
 
 - 开关：桌面侧栏底部「洛茜皮肤：开/关」，手机顶栏的倒三角按钮；选择记在 `localStorage.af_skin`（`rossi`），不设置时保持默认皮肤。
 - 实现：`public/theme.js` 在首屏前给 `<html>` 加 `data-skin="rossi"`；样式全部在 `public/skins/rossi/rossi.css`，每条规则都以 `:root[data-skin="rossi"]` 开头，默认皮肤不受影响。不改 `functions/` 接口和业务逻辑。
-- 美术素材：`public/skins/rossi/rossi-*.webp` 由洛茜官方立绘压缩裁切而来，原图取自 BWIKI 终末地 Wiki 洛茜页面（https://wiki.biligame.com/zmd/洛茜 ，文件 https://patchwiki.biligame.com/images/zmd/a/a4/soxdmh332npy61g2418crvle5150dj8.png ）。**美术版权归鹰角网络（Hypergryph）所有**，仅作非商业同人展示。
-- 字体：`barlow-condensed-*.woff2` 为 Barlow Condensed（SIL Open Font License 1.1），自托管；因此页面 CSP 增加了 `font-src 'self'`（`public/_headers` 与 `lib/app.js` 的 `PAGE_CSP` 同步，测试要求二者一致）。
+- 设计（v2「笔尖的世界」）：洛茜在画纸上刻的童话木刻版画。冷白雪地画纸 + 蓝黑木刻油墨，茜红只用于身份（兜帽气泡、当前页签、徽记、焦点环）；红苹果 = 进行中 / 成功，蓝苹果 = 已结束；狼爪痕 = 危险操作（拉黑、确认）、一道伤痕 = 结束对话 / 失败。
+- 美术素材：`public/skins/rossi/*.svg` 全部手写 SVG（狼耳兜帽徽记、刻刀刀痕、斗篷锯齿下摆、苹果与爪痕图标、雪夜枯枝小狼版画），由仓库外的生成脚本输出，不含官方立绘或 AI 生成图片。角色设定版权归鹰角网络（Hypergryph），本皮肤为非商业同人设计。
+- 字体：`wenkai-sub.woff2` 为霞鹜文楷 LXGW WenKai Medium 的网页子集（SIL Open Font License 1.1，许可见 `OFL-LXGW-WenKai.txt`），只用于标题、页签、大数字；正文用系统黑体。自托管，因此页面 CSP 保留 `font-src 'self'`（`public/_headers` 与 `lib/app.js` 的 `PAGE_CSP` 同步，测试要求二者一致）。
+- 手机对话头：五个操作在皮肤下收成一排图标按钮，按钮文字仍保留为可访问名称；输入框提示文案在皮肤下由 `theme.js` 换成短句，关皮肤后还原。
