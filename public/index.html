@@ -9,6 +9,8 @@
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/app.css?v=20261208">
+<!-- 可选皮肤：只在 html[data-skin="rossi"] 时生效，默认观感不变 -->
+<link rel="stylesheet" href="/skins/rossi/rossi.css?v=20261218">
 </head>
 <body>
 <!-- 登录 -->
@@ -40,6 +42,7 @@
     </div>
     <nav class="site-nav" id="siteNav"></nav>
     <div class="side-foot">
+      <button type="button" class="side-btn skin-btn" id="skinBtn" aria-pressed="false" title="换成洛茜皮肤"><span class="skin-dot" aria-hidden="true"></span><span class="skin-label">洛茜皮肤：关</span></button>
       <button type="button" class="side-btn" id="themeBtn"></button>
       <button type="button" class="side-btn" id="logoutBtn"></button>
     </div>
@@ -61,6 +64,7 @@
         <button type="button" class="icon-btn sm" id="balanceRefreshBtn" aria-label="刷新余额" title="刷新余额"></button>
       </div>
       <div class="topbar-actions">
+        <button type="button" class="icon-btn mobile-only skin-btn" id="skinBtnM" aria-pressed="false" aria-label="洛茜皮肤" title="换成洛茜皮肤"><span class="skin-dot" aria-hidden="true"></span></button>
         <button type="button" class="icon-btn mobile-only" id="themeBtnM" aria-label="切换深色模式"></button>
         <button type="button" class="icon-btn" id="refreshBtn" aria-label="刷新" title="刷新"></button>
         <button type="button" class="icon-btn mobile-only" id="logoutBtnM" aria-label="退出登录" title="退出登录"></button>

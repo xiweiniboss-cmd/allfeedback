@@ -117,3 +117,10 @@ if (url.pathname === '/api/parse') return pf.wrap(request, env, ctx, () => handl
 ### 总入口聊天附件
 
 `functions/api/attachment.js` 只服务 alljiexi 的服务端请求。总入口通过共用 D1 的 rate_counter 写入有效期 60 秒的随机授权，绑定操作、文件路径和上传类型。后台原子消费授权并核对会话来源，再对 FEEDBACK_BUCKET 的对应 chat/ 对象执行操作。无需共享管理员密钥或余额令牌。
+
+## 可选皮肤：洛茜（《明日方舟：终末地》）
+
+- 开关：桌面侧栏底部「洛茜皮肤：开/关」，手机顶栏的倒三角按钮；选择记在 `localStorage.af_skin`（`rossi`），不设置时保持默认皮肤。
+- 实现：`public/theme.js` 在首屏前给 `<html>` 加 `data-skin="rossi"`；样式全部在 `public/skins/rossi/rossi.css`，每条规则都以 `:root[data-skin="rossi"]` 开头，默认皮肤不受影响。不改 `functions/` 接口和业务逻辑。
+- 美术素材：`public/skins/rossi/rossi-*.webp` 由洛茜官方立绘压缩裁切而来，原图取自 BWIKI 终末地 Wiki 洛茜页面（https://wiki.biligame.com/zmd/洛茜 ，文件 https://patchwiki.biligame.com/images/zmd/a/a4/soxdmh332npy61g2418crvle5150dj8.png ）。**美术版权归鹰角网络（Hypergryph）所有**，仅作非商业同人展示。
+- 字体：`barlow-condensed-*.woff2` 为 Barlow Condensed（SIL Open Font License 1.1），自托管；因此 `_headers` 的 CSP 增加了 `font-src 'self'`。

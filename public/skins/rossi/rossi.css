@@ -1,0 +1,678 @@
+/* =====================================================================
+   洛茜皮肤（《明日方舟：终末地》干员 洛茜 / Rossi）
+   只在 <html data-skin="rossi"> 时生效；默认皮肤完全不受影响。
+   开关：顶栏「洛茜皮肤」按钮，记在 localStorage.af_skin（见 /theme.js）。
+
+   主题：雪原上的红兜帽——冷白雪地与狼灰为底，唯一的暖色是斗篷的茜红；
+   唯一的大胆处：站长发出的气泡是红兜帽，底边是斗篷的锯齿裁边。
+
+   美术素材：/skins/rossi/*.webp 由洛茜官方立绘压缩裁切而来，
+   原图来自 BWIKI 终末地 Wiki 洛茜页面的「洛茜立绘.png」
+   https://wiki.biligame.com/zmd/洛茜
+   https://patchwiki.biligame.com/images/zmd/a/a4/soxdmh332npy61g2418crvle5150dj8.png
+   美术版权归鹰角网络（Hypergryph）所有，本皮肤仅作非商业的同人展示用途。
+   字体：Barlow Condensed（SIL Open Font License 1.1，© The Barlow Project Authors）。
+   ===================================================================== */
+
+@font-face {
+  font-family: "Rossi Num";
+  src: url("/skins/rossi/barlow-condensed-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Rossi Num";
+  src: url("/skins/rossi/barlow-condensed-600.woff2") format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- 色彩与形状 token：浅色「雪地」 ---------- */
+:root[data-skin="rossi"] {
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --font-serif: var(--font-sans);
+  --font-num: "Rossi Num", "Barlow Condensed", "DIN Alternate", var(--font-sans);
+
+  --bg: #EDEFF2;
+  --bg-2: #E2E5EA;
+  --rail: #F6F7F9;
+  --surface: #FCFCFD;
+  --surface-2: #EEF0F3;
+  --btn-top: #FCFCFD;
+  --btn-bot: #FCFCFD;
+  --line: rgba(31, 26, 29, 0.13);
+  --line-2: rgba(31, 26, 29, 0.26);
+  --text: #1F1A1D;
+  --text-2: #463E43;
+  --muted: #5C565E;
+  --primary: #A3162D;
+  --primary-2: #A3162D;
+  --primary-soft: rgba(163, 22, 45, 0.08);
+  --on-primary: #FFF7F7;
+  --hood: #A3162D;
+  --hood-edge: #A3162D;
+  --on-hood: #FFF7F7;
+  --frost: #2B5797;
+  --ok: #1F6B47;
+  --ok-soft: rgba(31, 107, 71, 0.10);
+  --warn: #8A5A0B;
+  --warn-soft: rgba(138, 90, 11, 0.11);
+  --danger: #B42318;
+  --danger-soft: rgba(180, 35, 24, 0.08);
+  --danger-fill: #B42318;
+  --pink: #9B2C55;
+  --pink-soft: rgba(155, 44, 85, 0.10);
+  --shadow-sm: none;
+  --shadow: 0 1px 0 rgba(31, 26, 29, 0.06);
+  --shadow-lg: 0 24px 48px -18px rgba(31, 26, 29, 0.28);
+  --inset-hi: 0 0 0 0 transparent;
+  --c-douyin: #2B2427;
+  --art-filter: none;
+
+  /* sharp 圆角家族 4 / 6 / 8 */
+  --r-sm: 4px;
+  --r: 6px;
+  --r-lg: 8px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+}
+
+/* ---------- 深色「狼穴」：底色取官方主色 #2D2027 ---------- */
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="rossi"]:not([data-theme="light"]) {
+  --bg: #2D2027;
+  --bg-2: #251A20;
+  --rail: #271B21;
+  --surface: #362830;
+  --surface-2: #42313A;
+  --btn-top: #3D2E36;
+  --btn-bot: #3D2E36;
+  --line: rgba(245, 236, 240, 0.12);
+  --line-2: rgba(245, 236, 240, 0.24);
+  --text: #F5EDF0;
+  --text-2: #DCCDD3;
+  --muted: #B8A6AE;
+  --primary: #FF8496;
+  --primary-2: #FF8496;
+  --primary-soft: rgba(255, 132, 150, 0.15);
+  --on-primary: #2D0D15;
+  --hood: #B81F3A;
+  --hood-edge: #D2354F;
+  --on-hood: #FFF7F7;
+  --frost: #8FB4EE;
+  --ok: #6FCF9F;
+  --ok-soft: rgba(111, 207, 159, 0.14);
+  --warn: #E7B25A;
+  --warn-soft: rgba(231, 178, 90, 0.15);
+  --danger: #FF8A7A;
+  --danger-soft: rgba(255, 138, 122, 0.14);
+  --danger-fill: #B42318;
+  --pink: #F2A0B8;
+  --pink-soft: rgba(242, 160, 184, 0.15);
+  --shadow-sm: none;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 48px -16px rgba(0, 0, 0, 0.6);
+  --inset-hi: 0 0 0 0 transparent;
+  --c-douyin: #E8DDE2;
+  --art-filter: brightness(0.92) saturate(0.95);
+  color-scheme: dark;
+}
+}
+:root[data-skin="rossi"][data-theme="dark"] {
+  --bg: #2D2027;
+  --bg-2: #251A20;
+  --rail: #271B21;
+  --surface: #362830;
+  --surface-2: #42313A;
+  --btn-top: #3D2E36;
+  --btn-bot: #3D2E36;
+  --line: rgba(245, 236, 240, 0.12);
+  --line-2: rgba(245, 236, 240, 0.24);
+  --text: #F5EDF0;
+  --text-2: #DCCDD3;
+  --muted: #B8A6AE;
+  --primary: #FF8496;
+  --primary-2: #FF8496;
+  --primary-soft: rgba(255, 132, 150, 0.15);
+  --on-primary: #2D0D15;
+  --hood: #B81F3A;
+  --hood-edge: #D2354F;
+  --on-hood: #FFF7F7;
+  --frost: #8FB4EE;
+  --ok: #6FCF9F;
+  --ok-soft: rgba(111, 207, 159, 0.14);
+  --warn: #E7B25A;
+  --warn-soft: rgba(231, 178, 90, 0.15);
+  --danger: #FF8A7A;
+  --danger-soft: rgba(255, 138, 122, 0.14);
+  --danger-fill: #B42318;
+  --pink: #F2A0B8;
+  --pink-soft: rgba(242, 160, 184, 0.15);
+  --shadow-sm: none;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 48px -16px rgba(0, 0, 0, 0.6);
+  --inset-hi: 0 0 0 0 transparent;
+  --c-douyin: #E8DDE2;
+  --art-filter: brightness(0.92) saturate(0.95);
+  color-scheme: dark;
+}
+
+/* ---------- 基础排版：正文 16px ---------- */
+:root[data-skin="rossi"] body {
+  background: var(--bg);
+  font: 16px/1.6 var(--font-sans);
+  letter-spacing: 0;
+}
+:root[data-skin="rossi"] h1,
+:root[data-skin="rossi"] h2,
+:root[data-skin="rossi"] h3 {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+:root[data-skin="rossi"] :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+:root[data-skin="rossi"] ::-webkit-scrollbar-thumb { border-radius: 2px; }
+
+/* ---------- 兜底：皮肤下任何文字不小于 13px（由脚本扫描 app.css 中 <13px 的规则生成，后面的组件规则可再调大） ---------- */
+:root[data-skin="rossi"] .small { font-size: 13px; }
+:root[data-skin="rossi"] .field span { font-size: 13px; }
+:root[data-skin="rossi"] .login-foot { font-size: 13px; }
+:root[data-skin="rossi"] .brand-text span { font-size: 13px; }
+:root[data-skin="rossi"] .nav-label { font-size: 13px; }
+:root[data-skin="rossi"] .nav-item .count { font-size: 13px; }
+:root[data-skin="rossi"] .badge { font-size: 13px; }
+:root[data-skin="rossi"] .balance-label { font-size: 13px; }
+:root[data-skin="rossi"] .balance-detail { font-size: 13px; }
+:root[data-skin="rossi"] .kpi-label { font-size: 13px; }
+:root[data-skin="rossi"] .kpi-sub { font-size: 13px; }
+:root[data-skin="rossi"] .chart .axis { font-size: 13px; }
+:root[data-skin="rossi"] .chart .area-avg-lbl { font-size: 13px; }
+:root[data-skin="rossi"] .chart-tip { font-size: 13px; }
+:root[data-skin="rossi"] .chip { font-size: 13px; }
+:root[data-skin="rossi"] .chip.site { font-size: 13px; }
+:root[data-skin="rossi"] .fb-time { font-size: 13px; }
+:root[data-skin="rossi"] .fb-link { font-size: 13px; }
+:root[data-skin="rossi"] .fb-link span { font-size: 13px; }
+:root[data-skin="rossi"] .att.file { font-size: 13px; }
+:root[data-skin="rossi"] .att-tag { font-size: 13px; }
+:root[data-skin="rossi"] .att-missing .am-t { font-size: 13px; }
+:root[data-skin="rossi"] .att-missing .am-n { font-size: 13px; }
+:root[data-skin="rossi"] .act-btn { font-size: 13px; }
+:root[data-skin="rossi"] .meta { font-size: 13px; }
+:root[data-skin="rossi"] .seg.sm button { font-size: 13px; }
+:root[data-skin="rossi"] .pf-msg { font-size: 13px; }
+:root[data-skin="rossi"] .pf-msgs b { font-size: 13px; }
+:root[data-skin="rossi"] .pf-code { font-size: 13px; }
+:root[data-skin="rossi"] .date-f { font-size: 13px; }
+:root[data-skin="rossi"] .pl-ph-t { font-size: 13px; }
+:root[data-skin="rossi"] .pl-kind { font-size: 13px; }
+@media (max-width: 520px) { :root[data-skin="rossi"] .seg button { font-size: 13px; } }
+:root[data-skin="rossi"] .pl-chart-legend { font-size: 13px; }
+:root[data-skin="rossi"] .tab-badge { font-size: 13px; }
+:root[data-skin="rossi"] .online-pill { font-size: 13px; }
+:root[data-skin="rossi"] .btn.sm { font-size: 13px; }
+:root[data-skin="rossi"] .cs-time { font-size: 13px; }
+:root[data-skin="rossi"] .cs-preview { font-size: 13px; }
+:root[data-skin="rossi"] .cm-time { font-size: 13px; }
+:root[data-skin="rossi"] .cm-act { font-size: 13px; }
+
+
+/* ---------- 按钮：一种实心主按钮（茜红）+ 一种描线次按钮 ---------- */
+:root[data-skin="rossi"] .btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: none;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease), transform 0.09s var(--ease);
+}
+:root[data-skin="rossi"] .btn:hover {
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--text) 40%, transparent);
+  box-shadow: none;
+}
+:root[data-skin="rossi"] .btn:active { transform: translateY(1px) scale(0.985); box-shadow: none; }
+:root[data-skin="rossi"] .btn.primary {
+  background: var(--hood);
+  border-color: var(--hood);
+  color: var(--on-hood);
+  box-shadow: none;
+  filter: none;
+}
+:root[data-skin="rossi"] .btn.primary:hover {
+  background: color-mix(in srgb, var(--hood) 88%, #000);
+  border-color: color-mix(in srgb, var(--hood) 88%, #000);
+  box-shadow: none;
+  filter: none;
+}
+:root[data-skin="rossi"] .btn.ghost { background: transparent; }
+:root[data-skin="rossi"] .btn.ghost:hover { background: var(--surface); }
+:root[data-skin="rossi"] .btn.danger-fill {
+  background: var(--danger-fill);
+  border-color: var(--danger-fill);
+  color: #FFF7F5;
+  box-shadow: none;
+}
+:root[data-skin="rossi"] .btn.danger-fill:hover { filter: brightness(0.92); }
+:root[data-skin="rossi"] .btn.block { height: 48px; font-size: 16px; border-radius: var(--r-sm); }
+:root[data-skin="rossi"] .btn.primary.block { font-family: var(--font-sans); letter-spacing: 0.1em; }
+:root[data-skin="rossi"] .btn.sm { height: 40px; padding: 0 14px; font-size: 14px; }
+:root[data-skin="rossi"] .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+:root[data-skin="rossi"] .icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--text-2);
+}
+:root[data-skin="rossi"] .icon-btn.sm { width: 40px; height: 40px; border-radius: var(--r-sm); }
+:root[data-skin="rossi"] .icon-btn:hover { background: var(--surface-2); color: var(--text); border-color: color-mix(in srgb, var(--text) 40%, transparent); }
+
+:root[data-skin="rossi"] .act-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface);
+  box-shadow: none;
+}
+:root[data-skin="rossi"] .act-btn:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--text) 40%, transparent); color: var(--text); }
+:root[data-skin="rossi"] .act-btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+:root[data-skin="rossi"] .act-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+:root[data-skin="rossi"] .act-btn.on { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+
+/* 皮肤开关本身（默认皮肤下沿用 .btn.ghost.sm 的样式） */
+:root[data-skin="rossi"] .skin-btn[aria-pressed="true"] { color: var(--primary); }
+:root[data-skin="rossi"] .skin-btn[aria-pressed="true"] .skin-dot { background: var(--hood-edge); }
+/* 开关图标：一枚倒三角（兜帽尖），两种皮肤下都可见 */
+.skin-btn .skin-dot {
+  width: 12px;
+  height: 11px;
+  margin: 0 2.5px;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.skin-btn[aria-pressed="true"] .skin-dot { background: #A3162D; }
+
+/* ---------- 输入框 ---------- */
+:root[data-skin="rossi"] .field span { font-size: 14px; letter-spacing: 0; }
+:root[data-skin="rossi"] .field input,
+:root[data-skin="rossi"] .search input,
+:root[data-skin="rossi"] .input,
+:root[data-skin="rossi"] .select,
+:root[data-skin="rossi"] .chat-compose-row textarea {
+  font-size: 16px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: none;
+}
+:root[data-skin="rossi"] .field input { height: 48px; }
+:root[data-skin="rossi"] .search input,
+:root[data-skin="rossi"] .input,
+:root[data-skin="rossi"] .select { height: 44px; }
+:root[data-skin="rossi"] .search input::placeholder,
+:root[data-skin="rossi"] .input::placeholder,
+:root[data-skin="rossi"] textarea::placeholder { color: var(--muted); opacity: 1; }
+:root[data-skin="rossi"] .field input:focus,
+:root[data-skin="rossi"] .search input:focus,
+:root[data-skin="rossi"] .input:focus,
+:root[data-skin="rossi"] .chat-compose-row textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 0;
+  border-color: var(--primary);
+  box-shadow: none;
+}
+
+/* ---------- 分段控件 / 页签 ---------- */
+:root[data-skin="rossi"] .seg {
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  padding: 3px;
+}
+:root[data-skin="rossi"] .seg button {
+  height: 38px;
+  border-radius: 2px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+:root[data-skin="rossi"] .seg.sm button { height: 36px; font-size: 14px; }
+:root[data-skin="rossi"] .seg button[aria-checked="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+:root[data-skin="rossi"] .view-tabs .seg {
+  border-radius: var(--r-sm);
+  box-shadow: none;
+  background: var(--bg-2);
+}
+:root[data-skin="rossi"] .view-tabs .seg button {
+  height: 42px;
+  padding: 0 20px;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+/* 当前页签：底部一道茜红（斗篷边） */
+:root[data-skin="rossi"] .view-tabs .seg button[aria-checked="true"] {
+  box-shadow: 0 0 0 1px var(--line-2), inset 0 -3px 0 var(--hood);
+}
+:root[data-skin="rossi"] .tab-badge,
+:root[data-skin="rossi"] .chat-sess-item .badge,
+:root[data-skin="rossi"] .nav-item .badge {
+  background: var(--hood);
+  color: var(--on-hood);
+  border-radius: 2px;
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* ---------- 侧栏：品牌头像 + 底部立绘 ---------- */
+:root[data-skin="rossi"] .sidebar { background: var(--rail); }
+:root[data-skin="rossi"] .brand-mark {
+  border-radius: var(--r-sm);
+  background: var(--hood) url("/skins/rossi/rossi-face.webp") center / cover no-repeat;
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+:root[data-skin="rossi"] .brand-mark::before,
+:root[data-skin="rossi"] .brand-mark::after { display: none; }
+:root[data-skin="rossi"] .brand-mark.big { width: 64px; height: 64px; border-radius: var(--r); }
+:root[data-skin="rossi"] .brand-text b { font-family: var(--font-sans); font-size: 18px; letter-spacing: 0; }
+:root[data-skin="rossi"] .brand-text span { font-family: var(--font-num); font-style: normal; font-size: 14px; font-weight: 500; letter-spacing: 0.02em; }
+:root[data-skin="rossi"] .nav-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+:root[data-skin="rossi"] .nav-item {
+  height: 40px;
+  border-radius: var(--r-sm);
+  font-size: 15px;
+}
+:root[data-skin="rossi"] .nav-item .count { font-family: var(--font-num); font-size: 15px; font-weight: 500; }
+:root[data-skin="rossi"] .nav-item[aria-current="true"] { box-shadow: none; }
+:root[data-skin="rossi"] .nav-item[aria-current="true"]::before { top: 8px; bottom: 8px; border-radius: 0; background: var(--hood); width: 3px; }
+:root[data-skin="rossi"] .nav-item .dot { border-radius: 2px; box-shadow: none; }
+:root[data-skin="rossi"] .side-btn { height: 44px; border-radius: var(--r-sm); font-size: 15px; }
+
+@media (min-width: 861px) {
+  :root[data-skin="rossi"] .site-nav { flex: 0 1 auto; }
+  :root[data-skin="rossi"] .side-foot { order: 3; }
+  /* 立绘作为侧栏的一个 flex 子项：导航变长时它自动缩小，不会压到任何文字 */
+  :root[data-skin="rossi"] .sidebar::after {
+    content: "";
+    order: 2;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 -14px;
+    background: url("/skins/rossi/rossi-portrait.webp") center bottom / contain no-repeat;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+    filter: var(--art-filter);
+    pointer-events: none;
+  }
+}
+
+/* ---------- 顶栏 ---------- */
+:root[data-skin="rossi"] .topbar h1 { font-size: 30px; line-height: 1.2; }
+:root[data-skin="rossi"] .topbar p { font-size: 15px; color: var(--muted); }
+:root[data-skin="rossi"] .topbar-actions { align-items: center; }
+:root[data-skin="rossi"] .balance {
+  border-radius: var(--r-lg);
+  box-shadow: none;
+  border-color: var(--line);
+}
+:root[data-skin="rossi"] .balance-total {
+  font-family: var(--font-num);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root[data-skin="rossi"] .balance-detail { font-family: var(--font-num); font-size: 15px; font-weight: 500; }
+:root[data-skin="rossi"] .balance #balanceTime { font-family: var(--font-num); font-size: 14px; }
+
+/* ---------- 面板 / KPI / 图表 ---------- */
+:root[data-skin="rossi"] .panel {
+  border-radius: var(--r-lg);
+  box-shadow: none;
+}
+:root[data-skin="rossi"] .panel-head h2 { font-size: 18px; }
+:root[data-skin="rossi"] .kpi {
+  border-radius: var(--r-lg);
+  box-shadow: none;
+  transition: none;
+}
+/* KPI 不可点击，不做悬停抬升 */
+:root[data-skin="rossi"] .kpi:hover { transform: none; box-shadow: none; border-color: var(--line); }
+:root[data-skin="rossi"] .kpi-ico { border-radius: var(--r-sm); border-color: transparent; }
+:root[data-skin="rossi"] .kpi-label { font-size: 14px; letter-spacing: 0; }
+:root[data-skin="rossi"] .kpi-val {
+  font-family: var(--font-num);
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+}
+:root[data-skin="rossi"] .kpi-sub { font-size: 14px; }
+:root[data-skin="rossi"] .kpi:nth-child(2) .kpi-val { color: var(--text); }
+:root[data-skin="rossi"] #pfKpis .kpi:first-child .kpi-val { color: var(--danger); }
+
+:root[data-skin="rossi"] .chart .axis { font-family: var(--font-num); font-size: 13px; }
+:root[data-skin="rossi"] .chart .area-avg-lbl { font-family: var(--font-num); font-size: 13px; }
+:root[data-skin="rossi"] #pfChart { --chart-accent: var(--primary); }
+:root[data-skin="rossi"] .pl-area { fill: var(--primary-soft); }
+:root[data-skin="rossi"] .pl-line { stroke: var(--primary); }
+:root[data-skin="rossi"] .pl-line.pl-fail { stroke: var(--frost); }
+:root[data-skin="rossi"] .pl-chart-legend { font-size: 14px; }
+:root[data-skin="rossi"] .pl-chart-legend i { border-radius: 1px; background: var(--primary); }
+:root[data-skin="rossi"] .pl-chart-legend i.failed { background: var(--frost); }
+:root[data-skin="rossi"] .chart-tip { border-radius: var(--r-sm); box-shadow: var(--shadow-lg); }
+:root[data-skin="rossi"] .dist-row { font-size: 15px; border-radius: var(--r-sm); }
+:root[data-skin="rossi"] .dist-row b { font-family: var(--font-num); font-size: 16px; font-weight: 600; }
+:root[data-skin="rossi"] .dist-bar,
+:root[data-skin="rossi"] .dist-bar i { border-radius: 1px; }
+:root[data-skin="rossi"] .reasons .dist-bar i { background: var(--primary); }
+
+/* ---------- 列表、记录、表格行 ---------- */
+:root[data-skin="rossi"] .chip { border-radius: 2px; font-size: 13px; }
+:root[data-skin="rossi"] .fb-time,
+:root[data-skin="rossi"] .cs-time,
+:root[data-skin="rossi"] .pf-code { font-family: var(--font-num); font-size: 14px; font-weight: 500; }
+:root[data-skin="rossi"] .fb-time b { font-family: var(--font-sans); font-size: 13px; }
+:root[data-skin="rossi"] .pl-row,
+:root[data-skin="rossi"] .pf-row { border-radius: 0; }
+:root[data-skin="rossi"] .pl-title { font-size: 16px; }
+:root[data-skin="rossi"] .pl-thumb { border-radius: var(--r-sm); }
+:root[data-skin="rossi"] .meta,
+:root[data-skin="rossi"] .fb-link,
+:root[data-skin="rossi"] .fb-link span { font-size: 14px; }
+:root[data-skin="rossi"] .fb-link { border-radius: var(--r-sm); }
+:root[data-skin="rossi"] .meta-link { min-height: 32px; border-radius: var(--r-sm); }
+:root[data-skin="rossi"] .state .state-ico { border-radius: var(--r-sm); }
+:root[data-skin="rossi"] .modal-card { border-radius: var(--r-lg); }
+:root[data-skin="rossi"] .toast { border-radius: var(--r-sm); font-size: 15px; }
+:root[data-skin="rossi"] .note { font-size: 14px; }
+
+/* ---------- 在线对话 ---------- */
+/* 皮肤的顶栏与按钮更高，聊天区高度相应收一点，桌面首屏能看到输入框 */
+@media (min-width: 901px) {
+  :root[data-skin="rossi"] .chat-layout { height: calc(100vh - 280px); height: calc(100svh - 280px); }
+}
+:root[data-skin="rossi"] .online-pill { border-radius: 2px; font-size: 14px; padding: 8px 12px; }
+:root[data-skin="rossi"] .online-pill i { border-radius: 1px; box-shadow: none; }
+/* 修正：竖排容器里 .search 的 flex-basis 260px 会被当成高度，搜索框下出现一大块空白 */
+:root[data-skin="rossi"] .chat-search { flex: none; }
+:root[data-skin="rossi"] .chat-sess-item {
+  position: relative;
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+}
+:root[data-skin="rossi"] .chat-sess-item.active {
+  background: var(--surface-2);
+  border-color: var(--line-2);
+}
+:root[data-skin="rossi"] .chat-sess-item.active::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  background: var(--hood);
+}
+:root[data-skin="rossi"] .cs-peer { font-size: 16px; }
+:root[data-skin="rossi"] .cs-preview { font-size: 14px; }
+
+:root[data-skin="rossi"] .chat-peer-id { font-size: 17px; }
+:root[data-skin="rossi"] .chat-peer-meta { font-family: var(--font-num); font-size: 14px; }
+:root[data-skin="rossi"] .chat-msgs {
+  background: var(--bg);
+  gap: 16px;
+  padding: 22px 22px 18px;
+}
+:root[data-skin="rossi"] .cm-bubble {
+  font-size: 16px;
+  line-height: 1.6;
+  padding: 11px 15px;
+  border-radius: var(--r-lg);
+  box-shadow: none;
+}
+/* 访客：雪白 */
+:root[data-skin="rossi"] .cm-row.is-user .cm-bubble {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 2px;
+}
+/* 站长：红兜帽 + 斗篷锯齿下摆（全皮肤唯一的大胆处） */
+:root[data-skin="rossi"] .cm-row.is-admin .cm-bubble {
+  position: relative;
+  background: var(--hood);
+  color: var(--on-hood);
+  border: 1px solid var(--hood-edge);
+  border-bottom-right-radius: 2px;
+  margin-bottom: 7px;
+}
+:root[data-skin="rossi"] .cm-row.is-admin .cm-bubble::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 14px;
+  bottom: -7px;
+  height: 7px;
+  background: conic-gradient(from -40deg at 50% 100%, var(--hood-edge) 80deg, transparent 0) 0 0 / 12px 7px repeat-x;
+  pointer-events: none;
+}
+:root[data-skin="rossi"] .cm-row.is-admin .cm-bubble a { color: inherit; }
+:root[data-skin="rossi"] .cm-img { border-radius: var(--r-sm); }
+:root[data-skin="rossi"] .cm-foot { gap: 6px; }
+:root[data-skin="rossi"] .cm-time,
+:root[data-skin="rossi"] .cm-foot .cm-time { font-family: var(--font-num); font-size: 14px; font-weight: 500; }
+:root[data-skin="rossi"] .cm-act {
+  min-height: 32px;
+  font-size: 13px;
+  border-radius: var(--r-sm);
+}
+:root[data-skin="rossi"] .chat-composer { background: var(--surface); padding: 14px 16px; }
+:root[data-skin="rossi"] .chat-compose-row { align-items: stretch; gap: 10px; }
+:root[data-skin="rossi"] .chat-compose-row .icon-btn,
+:root[data-skin="rossi"] .chat-compose-row .btn { align-self: flex-end; }
+:root[data-skin="rossi"] .chat-compose-row textarea { min-height: 48px; line-height: 1.5; background: var(--bg); }
+:root[data-skin="rossi"] #chatSendBtn { min-width: 88px; height: 48px; }
+:root[data-skin="rossi"] .chat-empty-room .state-ico {
+  width: 112px;
+  height: 112px;
+  border-radius: var(--r);
+  background: var(--hood) url("/skins/rossi/rossi-face.webp") center / cover no-repeat;
+  color: transparent;
+}
+:root[data-skin="rossi"] .chat-empty-room .state-ico svg { display: none; }
+
+/* ---------- 登录页：左侧立绘，右侧登录卡 ---------- */
+:root[data-skin="rossi"] .login-bg {
+  background: var(--bg) url("/skins/rossi/rossi-full.webp") 6% 50% / auto min(92vh, 900px) no-repeat;
+  filter: var(--art-filter);
+}
+:root[data-skin="rossi"] .login { justify-content: flex-end; padding: 32px max(32px, 8vw) 32px 32px; }
+:root[data-skin="rossi"] .login-card {
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  animation: none;
+  width: min(440px, 100%);
+}
+:root[data-skin="rossi"] .login-card h1 { font-size: 28px; }
+:root[data-skin="rossi"] .login-card > p { font-size: 15px; }
+:root[data-skin="rossi"] .login-foot { font-size: 14px; }
+
+/* ---------- 平板 / 手机 ---------- */
+@media (max-width: 1100px) {
+  :root[data-skin="rossi"] .login-bg { background-position: -8% 50%; background-size: auto min(80vh, 760px); }
+}
+@media (max-width: 860px) {
+  :root[data-skin="rossi"] .sidebar { background: color-mix(in srgb, var(--rail) 94%, transparent); }
+  :root[data-skin="rossi"] .nav-item { height: 40px; border-radius: 2px; }
+  :root[data-skin="rossi"] .nav-item[aria-current="true"] { border-color: var(--hood); color: var(--primary); }
+  /* 手机顶栏：标题旁的小头像 */
+  :root[data-skin="rossi"] .topbar-title {
+    position: relative;
+    padding-left: 56px;
+    min-height: 44px;
+  }
+  :root[data-skin="rossi"] .topbar-title::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-sm);
+    background: var(--hood) url("/skins/rossi/rossi-face.webp") center / cover no-repeat;
+    box-shadow: 0 0 0 1px var(--line-2);
+  }
+  :root[data-skin="rossi"] .topbar h1 { font-size: 24px; }
+  /* 登录：立绘在上，卡片压在下半屏 */
+  :root[data-skin="rossi"] .login {
+    justify-content: center;
+    align-items: flex-end;
+    padding: 46svh 16px 24px;
+  }
+  :root[data-skin="rossi"] .login-bg {
+    background-position: 50% 0;
+    background-size: auto 62svh;
+    -webkit-mask-image: none;
+  }
+}
+@media (max-width: 520px) {
+  :root[data-skin="rossi"] .topbar p { font-size: 14px; }
+  :root[data-skin="rossi"] .kpi-val { font-size: 32px; }
+  :root[data-skin="rossi"] .view-tabs .seg button { padding: 0 14px; font-size: 15px; }
+  :root[data-skin="rossi"] .chat-msgs { padding: 16px 12px 14px; }
+  :root[data-skin="rossi"] .cm-row { max-width: 88%; }
+  :root[data-skin="rossi"] .login-card { padding: 28px 22px 22px; }
+  /* 立绘已经在上方，手机上不再重复头像徽标 */
+  :root[data-skin="rossi"] .login-card .brand-mark.big { display: none; }
+  :root[data-skin="rossi"] .login-card h1 { margin-top: 0; }
+  :root[data-skin="rossi"] .chat-room-acts .act-btn { padding: 0 12px; }
+}
+@media (max-width: 360px) {
+  :root[data-skin="rossi"] .view-tabs .seg button { padding: 0 10px; font-size: 14px; }
+  :root[data-skin="rossi"] .topbar-title { padding-left: 0; }
+  :root[data-skin="rossi"] .topbar-title::before { display: none; }
+  :root[data-skin="rossi"] #chatSendBtn { min-width: 0; padding: 0 16px; }
+  :root[data-skin="rossi"] .chat-composer { padding: 12px; }
+  :root[data-skin="rossi"] .chat-compose-row { gap: 8px; }
+}
+
