@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 64" stroke="#452031" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="brass" x2=".3" y2="1">
+      <stop stop-color="#fff4bf"/><stop offset=".45" stop-color="#ffc669"/><stop offset="1" stop-color="#b96734"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2=".2" y2="1">
+      <stop stop-color="#fffce3"/><stop offset="1" stop-color="#f6be78"/>
+    </linearGradient>
+    <linearGradient id="cape" x2=".5" y2="1">
+      <stop stop-color="#ff7447"/><stop offset=".44" stop-color="#df3220"/><stop offset="1" stop-color="#86142a"/>
+    </linearGradient>
+    <linearGradient id="ink" x2=".7" y2="1">
+      <stop stop-color="#51868b"/><stop offset="1" stop-color="#112537"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffed5"/><stop offset=".56" stop-color="#ffe377"/><stop offset="1" stop-color="#ff8a34"/>
+    </radialGradient>
+    <path id="star" d="M0-8 1.8-2 6 0 1.8 2 0 8-1.8 2-6 0-1.8-2Z" fill="#fff8ad" stroke="none"/>
+  </defs>
+  <!-- 狼爪火漆信 -->
+  <g transform="rotate(-10 32 32)">
+    <path d="M9 17 10 4 25 16M39 16 54 5 55 21" fill="url(#cape)" stroke="#ffb75b"/>
+    <rect x="4" y="14" width="56" height="39" rx="4" fill="url(#ivory)"/>
+    <path d="M6 51 30 28 58 51Z" fill="#ffe4a9" stroke="#ba7749"/>
+    <path d="M5 16 30 37Q32 39 34 37L59 16Z" fill="#fff3ca" stroke="#b36644"/>
+    <path d="M11 18H53" stroke="#fffbdd"/>
+    <path d="M24 40 20 57 27 53 31 59 34 40 39 59 42 53 49 56 41 38Z" fill="url(#cape)" stroke="#8d2532" stroke-width="1.6"/>
+    <circle cx="32" cy="36" r="13" fill="url(#cape)" stroke="#992329"/>
+    <circle cx="32" cy="36" r="10.5" fill="none" stroke="#ffbb58" stroke-width="1.5"/>
+    <g fill="#ffeb99" stroke="none">
+      <path d="M27 40Q32 30 37 40Q38 43 33 42H31Q26 43 27 40"/>
+      <ellipse cx="26" cy="35" rx="1.7" ry="2.1"/><ellipse cx="30" cy="31.7" rx="1.8" ry="2.5"/>
+      <ellipse cx="35" cy="31.7" rx="1.8" ry="2.5"/><ellipse cx="39" cy="35" rx="1.7" ry="2.1"/>
+    </g>
+  </g>
+  <!-- 营地警示灯 -->
+  <g transform="translate(64)">
+    <path d="M24 15Q22 3 32 3Q42 3 40 15" fill="none" stroke="#edb25c" stroke-width="4"/>
+    <path d="M15 23 10 43Q9 51 16 52H48Q55 51 54 43L49 23Z" fill="url(#ink)" stroke="#ffc570"/>
+    <path d="M21 21 16 46 20 51H44L48 46 43 21Z" fill="url(#light)"/>
+    <path d="M13 23 23 14V10H41V14L51 23Q32 27 13 23Z" fill="url(#cape)"/>
+    <path d="M24 15H40M17 22H46" stroke="#ffd889" stroke-width="2"/>
+    <path d="M28.6 29Q32 27.5 35.4 29L34 40H30Z" fill="#9e281b" stroke="none"/>
+    <circle cx="32" cy="45" r="2.8" fill="#9e281b" stroke="none"/>
+    <path d="M14 51H50L54 59H10Z" fill="url(#cape)"/>
+    <path d="M12 58H52M18 52H46" stroke="#ffc36a"/>
+    <use href="#star" x="7" y="19"/><use href="#star" x="56" y="32"/>
+  </g>
+  <!-- 羽毛笔和观察手帐 -->
+  <g transform="translate(128)">
+    <g transform="rotate(-9 30 32)">
+      <path d="M12 8H47V57H11Q4 57 4 51V15Q4 8 12 8Z" fill="url(#cape)"/>
+      <path d="M12 46H46V55H11Q5 51 12 46Z" fill="#ffe6ae"/>
+      <path d="M13 10V44M5 20H12M5 36H12" stroke="#f9ad55" stroke-width="2"/>
+      <path d="M19 16H38V38H19Z" fill="#8e1b25" stroke="#ffbd69" stroke-width="1.6"/>
+      <path d="M17 50V62L22 58 27 62V50Z" fill="#cf2a20" stroke="#ffc777" stroke-width="1.4"/>
+      <use href="#star" x="28" y="27"/>
+    </g>
+    <path d="M33 47Q28 25 44 14L45 20 49 10 62 3 59 21 50 25 58 26Q52 38 33 47Z" fill="url(#ivory)"/>
+    <path d="M27 56Q42 30 55 14" stroke="#ac5a2d" fill="none"/>
+    <path d="M28 56 35 44" stroke="#ffc867" stroke-width="3.2"/>
+  </g>
+  <!-- 狼群守护徽章 -->
+  <g transform="translate(192)">
+    <path d="M32 4Q21 12 6 13L9 36Q11 48 32 61Q53 48 55 36L58 13Q43 12 32 4Z" fill="url(#brass)"/>
+    <path d="M32 10Q20 17 11 17L14 35Q16 45 32 55Q48 45 50 35L53 17Q44 17 32 10Z" fill="url(#ink)"/>
+    <path d="M16 28 13 5 28 19H36L51 5 48 28 52 36 43 35 32 49 21 35 12 36Z" fill="url(#cape)" stroke="#ffbf64" stroke-width="1.8"/>
+    <path d="M17 13 20 25 24 21M47 13 44 25 40 21" fill="#422839" stroke="none"/>
+    <path d="M17 29 27 31 32 38 37 31 47 29 32 48Z" fill="#fff0bd" stroke="none"/>
+    <path d="M20 29 28 33M44 29 36 33" stroke="#212438" stroke-width="3.4"/>
+    <path d="M28 39H36L32 43Z" fill="#212438" stroke="none"/>
+    <use href="#star" transform="translate(32 26) scale(.7)"/>
+  </g>
+</svg>

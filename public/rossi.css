@@ -1,0 +1,419 @@
+/* 洛茜的观察笔记 · 林间营地 */
+:root:root {
+  --bg:light-dark(#f3eada,#102129);
+  --bg-2:light-dark(#eaddc6,#10252c);
+  --surface:light-dark(#fffaf0,#1d343a);
+  --surface-2:light-dark(#f9efdb,#243f43);
+  --btn-top:var(--surface);
+  --btn-bot:var(--surface);
+  --line:light-dark(#e2d1b5,#3c5555);
+  --line-2:light-dark(#d1b997,#54706c);
+  --text:light-dark(#362921,#fff4dc);
+  --text-2:light-dark(#554337,#f1e5ce);
+  --muted:light-dark(#795f4b,#c3cdbc);
+  --primary:light-dark(#9f2221,#ffa38b);
+  --primary-2:light-dark(#c43e29,#ffb5c0);
+  --primary-soft:light-dark(#fbe5cf,#503330);
+  --danger:light-dark(#a32218,#ff91a6);
+  --red:linear-gradient(115deg,#c73726,#98231b);
+  --night:#0a222e;
+  --gold:#ffdb91;
+  --shadow-sm:0 2px 7px #1a183509;
+  --shadow:0 8px 24px #15193c0a;
+  --inset-hi:inset 0 0 transparent;
+  --r-sm:6px; --r:8px; --r-lg:12px;
+  --sidebar:clamp(200px,16vw,254px);
+}
+body {background:var(--bg)}
+.brand-mark,.brand-mark.big {border:0}
+.brand-mark::before,.brand-mark::after {display:none}
+.sidebar {
+  background:linear-gradient(160deg,#133344,var(--night) 60%,#081d26);
+  --text:white;--text-2:#efe9d6;--muted:#bdd0c6;--line:#ffffff21;
+  --surface:#1b414c;--line-2:#ffffff36;--danger:white;--danger-soft:#be3324;
+  color:white;border:0;padding-inline:12px;
+}
+.brand-text b {font-size:19px;letter-spacing:.08em}
+.brand-text span {color:var(--gold);font-size:10px;letter-spacing:.17em}
+.nav-item,.side-btn {height:40px;flex-shrink:0;border-radius:6px}
+.sidebar .nav-item[aria-current=true],.seg:not(#segView) button[aria-checked=true],.btn.primary,.cm-row.is-admin .cm-bubble {
+  background:var(--red);color:white;border-color:transparent;box-shadow:none
+}
+.nav-item[aria-current=true]::before {display:none}
+.nav-item .dot {border-radius:1px;transform:rotate(45deg);box-shadow:none;background:color-mix(in srgb,var(--c) 65%,white)}
+.nav-item[aria-current=true] .dot {background:var(--gold)}
+.nav-item[aria-current=true] .badge {background:white;color:#ae0e30}
+.nav-item[aria-current=true] .count {color:white}
+.operator {
+  flex:none;height:min(30vh,var(--sidebar));margin-inline:-12px;
+  background:url(rossi/journal.webp) center 48%/cover no-repeat;
+  mask-image:linear-gradient(transparent,#000 10%,#000 91%,transparent);
+}
+.site-nav {flex:1 1 auto;min-height:0}
+.main {--pad:clamp(16px,2vw,36px);padding:0 var(--pad) 18px;max-width:1800px}
+.topbar {
+  position:relative;isolation:isolate;align-items:center;margin:0 calc(-1 * var(--pad));
+  padding:16px var(--pad);min-height:144px;gap:12px;
+  background:#102937 url(rossi/camp.svg) 55% bottom / auto 100% no-repeat;
+  color:white;--muted:#e7e4ef;--text:white;--text-2:white;
+}
+.topbar::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#0b2331 1%,#0f2938dc 23%,transparent 44%,transparent 70%,#0b233186);
+}
+.topbar::after {
+  content:"";position:absolute;left:var(--pad);top:0;width:43px;height:85px;
+  background:url(rossi/paw.svg) center 26px/25px no-repeat,
+    linear-gradient(90deg,#991c13 6%,#ecaa62 6% 8%,transparent 8% 92%,#ecaa62 92% 94%,#991c13 94%),
+    linear-gradient(#871d14,#d83520);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%);
+}
+.topbar-title {margin-left:62px;max-width:37%;text-shadow:0 1px 6px #190819}
+.operator-label {color:var(--gold);font:700 14px var(--font-serif);letter-spacing:.16em;margin-bottom:6px}
+.operator-label::after {content:"";display:inline-block;vertical-align:middle;width:76px;height:7px;margin-left:12px;background:linear-gradient(90deg,var(--gold),transparent) center/100% 1px no-repeat}
+.operator-label::before {content:"✦";margin-right:8px}
+
+.topbar h1 {font-size:31px;letter-spacing:.05em}
+.topbar p {font-size:12px}
+.balance,.topbar .icon-btn {background:#061f2ca6;border:1px solid #ffffff36;box-shadow:none;backdrop-filter:blur(12px)}
+.balance {border-radius:8px;max-width:29%}
+.balance-total {color:var(--gold)}
+.topbar .icon-btn:hover {color:var(--gold);background:#ffffff20}
+.topbar-actions {padding:0}
+.view-tabs {margin:0 calc(-1 * var(--pad)) 14px;padding:0 var(--pad);background:var(--surface);border-bottom:1px solid var(--line)}
+#segView {display:flex;gap:24px;background:none;border:0;padding:0;box-shadow:none;border-radius:0}
+#segView button {display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 10px;color:var(--text-2);border-radius:0;box-shadow:none}
+#segView button:hover,#segView button[aria-checked=true] {color:var(--primary);background:var(--primary-soft)}
+#segView button[aria-checked=true] {background:linear-gradient(transparent,var(--primary-soft));box-shadow:inset 0 -3px var(--primary)}
+.tab-badge,.badge {background:#af2d22;color:white;margin:0}
+.chat-status-bar {margin-bottom:12px}
+.online-pill {background:none;padding-left:4px}
+.chat-layout {grid-template-columns:clamp(284px,23vw,365px) minmax(0,1fr);}
+.chat-list-head {display:grid;gap:10px}
+#segChatStatus {display:flex;background:var(--surface-2)}
+#segChatStatus button {flex:1}
+.chat-sess-item {border-radius:7px}
+.chat-sess-item.active {box-shadow:inset 3px 0 var(--primary)}
+.chat-sess-item:not(.active) {border-bottom-color:var(--line)}
+.chat-room-head {gap:8px}
+.chat-room-acts .act-btn.danger {color:var(--danger)}
+.chat-room-acts .act-btn {display:inline-flex;align-items:center;gap:5px}
+.chat-room-acts svg.ico,.chat-bar-right svg.ico {width:15px;height:15px}
+.chat-room-pane {position:relative;isolation:isolate;background:var(--surface-2)}
+.chat-msgs,.chat-empty-room {background:transparent}
+.chat-msgs,.chat-empty-room {
+  position:relative;isolation:isolate;background:repeating-linear-gradient(transparent 0 27px,color-mix(in srgb,var(--muted) 9%,transparent) 27px 28px);
+}
+.chat-room-pane::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:url(rossi/trail.svg) center bottom 76px/100% auto no-repeat;opacity:.20
+}
+.cm-row {position:relative;padding-left:42px}
+.cm-row.is-admin {padding:0 42px 0 0}
+.cm-row::before {
+  content:"";position:absolute;top:0;left:0;width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle at 50% 37%,white 17%,transparent 19%),radial-gradient(circle at 50% 90%,white 30%,transparent 32%),#427171;
+  box-shadow:0 0 0 2px var(--surface),var(--shadow-sm)
+}
+.cm-row.is-admin::before {left:auto;right:0;background:url(rossi/journal.webp) 57% 43% / 225% auto}
+.cm-row .cm-bubble {border-radius:10px}
+.cm-row.is-user .cm-bubble {border-radius:2px 10px 10px 10px}
+.cm-row.is-admin .cm-bubble {border-radius:10px 2px 10px 10px}
+.cm-foot {color:var(--text-2);gap:8px}
+.cm-foot .cm-time {color:var(--text-2)}
+.cm-act {background:none;border:none;padding:0 3px}
+.cm-act:hover {color:var(--primary)}
+.chat-compose-row {align-items:center}
+.chat-compose-row textarea::placeholder {color:var(--muted)}
+.chat-compose-row textarea {min-width:0;background:var(--surface-2)}
+#chatSendBtn {height:42px;padding:0 20px}
+.btn.primary:hover {filter:brightness(1.1)}
+.login {background:#0c2430}
+.login-bg {background:url(rossi/camp.svg) center bottom/auto 40% no-repeat;opacity:.5}
+.login-bg::after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 24px,#ffebbc08 24px 25px)}
+.login-card {
+  margin-left:min(45vw,530px);border:0;border-radius:0 14px 14px 0;
+  min-height:510px;padding-top:54px;box-shadow:inset 15px 0 22px -20px #3a1c0f80,0 18px 44px #05141f66;
+  outline:1px dashed #bc945b91;outline-offset:-10px;
+}
+.login-card::before {
+  content:"";position:absolute;right:100%;top:0;height:100%;width:min(45vw,530px);
+  background:url(rossi/journal.webp) center/cover;border-radius:14px 0 0 14px;
+  box-shadow:inset -22px 0 24px -22px #120f0e;
+}
+.journal-title {font:700 15px var(--font-serif);letter-spacing:.15em;color:var(--primary)}
+.login-card .brand-mark {position:absolute;right:32px;top:32px;width:50px;height:50px}
+.login-card h1 {margin-top:12px}
+/* 视口高度不足时保留会话滚动区 */
+.main:has(#chatView:not([hidden])),#chatView {display:flex;flex-direction:column}
+.main:has(#chatView:not([hidden])) {height:100dvh}
+.topbar,.view-tabs,.chat-status-bar {flex:none}
+#chatView {flex:auto;min-height:320px}
+.chat-layout {height:auto;flex:1;min-height:260px}
+.cm-img-link img,.cm-bubble .cm-video {max-width:100%}
+@media(max-height:790px),(max-width:1150px) {
+  .topbar {min-height:112px;padding-block:10px}
+  .topbar h1 {font-size:25px}
+  .operator-label {margin-bottom:2px}
+  .operator-label::after {width:36px}
+  #segView button {height:44px}
+  .view-tabs,.chat-status-bar {margin-bottom:9px}
+  .chat-room-head {padding:9px 12px}
+  .chat-composer {padding:9px}
+  .chat-msgs {gap:9px;padding:12px}
+  .cm-bubble {padding:8px 11px}
+  .main {padding-bottom:10px}
+  .nav-item {height:34px}
+}
+@media(max-width:1150px) {
+  .balance {max-width:31%;padding:7px;gap:4px}
+  .balance-copy {gap:2px 5px}
+  .balance-total {font-size:16px}
+  .balance-detail,.balance #balanceTime {font-size:11px}
+  .topbar-title {margin-left:48px}
+  .topbar::after {width:34px;height:68px;background-position:center 20px,center,center}
+  .chat-room-acts {gap:4px}
+  .chat-room-acts .act-btn {padding-inline:6px;font-size:12px}
+  .chat-room-acts .act-btn svg {display:none}
+}
+/* 缝线、书签和信笺 */
+.sidebar {box-shadow:inset -4px 0 8px #071b2477}
+.brand {border-bottom:1px dashed #d7b37877}
+.brand-mark,.brand-mark.big {border-radius:50%;background:var(--red);box-shadow:0 0 0 1px #e5b777,inset 0 0 0 2px #81231d,inset 0 0 0 3px #e19958;transform:rotate(-10deg)}
+.brand-mark::before,.brand-mark.big::before {display:block;content:"";position:absolute;inset:20%;width:auto;height:auto;background:url(rossi/paw.svg) center/contain no-repeat;border:none;transform:none;box-shadow:none}
+.sidebar .nav-item[aria-current=true],.btn.primary,#segChatStatus button[aria-checked=true] {outline:1px dashed #ffde9991;outline-offset:-4px}
+.sidebar .nav-item[aria-current=true] .dot {background:url(rossi/paw.svg) center/contain no-repeat;width:15px;height:15px;transform:rotate(-15deg)}
+.chat-sess-item.active {position:relative;box-shadow:inset 3px 0 var(--primary);padding-right:27px}
+.chat-sess-item.active::after {content:"";position:absolute;right:9px;top:-1px;background:var(--red);width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+.chat-room-head,.chat-list-head {border-bottom:1px dashed var(--line-2)}
+.chat-composer {border-top:1px dashed var(--line-2)}
+.cm-row.is-admin .cm-bubble {outline:1px solid #ffd28872;outline-offset:-4px}
+.cm-bubble {box-shadow:0 2px 2px #5c3f2612}
+.cm-row::before {box-shadow:0 0 0 2px var(--surface),0 0 0 3px #bd965e88}
+.chat-room-acts .act-btn,.chat-bar-right .btn {background:var(--surface);border-color:var(--line-2);border-radius:5px}
+.chat-room-acts .act-btn:hover,.chat-bar-right .btn:hover {border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.chat-bar-right .ico {color:var(--primary)}
+@media(min-width:861px) {
+  .sidebar .nav-item[aria-current=true] {border-radius:4px 0 0 4px;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%);padding-right:18px}
+  #segView button {padding:0 20px;font:700 15px var(--font-serif)}
+  #segView button[aria-checked=true] {color:white;background:var(--red);box-shadow:none;outline:1px dashed #ffde9991;outline-offset:-5px}
+  #segView button[aria-checked=true] .tab-badge {background:#ffedbd;color:#872617}
+}
+
+/* 手机端工具和站点选择 */
+.phone-menu,.phone-sites,.phone-presence,.short-date {display:none}
+#phoneSheet {
+  width:min(100%,520px);max-width:100%;max-height:82dvh;margin:auto auto 0;
+  padding:8px 16px max(22px,env(safe-area-inset-bottom));border:none;border-radius:20px 20px 0 0;
+  background:var(--surface);color:var(--text);overscroll-behavior:contain;
+}
+#phoneSheet::backdrop {background:#061b29a6}
+#phoneSheet header {display:flex;align-items:center;justify-content:space-between;padding:5px 0 9px}
+#sheetTitle {font-size:19px}
+#closeSheet {width:42px;height:42px;border:none;background:none;font-size:26px;color:var(--text-2)}
+#sheetBody,#sheetBody :is(.site-nav,.topbar-actions,.chat-room-acts,.chat-bar-right) {
+  display:flex;flex-flow:column nowrap;align-items:stretch;gap:6px;overflow:visible;
+}
+#sheetBody .nav-label {display:none}
+#sheetBody .balance {margin:0 0 6px;padding:14px;max-width:none;background:var(--night);--muted:#d1e0d8;--text:white;border:0}
+#sheetBody .balance-copy {display:grid;gap:2px}
+#sheetBody #balanceRefreshBtn {width:44px;height:44px;flex:none}
+#sheetBody button:not(#balanceRefreshBtn) {
+  display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin:0;gap:8px;
+  font-size:15px;font-weight:500;background:var(--surface-2);border:1px solid var(--line);
+  box-shadow:none;border-radius:9px;color:var(--text);
+}
+#sheetBody button.danger:not(#balanceRefreshBtn),#sheetBody #logoutBtnM {color:var(--danger)}
+#sheetBody .nav-item .name {text-align:left}
+#sheetBody button.nav-item[aria-current=true] {border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+#sheetBody .icon-btn[aria-label]:not(#balanceRefreshBtn)::after {content:attr(aria-label)}
+#sheetBody .chat-room-acts .act-btn svg {display:block}
+#sheetBody .chat-room-acts #chatDeleteBtn::after {content:"删除对话"}
+html:has(#phoneSheet[open]) {overflow:hidden}
+
+@media(max-width:900px) {
+  .phone-menu,.in-room .chat-back-btn {
+    display:grid;place-items:center;width:42px;height:42px;flex:none;
+    padding:0;color:#fff6df;border:1px solid #fff1d343;border-radius:50%;background:#071e29a8;box-shadow:none
+  }
+  .phone-menu .ico {width:24px;height:24px;stroke-width:3}
+  #phoneTools {display:none}
+  .chat-layout {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .shell:has(#chatView:not([hidden]) .in-room) :is(.sidebar,.topbar,.view-tabs,.chat-status-bar:not(#cleanupWarning)) {display:none}
+  .main:has(#chatView:not([hidden]) .in-room) {padding:0}
+  .in-room .chat-room-pane {border:0;border-radius:0}
+  .in-room .chat-room-head {
+    padding:max(12px,env(safe-area-inset-top)) 12px 12px;gap:11px;flex-wrap:nowrap;
+    background:linear-gradient(90deg,#102937 10%,#102937bb 67%,transparent),#0f2c39 url(rossi/camp.svg) 40% center/auto 100%;
+    --text:white;--muted:#f3e6ce;border:0
+  }
+  .chat-peer-info {min-width:0}
+  .chat-peer-id {order:-1;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+  .chat-peer-top {gap:4px 6px}
+  .chat-peer-top .chip {background:#fff2d9;color:#623926}
+  .chat-peer-top .res-ok {color:#bcf6dd;background:#1e4e48}
+  .chat-peer-meta {font-size:11px}
+  .chat-room-head .chat-room-acts {display:none}
+  .chat-msgs {padding:18px 14px;gap:14px;overscroll-behavior:contain}
+  .cm-row {max-width:94%;padding-left:40px}
+  .cm-row.is-admin {padding-right:40px}
+  .cm-row::before {width:30px;height:30px}
+  .cm-row .cm-bubble {max-width:100%;padding:10px 13px;font-size:15px;line-height:1.55}
+  .cm-foot {margin-top:1px;gap:3px}
+  .cm-foot .cm-time {font-size:11px}
+  .cm-act {height:29px;min-width:34px;justify-content:center}
+  .cm-act[title="复制这条消息文字"] span {display:none}
+  .cm-act svg.ico {width:14px;height:14px}
+  .chat-room-pane::before {background-size:max(100%,510px) auto;background-position:right bottom 64px}
+  .in-room .chat-composer {padding:10px 12px max(10px,env(safe-area-inset-bottom))}
+  .chat-compose-row textarea {height:46px;max-height:104px;padding:10px;font-size:16px;resize:none;border-radius:12px;field-sizing:content}
+  .chat-compose-row textarea::placeholder {font-size:14px}
+  #chatImgBtn,#chatSendBtn {height:46px;min-width:44px;padding:0 11px;border-radius:12px}
+  #chatImgBtn .ico {width:21px;height:21px}
+  #chatSendBtn {gap:4px}
+  .chat-layout.in-room:has(#chatInput:focus) {position:fixed;inset:0;z-index:15;min-height:0}
+  .in-room .chat-room-head {background-position:0 0,27% center}
+  .chat-layout:has(#chatInput:focus) .chat-peer-meta {display:none}
+  @supports(field-sizing:content) {
+    .chat-compose-row textarea {height:auto;min-height:46px}
+  }
+  .login {padding:0;min-height:100svh;background:#0e2632;align-items:center}
+  .login-card {margin:0;width:min(100%,460px);min-height:0;padding:26px clamp(22px,7vw,36px) max(26px,env(safe-area-inset-bottom));border:0;border-radius:22px;outline-offset:-8px}
+  .login-card::before {
+    position:relative;display:block;right:auto;top:auto;
+    height:clamp(220px,45svh,438px);width:auto;
+    margin:-26px calc(-1 * clamp(22px,7vw,36px)) 26px;border-radius:22px 22px 0 0;
+    background-position:center 54%;box-shadow:none
+  }
+  .login-card h1 {margin:5px 0 20px;font-size:25px}
+  .login-card .brand-mark {top:calc(clamp(220px,45svh,438px) + 31px);right:30px;width:46px;height:46px}
+  .login-card h1 + p,.login-card .form-err:empty {display:none}
+  .login-card .login-foot {margin:18px 0 0}
+  .login-card .field input {font-size:16px;height:48px}
+  .login-card .btn.block {height:48px;font-size:16px}
+}
+@media(max-width:860px) {
+  .sidebar,.topbar .balance,.topbar .topbar-actions,.topbar p,.chat-status-bar .chat-bar-right {display:none}
+  .main {--pad:14px;--dock:calc(76px + env(safe-area-inset-bottom));min-height:0;flex:none;padding:0 var(--pad) calc(var(--dock) + 18px)}
+  .main:has(#chatView:not([hidden])):not(:has(.in-room)) {height:100dvh;padding-bottom:var(--dock)}
+  .topbar {
+    margin:0 calc(-1 * var(--pad)) 14px;padding:calc(17px + env(safe-area-inset-top)) 16px 16px;
+    background:#0c2430;isolation:isolate;overflow:hidden;min-height:134px;
+  }
+  .topbar::before {
+    background:linear-gradient(90deg,#0c2430 0%,transparent 29%),url(rossi/journal.webp) 56% 47%/cover;
+    inset:0 0 0 auto;width:min(66%,320px)
+  }
+  .topbar::after {display:none}
+  .topbar-title {margin:0;width:100%;min-width:0;max-width:100%}
+  .topbar-title h1 {max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .operator-label {font-size:12px;letter-spacing:.1em;margin-bottom:4px}
+  .operator-label::after {display:none}
+  .topbar h1 {font-size:25px;line-height:1.35;letter-spacing:.03em}
+  #phoneTools {display:grid;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;backdrop-filter:blur(5px)}
+  .desktop-site {display:none}
+  #phoneSiteName {max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone-sites {display:inline-flex;vertical-align:middle;align-items:center;gap:10px;padding:0 12px;height:38px;margin-top:10px;background:#142f38db;border:1px solid #ffdb9166;color:#ffe3af;border-radius:7px;font-size:13px}
+  .phone-sites::after {content:"";width:6px;height:6px;border-width:0 1.5px 1.5px 0;border-style:solid;transform:translateY(-2px) rotate(45deg)}
+  .main:has(#blView:not([hidden])) .phone-sites {display:none}
+  /* 手帐底边与四枚随身物件 */
+  .view-tabs {
+    position:fixed;bottom:0;left:0;right:0;z-index:12;margin:0;
+    height:var(--dock);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left));
+    border:0;box-shadow:0 -4px 16px #2f160f1f,inset 0 2px #d9ab68;
+    background:linear-gradient(#1b3d48,#0a2330 85%)
+  }
+  .view-tabs::before {
+    content:"";position:absolute;inset:5px 0 auto;height:1px;
+    background:repeating-linear-gradient(90deg,#ebc183a1 0 4px,transparent 4px 8px)
+  }
+  #segView {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow:visible}
+  #segView button {
+    position:relative;isolation:isolate;height:76px;padding:3px 0 0;
+    flex-direction:column;gap:1px;font:600 13px/18px var(--font-sans);
+    color:#f6e6c9;background:transparent;text-shadow:0 1px 2px #081e2c;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation
+  }
+  #segView button .ico {display:none}
+  #segView button::before {
+    content:"";width:36px;height:36px;
+    background:url(rossi/keepsakes.svg) var(--item) center/400% 100% no-repeat;
+    filter:drop-shadow(0 2px 1px #06111b75);
+    transition:transform .18s var(--ease)
+  }
+  #segView [data-v="chat"] {--item:0%}
+  #segView [data-v="pf"] {--item:33.3333%}
+  #segView [data-v="pl"] {--item:66.6667%}
+  #segView [data-v="bl"] {--item:100%}
+  #segView button[aria-checked=true] {box-shadow:none;font-weight:700;color:#fffbdf}
+  #segView button[aria-checked=true]::before {transform:translateY(-3px) scale(1.12)}
+  #segView button[aria-checked=true]::after {
+    content:"";position:absolute;top:0;z-index:-1;width:min(100%,90px);height:75px;
+    background:url(rossi/ribbon.svg) center/100% 100% no-repeat;
+    filter:drop-shadow(0 2px 3px #02121e73)
+  }
+  #segView button:active::before {transform:scale(.92)}
+  #segView button:focus-visible {outline:2px solid var(--gold);outline-offset:-3px}
+  .tab-badge {
+    position:absolute;top:5px;left:calc(50% + 10px);transform:translateX(-15%);padding:0 4px;
+    min-width:18px;height:18px;border:1px solid #ffe6a9;box-shadow:0 1px 3px #30131988;
+    background:#bd221d;font:700 11px/1 var(--font-sans);text-shadow:none
+  }
+  #segView button[aria-checked=true] .tab-badge {background:#ffdf94;color:#711a17}
+  .main:has(#chatView:not([hidden])) .topbar {margin-bottom:0}
+  .chat-status-bar:not(#cleanupWarning) {display:none}
+  .phone-presence {display:none}
+  .main:has(#chatView:not([hidden])) .phone-presence {
+    display:inline-flex;align-items:center;gap:6px;color:#d0ffe7;font-size:12px;
+    font-weight:600;vertical-align:middle;margin:10px 0 0 7px;text-shadow:0 0 5px #09242f
+  }
+  .phone-presence::before {content:"";background:#72e1ad;width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 3px #4dda9938}
+  .chat-list-pane {border:none;border-radius:0;box-shadow:none}
+  #chatView {min-height:0}
+  #chatView:not(:has(.in-room)) {margin:0 calc(-1 * var(--pad))}
+  .chat-layout {min-height:0}
+  #cleanupWarning {padding:8px var(--pad)}
+  .chat-list-head {grid-template-columns:minmax(0,1fr);padding:14px 16px 0;gap:7px}
+  .chat-search input {height:42px;border-radius:12px;border:0;background:var(--bg);box-shadow:none;font-size:16px}
+  .chat-search input::placeholder {font-size:14px;color:var(--muted)}
+  #segChatStatus {border:none;background:none;padding:0;gap:24px}
+  #segChatStatus button {height:41px;padding:0 4px;font-size:14px;flex:none;border-radius:0}
+  .seg#segChatStatus button[aria-checked=true] {background:none;outline:none;box-shadow:inset 0 -3px var(--primary);color:var(--primary)}
+  .chat-sessions {padding:0 16px;gap:0}
+  .chat-sess-item {border-radius:0;flex:none;padding:15px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 9px;min-width:0}
+  .cs-top {display:contents}
+  .cs-top .chip.site {grid-area:1/1;max-width:108px;overflow:hidden;white-space:nowrap;justify-self:start;align-self:center}
+  .chat-sess-item {position:relative}
+  .cs-top .chip.site::before {flex:none}
+  .cs-peer {grid-area:1/2;min-width:0;font-size:14px;font-weight:600}
+  .cs-time {grid-area:1/3;align-self:center;font-size:12px}
+  .cs-bot {grid-area:2/1/3/-1;min-width:0}
+  .cs-preview {font-size:14px;color:var(--muted)}
+  .cs-top .st-done {grid-area:2/3;justify-self:end;z-index:1}
+  .chat-sess-item.closed .cs-bot {grid-column:1/3}
+  .short-date {display:inline}
+  .full-date {display:none}
+  .toolbar {top:0}
+}
+@media(max-width:480px) {
+  .login-card {border-radius:0;min-height:100svh;outline:0;background:var(--surface);box-shadow:none;isolation:isolate}
+  .login-card::after {content:"";position:absolute;inset:auto 0 0;z-index:-1;height:min(12svh,125px);background:url(rossi/trail.svg) bottom center/100% auto no-repeat;opacity:.13;pointer-events:none}
+  .login-card::before {border-radius:0}
+  .chat-peer-meta {max-width:100%}
+  .topbar::before {background-size:100% 100%,cover}
+}
+@media(max-width:360px) {
+  #chatSendBtn svg {display:none}
+  #phoneSiteName {max-width:60px}
+  .topbar h1 {font-size:22px}
+  .chat-compose-row textarea::placeholder {font-size:12px}
+}
+
+@media(max-width:860px) and (max-height:520px) {
+  .main:has(#chatView:not([hidden])) .topbar {min-height:72px;padding-block:8px}
+  .topbar-title .operator-label {display:none}
+  .topbar-title h1 {display:inline-block;font-size:19px;vertical-align:middle;margin-right:12px}
+  .phone-sites {margin-top:0}
+  .chat-list-head {padding-top:6px;gap:1px}
+  .in-room .chat-peer-meta {display:none}
+}

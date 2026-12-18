@@ -1,0 +1,157 @@
+/* 选择器放在滚动区外，切换皮肤时不替换会话内容。 */
+.skin-picker {
+  display:flex;align-items:center;justify-content:center;gap:6px;flex:none;
+  padding:9px 10px 0;color:var(--text-2);font-size:13px
+}
+#skinLabel {margin-right:6px;font-weight:600}
+.skin-picker label {position:relative;cursor:pointer}
+.skin-picker input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.skin-picker label span {
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-width:82px;height:38px;padding:0 12px;border:1px solid var(--line-2);
+  border-radius:9px;background:var(--surface);color:var(--text-2)
+}
+.skin-picker label span::before {
+  content:"";box-sizing:border-box;width:19px;height:19px;border-radius:50%;
+  border:1px solid #9999;background:#fff
+}
+.skin-picker [value=dark]+span::before {background:#101114}
+.skin-picker [value=rossi]+span::before {
+  background:#ae3025 url(rossi/paw.svg) center/75% no-repeat;border-color:#e1a249
+}
+.skin-picker input:checked+span {
+  font-weight:700;color:var(--primary);background:var(--primary-soft);
+  border-color:var(--primary);box-shadow:inset 0 0 0 .5px var(--primary)
+}
+.skin-picker input:focus-visible+span {outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:900px) {
+  .in-room + .skin-picker {display:none}
+  .skin-picker {
+    padding:6px 8px;border-top:1px solid var(--line);background:var(--surface);gap:5px
+  }
+  .skin-picker label {flex:1;max-width:108px}
+  .skin-picker label span {height:40px;padding:0 4px;min-width:0;gap:5px}
+  #skinLabel {margin:0 5px 0 2px}
+}
+
+/* 白色与黑色共用排版和中性色板。保留平台、成功与告警的语义色。 */
+:root:is([data-skin=light],[data-skin=dark]) {
+  --font-serif:var(--font-sans);
+  --surface:light-dark(#fff,#101113);
+  --surface-2:light-dark(#f6f7f9,#1a1b1e);
+  --bg:light-dark(#f5f6f8,#000);
+  --bg-2:light-dark(#eaecf0,#252629);
+  --line:light-dark(#e4e6ec,#292b2f);
+  --line-2:light-dark(#d4d7dc,#3c3e43);
+  --text:light-dark(#141619,#f7f8fa);
+  --text-2:light-dark(#343942,#dddfe4);
+  --muted:light-dark(#626973,#abaeb7);
+  --primary:var(--text);
+  --primary-2:var(--text-2);
+  --primary-soft:light-dark(#e9ebef,#2a2c31);
+  --on-primary:light-dark(#fff,#111);
+  --night:var(--surface-2);
+  --gold:var(--text);
+  --c-douyin:var(--text);
+  --shadow-sm:0 1px 3px #00000008;
+  --shadow:0 3px 14px #0000000a;
+
+  .main:has(#segView) {
+    --rule:var(--line);--edge:var(--line);--ink:var(--text);--sheet:var(--surface)
+  }
+  .operator,.operator-label,.journal-title,.login-bg,
+  .login-card::before,.login-card::after,.topbar::before,.topbar::after,
+  .view-tabs::before,#segView button::before,#segView button::after,
+  .chat-sess-item::before,.chat-sess-item::after,.chat-room-pane::before,
+  .main .panel-head::before,.main .chart::before,.kpis::after,
+  #blView .bl-item::before,#blView .pl-panel::before,.guard-head::before {display:none}
+  .sidebar,.topbar,.in-room .chat-room-head,#sheetBody .balance {
+    --surface:inherit;--text:inherit;--text-2:inherit;--muted:inherit;
+    --line:inherit;--line-2:inherit;--danger:inherit;--danger-soft:inherit;
+    background:var(--surface);color:var(--text);box-shadow:none
+  }
+  .sidebar {border-right:1px solid var(--line)}
+  .brand {border-bottom:1px solid var(--line)}
+  .brand-text span {color:var(--muted);letter-spacing:.08em}
+  .brand-mark {transform:none;box-shadow:none;background:var(--primary);border-radius:10px}
+  .brand-mark::before {
+    inset:24% 21% 29%;border:2px solid var(--on-primary);border-radius:5px 5px 5px 0;background:none
+  }
+  .topbar {min-height:0;padding-block:16px}
+  .topbar-title {margin:0;max-width:49%;text-shadow:none}
+  .topbar h1 {letter-spacing:0;font-size:24px}
+  .balance,.topbar .icon-btn,.phone-menu,.phone-sites,.in-room .chat-back-btn,
+  .main:has(#segView) #showDetails {
+    color:var(--text);background:var(--surface-2);border-color:var(--line)
+  }
+  .topbar .icon-btn:hover {background:var(--bg-2)}
+  .sidebar .nav-item[aria-current=true],.btn.primary,.cm-row.is-admin .cm-bubble,
+  .seg:not(#segView) button[aria-checked=true] {
+    background:var(--primary);color:var(--on-primary);outline:none;clip-path:none;border-radius:8px
+  }
+  .nav-item .dot {transform:none;background:var(--c);border-radius:50%}
+  .sidebar .nav-item[aria-current=true] .dot {background:var(--on-primary);width:8px;height:8px;transform:none}
+  .sidebar .nav-item[aria-current=true] .count {color:inherit}
+  .view-tabs {background:var(--surface);box-shadow:none}
+  #segView button {font-family:var(--font-sans);text-shadow:none;color:var(--muted)}
+  #segView button[aria-checked=true] {color:var(--text);background:none;box-shadow:inset 0 -3px var(--primary);outline:none}
+  #segView button .ico {display:block}
+  #segView button .tab-badge,#segView button[aria-checked=true] .tab-badge,.badge,.chat-sessions .badge {
+    color:white;background:#cc283b;outline:none;border:none;box-shadow:none
+  }
+  .chat-sessions {background:var(--surface);gap:2px}
+  .chat-sessions .chat-sess-item {
+    padding:12px;border:1px solid transparent;border-bottom-color:var(--line);border-radius:0;
+    box-shadow:none;background:transparent
+  }
+  .chat-sessions .chat-sess-item.active,.chat-sessions .chat-sess-item:hover {
+    background:var(--primary-soft);border-radius:8px
+  }
+  .chat-room-head,.chat-composer,.chat-list-head {border-style:solid;border-width:0 0 1px;border-color:var(--line)}
+  .chat-composer {border-width:1px 0 0}
+  .chat-msgs,.chat-empty-room {background:var(--bg)}
+  .cm-row::before {display:none}
+  .cm-row,.cm-row.is-admin {padding:0}
+  .cm-row.is-admin .cm-bubble {border-top-right-radius:2px}
+  .chat-peer-top .chip {background:var(--bg-2);color:var(--text)}
+  .chat-peer-top .res-ok {background:var(--ok-soft);color:var(--ok)}
+  .main .state:not(.error) .state-ico,.chat-empty-room .state-ico {background:none;color:var(--muted)}
+  .main .state:not(.error) .state-ico svg,.chat-empty-room .state-ico svg {display:block}
+
+  :is(#pfView,#plView,#blView) .panel,:is(#pfView,#plView) .kpis {
+    --rule:var(--line);background:var(--surface);border-color:var(--line);box-shadow:var(--shadow-sm)
+  }
+  :is(#pfView,#plView,#blView) .panel-head {padding-left:0;border-bottom-style:solid}
+  .kpi,.pf-row,.pl-row {border-style:solid}
+  #pfView .kpi-label,#pfView .kpi-sub {color:var(--muted)}
+  #pfView #pfKpis .kpi-val {color:var(--text)}
+  #pfView #pfKpis .kpi:first-child .kpi-val {color:var(--danger)}
+  #pfView #pfKpis .kpi:first-child .kpi-ico,#pfView .kpi-ico,.main .kpi .kpi-ico {
+    color:var(--text-2);background:var(--bg-2);border:none
+  }
+  .main .kpi:first-child .kpi-ico svg {display:block}
+  .dist-bar i {background:var(--c,var(--primary))}
+  .guard-head {background:var(--surface);color:var(--text);padding-left:18px;border-bottom:1px solid var(--line)}
+  .guard-head p {color:var(--muted)}
+  #blView .bl-item {padding-left:0}
+  #blView .btn.danger-fill {outline:none;background:#bd2439;border-color:transparent}
+  .login {background:var(--bg);padding:18px}
+  .login-card {
+    margin:0;min-height:0;outline:none;padding:32px 24px;border:1px solid var(--line);
+    border-radius:16px;box-shadow:var(--shadow)
+  }
+  .login-card .brand-mark {position:relative;top:auto;right:auto;margin-bottom:20px}
+  .login-card h1 + p {display:block}
+  @media(max-width:860px) {
+    .main {--dock:calc(62px + env(safe-area-inset-bottom))}
+    .view-tabs {border-top:1px solid var(--line)}
+    #segView button {height:60px;gap:4px;font-size:12px}
+    #segView button[aria-checked=true] {box-shadow:inset 0 2px var(--primary)}
+    #segView button .ico {width:21px;height:21px}
+    .main:has(#chatView:not([hidden])) .phone-presence {color:var(--ok);text-shadow:none}
+    .topbar-title {max-width:calc(100% - 44px)}
+    .topbar-title h1 {max-width:100%;font-size:22px}
+    .seg#segChatStatus button[aria-checked=true] {background:none;color:var(--primary);border-radius:0}
+    .chat-sessions .chat-sess-item {padding-inline:6px}
+  }
+}
