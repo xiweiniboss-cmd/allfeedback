@@ -9,7 +9,7 @@
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/app.css?v=20261208">
-<link rel="stylesheet" href="/rossi.css?v=2">
+<link rel="stylesheet" href="/rossi.css?v=3">
 </head>
 <body>
 <!-- 登录 -->
@@ -50,9 +50,12 @@
 
   <div class="main">
     <header class="topbar">
+      <button type="button" class="phone-menu" id="phoneTools" aria-haspopup="dialog" aria-label="余额与工具"></button>
       <div class="topbar-title">
         <div class="operator-label" aria-hidden="true">洛茜的观察笔记</div>
         <h1 id="pageTitle">在线对话</h1>
+        <button class="phone-sites" id="phoneSites" type="button" aria-label="选择站点" aria-haspopup="dialog"><span id="phoneSiteName">全部站点</span></button>
+        <span class="phone-presence" title="每 3 秒自动同步">在线</span>
         <p class="muted" id="pageSub">保持本页打开，访客将看到「在线」状态并可实时沟通</p>
       </div>
       <div class="balance" id="balance" aria-label="RedFox 余额">
@@ -130,6 +133,7 @@
                 </div>
                 <div class="chat-peer-meta muted small" id="chatPeerMeta"></div>
               </div>
+              <button type="button" class="phone-menu" id="phoneRoom" aria-haspopup="dialog" aria-label="对话操作"></button>
               <div class="chat-room-acts">
                 <button type="button" class="act-btn" id="chatCopyAllBtn" title="复制整段对话内容">复制对话</button>
                 <button type="button" class="act-btn" id="chatLookParsesBtn" title="查看该用户的解析记录">解析记录</button>
@@ -272,7 +276,12 @@
   </div>
 </div>
 
+<dialog id="phoneSheet" aria-labelledby="sheetTitle">
+  <header><h2 id="sheetTitle"></h2><button type="button" id="closeSheet" aria-label="关闭">×</button></header>
+  <div id="sheetBody"></div>
+</dialog>
+
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261208-rossi2"></script>
+<script src="/app.js?v=20261208-rossi3"></script>
 </body>
 </html>
