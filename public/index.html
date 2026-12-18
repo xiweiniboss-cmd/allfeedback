@@ -9,7 +9,8 @@
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/app.css?v=20261208">
-<link rel="stylesheet" href="/rossi.css?v=4">
+<link rel="stylesheet" href="/rossi.css?v=5">
+<link rel="stylesheet" href="/rossi/pages.css?v=1">
 </head>
 <body>
 <!-- 登录 -->
@@ -55,6 +56,7 @@
         <div class="operator-label" aria-hidden="true">洛茜的观察笔记</div>
         <h1 id="pageTitle">在线对话</h1>
         <button class="phone-sites" id="phoneSites" type="button" aria-label="选择站点" aria-haspopup="dialog"><span id="phoneSiteName">全部站点</span></button>
+        <button id="showDetails" type="button">看明细</button>
         <span class="phone-presence" title="每 3 秒自动同步">在线</span>
         <p class="muted" id="pageSub">保持本页打开，访客将看到「在线」状态并可实时沟通</p>
       </div>
@@ -211,22 +213,25 @@
         <div class="panel dist-panel"><div class="panel-head"><h2>平台分布</h2><span class="muted small">近 30 天</span></div><div class="dist" id="plDist"></div></div>
       </section>
       <p class="muted small note">统计按站点筛选，其他筛选条件仅影响下方记录；失败包含所有记录中的失败，与「解析失败」视图的统计口径不同。</p>
-      <div class="toolbar pl-toolbar">
-        <select id="plSite" class="select" aria-label="站点"><option value="">全部站点</option></select>
-        <div class="seg" id="segPlResult" role="radiogroup" aria-label="结果">
-          <button type="button" role="radio" data-v="" aria-checked="true">全部</button>
-          <button type="button" role="radio" data-v="ok" aria-checked="false">成功</button>
-          <button type="button" role="radio" data-v="fail" aria-checked="false">失败</button>
+      <div class="panel record-filters">
+        <div class="panel-head"><h2>筛选解析记录</h2></div>
+        <div class="toolbar pl-toolbar">
+          <select id="plSite" class="select" aria-label="站点"><option value="">全部站点</option></select>
+          <div class="seg" id="segPlResult" role="radiogroup" aria-label="结果">
+            <button type="button" role="radio" data-v="" aria-checked="true">全部</button>
+            <button type="button" role="radio" data-v="ok" aria-checked="false">成功</button>
+            <button type="button" role="radio" data-v="fail" aria-checked="false">失败</button>
+          </div>
+          <input type="search" id="plIp" class="input" placeholder="IP" maxlength="64" aria-label="按 IP 筛选">
+          <input type="search" id="plDev" class="input" placeholder="设备 ID" maxlength="64" aria-label="按设备 ID 筛选">
+          <input type="search" id="plFp" class="input" placeholder="设备指纹" maxlength="64" aria-label="按设备指纹筛选">
+          <label class="date-f"><span>从</span><input type="date" id="plFrom" class="input" aria-label="开始日期"></label>
+          <label class="date-f"><span>到</span><input type="date" id="plTo" class="input" aria-label="结束日期"></label>
+          <button type="button" class="btn ghost" id="plClear">清除筛选</button>
         </div>
-        <input type="search" id="plIp" class="input" placeholder="IP" maxlength="64" aria-label="按 IP 筛选">
-        <input type="search" id="plDev" class="input" placeholder="设备 ID" maxlength="64" aria-label="按设备 ID 筛选">
-        <input type="search" id="plFp" class="input" placeholder="设备指纹" maxlength="64" aria-label="按设备指纹筛选">
-        <label class="date-f"><span>从</span><input type="date" id="plFrom" class="input" aria-label="开始日期"></label>
-        <label class="date-f"><span>到</span><input type="date" id="plTo" class="input" aria-label="结束日期"></label>
-        <button type="button" class="btn ghost" id="plClear">清除筛选</button>
       </div>
       <div id="plState"></div>
-      <div class="panel pl-panel"><div id="plList" class="pl-list" aria-live="polite"></div></div>
+      <div class="panel pl-panel"><div class="panel-head"><h2>解析明细</h2></div><div id="plList" class="pl-list" aria-live="polite"></div></div>
       <div class="more"><button type="button" class="btn ghost" id="plMore" hidden>加载更多</button></div>
       <p class="muted small note">时间为北京时间；IP、归属地、设备 ID、设备指纹只用于防滥用，记录保留 30 天。设备 ID 是浏览器本地生成的随机编号，清除浏览器数据后会变；设备指纹由浏览器和屏幕等特征算出，清数据不变，但换浏览器或升级后可能变，同型号设备也可能撞上同一个指纹，拉黑指纹前先看看记录。只记有效链接。IPv6 按 /64 网段拉黑。拉黑后最多 1 分钟在各解析站生效。</p>
     </div>
@@ -234,12 +239,15 @@
     <!-- 黑名单 -->
     <div id="blView" hidden>
       <form class="panel bl-add" id="blForm" novalidate>
-        <div class="panel-head"><h2>手动拉黑</h2></div>
+        <div class="guard-head">
+          <h2>手动拉黑</h2>
+          <p>拉黑后，该用户将无法在各站解析或发言。</p>
+        </div>
         <div class="bl-row">
           <select id="blType" class="select" aria-label="类型"><option value="ip">IP</option><option value="device">设备 ID</option><option value="fp">设备指纹</option></select>
           <input type="text" id="blValue" class="input grow" placeholder="IP、设备 ID 或设备指纹" maxlength="64" aria-label="要拉黑的 IP、设备 ID 或设备指纹">
           <input type="text" id="blNote" class="input grow" placeholder="备注（可选）" maxlength="100" aria-label="备注">
-          <button type="submit" class="btn danger-fill">拉黑</button>
+          <button type="submit" class="btn danger-fill">加入黑名单</button>
         </div>
       </form>
       <div class="panel pl-panel">
@@ -282,6 +290,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261208-rossi3"></script>
+<script src="/app.js?v=20261208-rossi4"></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ body {background:var(--bg)}
 .nav-item[aria-current=true] .count {color:white}
 .operator {
   flex:none;height:min(30vh,var(--sidebar));margin-inline:-12px;
-  background:url(rossi/journal.png) center 48%/cover no-repeat;
+  background:url(rossi/journal.webp) center 48%/cover no-repeat;
   mask-image:linear-gradient(transparent,#000 10%,#000 91%,transparent);
 }
 .site-nav {flex:1 1 auto;min-height:0}
@@ -115,7 +115,7 @@ body {background:var(--bg)}
   background:radial-gradient(circle at 50% 37%,white 17%,transparent 19%),radial-gradient(circle at 50% 90%,white 30%,transparent 32%),#427171;
   box-shadow:0 0 0 2px var(--surface),var(--shadow-sm)
 }
-.cm-row.is-admin::before {left:auto;right:0;background:url(rossi/journal.png) 57% 43% / 225% auto}
+.cm-row.is-admin::before {left:auto;right:0;background:url(rossi/journal.webp) 57% 43% / 225% auto}
 .cm-row .cm-bubble {border-radius:10px}
 .cm-row.is-user .cm-bubble {border-radius:2px 10px 10px 10px}
 .cm-row.is-admin .cm-bubble {border-radius:10px 2px 10px 10px}
@@ -138,7 +138,7 @@ body {background:var(--bg)}
 }
 .login-card::before {
   content:"";position:absolute;right:100%;top:0;height:100%;width:min(45vw,530px);
-  background:url(rossi/journal.png) center/cover;border-radius:14px 0 0 14px;
+  background:url(rossi/journal.webp) center/cover;border-radius:14px 0 0 14px;
   box-shadow:inset -22px 0 24px -22px #120f0e;
 }
 .journal-title {font:700 15px var(--font-serif);letter-spacing:.15em;color:var(--primary)}
@@ -301,7 +301,7 @@ html:has(#phoneSheet[open]) {overflow:hidden}
     background:#0c2430;isolation:isolate;overflow:hidden;min-height:134px;
   }
   .topbar::before {
-    background:linear-gradient(90deg,#0c2430 0%,transparent 29%),url(rossi/journal.png) 56% 47%/cover;
+    background:linear-gradient(90deg,#0c2430 0%,transparent 29%),url(rossi/journal.webp) 56% 47%/cover;
     inset:0 0 0 auto;width:min(66%,320px)
   }
   .topbar::after {display:none}

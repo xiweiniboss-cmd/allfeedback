@@ -243,6 +243,10 @@
     sheet.showModal();
   }
   ['phoneTools', 'phoneRoom'].forEach(function (id) { $(id).appendChild(icon('more')); });
+  $('showDetails').addEventListener('click', function () {
+    var target = document.querySelector(state.view === 'pf' ? '.pf-samples' : '.record-filters');
+    target.scrollIntoView({ block: 'start' });
+  });
   $('phoneSites').addEventListener('click', function () {
     openPhoneSheet('选择站点', ['#siteNav']);
   });
@@ -1105,7 +1109,7 @@
   var VIEWS = ['chat', 'pf', 'pl', 'bl'];
   function setView(v) {
     if (VIEWS.indexOf(v) < 0) v = 'chat';
-    if (phone.matches && state.view !== v) window.scrollTo(0, 0);
+    if (phone.matches) window.scrollTo(0, 0);
     state.view = v;
     $('segView').querySelectorAll('button').forEach(function (x) { var on = x.getAttribute('data-v') === v; x.setAttribute('aria-checked', on ? 'true' : 'false'); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
     $('chatView').hidden = v !== 'chat';
@@ -1292,7 +1296,7 @@
     svg.appendChild(svgEl('path', { d: line('total'), class: 'pl-line' }));
     svg.appendChild(svgEl('path', { d: line('fail'), class: 'pl-line pl-fail' }));
     days.forEach(function (d, i) {
-      if (i === 0 || i === days.length - 1 || (days.length === 30 && i % 7 === 0)) {
+      if (i === 0 || i === days.length - 1 || (days.length === 30 && i % 7 === 0 && right - X(i) > 46 && X(i) - l > 46)) {
         var t = svgEl('text', { x: X(i), y: h - 5, 'text-anchor': i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle', class: 'axis' });
         t.textContent = i === days.length - 1 ? '今天' : d.day.slice(5).replace('-', '/'); svg.appendChild(t);
       }
