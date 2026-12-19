@@ -1265,11 +1265,15 @@
   :root[data-skin="rossi"] .rc-name i { display: none; }
   :root[data-skin="rossi"] .rc-info { padding-top: 10px; }
 }
+@media (max-width: 400px) {
+  /* 按内容宽度分配余量，让四个页签和 99+ 同行显示。 */
+  :root[data-skin="rossi"] .view-tabs .seg button { flex: 1 0 auto; padding: 0 4px; }
+  :root[data-skin="rossi"] .view-tabs .seg button:focus-visible { outline-offset: -3px; }
+  :root[data-skin="rossi"] .view-tabs .tab-badge { margin-left: 3px; padding: 0 3px; font-size: 13px; }
+}
 @media (max-width: 360px) {
-  :root[data-skin="rossi"] .view-tabs .seg button { padding: 0 7px; font-size: 14px; }
+  :root[data-skin="rossi"] .view-tabs .seg button { font-size: 14px; }
   :root[data-skin="rossi"] .view-tabs .seg button[aria-checked="true"] { background: linear-gradient(135deg, transparent 0 5px, var(--ink-fill) 5px); }
-  /* 未读数在顶部站点条里也有，这里让出位置给四个页签 */
-  :root[data-skin="rossi"] .view-tabs .tab-badge { display: none; }
   :root[data-skin="rossi"] .kpi-val { font-size: 32px; }
   :root[data-skin="rossi"] .topbar-title { padding-left: 0; }
   :root[data-skin="rossi"] .topbar-title::before,

@@ -343,7 +343,7 @@
     state.authed = false;
     stopChatPolling();
     clearSensitiveDom();
-    document.title = BASE_TITLE;
+    syncUnreadIndicators(0);
     $('app').hidden = true; $('login').hidden = false;
     $('loginErr').textContent = msg || '';
     loginTs.ensure().catch(function () {});
@@ -430,12 +430,15 @@
   /* ---------- 在线对话 ---------- */
   function syncUnreadIndicators(n) {
     var badge = $('chatTabBadge');
+    var tab = badge.parentElement;
     if (n > 0) {
+      tab.setAttribute('aria-label', '在线对话，' + n + ' 条未读消息');
       badge.textContent = n > 99 ? '99+' : String(n);
       badge.hidden = false;
       document.title = '(' + n + '条新消息) ' + BASE_TITLE;
     } else {
       badge.hidden = true;
+      tab.removeAttribute('aria-label');
       document.title = BASE_TITLE;
     }
   }
@@ -542,7 +545,8 @@
     state.chat.unreadTotal = nextUnread;
     state.chat.sessions = j.items || [];
     state.chat.summary = j.summary || null;
-    syncUnreadIndicators(nextUnread);
+    // 避免轮询时反复播报相同的未读数。
+    if (nextUnread !== prevUnread) syncUnreadIndicators(nextUnread);
     if (state.view === 'chat') {
       renderChatNav(j.summary);
       renderChatSessions();

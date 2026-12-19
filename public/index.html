@@ -10,7 +10,7 @@
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/app.css?v=20261208">
 <!-- 可选皮肤：只在 html[data-skin="rossi"] 时生效，默认观感不变 -->
-<link rel="stylesheet" href="/skins/rossi/rossi.css?v=20261218c">
+<link rel="stylesheet" href="/skins/rossi/rossi.css?v=20261218d">
 </head>
 <body>
 <!-- 登录 -->
@@ -88,7 +88,7 @@
 
     <div class="view-tabs">
       <div class="seg" id="segView" role="tablist" aria-label="切换视图">
-        <button type="button" role="tab" data-v="chat" aria-selected="true" aria-checked="true">在线对话<span class="tab-badge" id="chatTabBadge" hidden>0</span></button>
+        <button type="button" role="tab" data-v="chat" aria-selected="true" aria-checked="true" aria-live="polite" aria-atomic="true">在线对话<span class="tab-badge" id="chatTabBadge" hidden>0</span></button>
         <button type="button" role="tab" data-v="pf" aria-selected="false" aria-checked="false">解析失败</button>
         <button type="button" role="tab" data-v="pl" aria-selected="false" aria-checked="false">解析记录</button>
         <button type="button" role="tab" data-v="bl" aria-selected="false" aria-checked="false">黑名单</button>
@@ -288,6 +288,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261208"></script>
+<script src="/app.js?v=20261218d"></script>
 </body>
 </html>
