@@ -32,6 +32,7 @@
       pollTimer: null,
       msgTimer: null,
       sending: false,
+      pendingReply: null,
       sessSeq: 0,
       msgSeq: 0,
     },
@@ -308,8 +309,10 @@
   function clearSensitiveDom() {
     state.chat.sessions = [];
     state.chat.summary = null;
-    state.chat.activeId = '';
-    state.chat.activeSession = null;
+    setActiveChat(null);
+    state.chat.pendingReply = null;
+    $('chatInput').value = '';
+    clearPickImage();
     state.chat.messages = [];
     state.chat.lastMsgId = 0;
     state.chat.renderedIds = {};
@@ -680,16 +683,19 @@
   }
 
   async function downloadChatFile(m, btn) {
-    if (!m || !m.attKey) return;
+    if (!state.authed || !m || !m.attKey) return;
+    var epoch = state.authEpoch;
     if (btn) btn.disabled = true;
     var st = 0;
     try {
       var r = await fetch(chatFileUrl(m, false), { credentials: 'same-origin', cache: 'no-store', headers: { Range: 'bytes=0-0' } });
-      try { if (r.body && r.body.cancel) r.body.cancel(); } catch (e) {}
-      if (r.status === 401) showLogin('登录已过期，请重新登录');
+      // 探测只看状态码，取消响应流失败也不应阻塞下载或影响 401 处理。
+      try { if (r.body && r.body.cancel) Promise.resolve(r.body.cancel()).catch(function () {}); } catch (e) {}
       st = r.status === 416 ? 200 : r.status;
     } catch (e) { st = 0; }
+    if (!isCurrentLogin(epoch)) return;
     if (btn) btn.disabled = false;
+    if (st === 401) { showLogin('登录已过期，请重新登录'); return; }
     if (st >= 200 && st < 300) {
       var a = el('a');
       a.href = chatFileUrl(m, true);
@@ -700,7 +706,7 @@
       a.click();
       setTimeout(function () { a.remove(); }, 1000);
       toast('开始下载：' + (m.attName || m.attKey.split('/').pop()));
-    } else if (st !== 401) {
+    } else {
       toast(st === 404 ? '文件不存在（可能已删除）' : st === 0 ? '网络错误，下载失败' : '下载失败（HTTP ' + st + '）');
     }
   }
@@ -789,6 +795,7 @@
     state.chat.pickUrl = '';
     $('chatImgInput').value = '';
     $('chatPickPreview').hidden = true;
+    $('chatPickName').textContent = '';
     $('chatPickImg').hidden = true; $('chatPickImg').removeAttribute('src');
     $('chatPickVid').hidden = true; $('chatPickVid').removeAttribute('src');
   }
@@ -819,9 +826,23 @@
     $('chatPickPreview').hidden = false;
   }
 
-  function selectChatSession(s) {
-    state.chat.activeId = s.id;
+  function setChatSending(sending) {
+    state.chat.sending = sending;
+    var btn = $('chatSendBtn');
+    btn.disabled = sending;
+    if (sending) btn.textContent = '发送中…';
+    else btn.replaceChildren(icon('send'), '发送');
+  }
+
+  function setActiveChat(s) {
+    var sid = s ? s.id : '';
+    if (!s || sid !== state.chat.activeId) setChatSending(false);
+    state.chat.activeId = sid;
     state.chat.activeSession = s;
+  }
+
+  function selectChatSession(s) {
+    setActiveChat(s);
     state.chat.messages = [];
     state.chat.lastMsgId = 0;
     state.chat.renderedIds = {};
@@ -847,8 +868,7 @@
     if (my !== state.chat.msgSeq || sid !== state.chat.activeId) return;
     if (!j.ok) {
       if (j.status === 404) {
-        state.chat.activeId = '';
-        state.chat.activeSession = null;
+        setActiveChat(null);
         $('chatActiveRoom').hidden = true;
         $('chatEmptyRoom').hidden = false;
         $('chatLayout').classList.remove('in-room');
@@ -880,17 +900,18 @@
 
   async function sendChatReply() {
     var sid = state.chat.activeId;
-    if (!sid || state.chat.sending) return;
-    var text = $('chatInput').value.trim();
+    if (!state.authed || !sid || state.chat.sending) return;
+    var epoch = state.authEpoch;
+    var draft = $('chatInput').value;
+    var text = draft.trim();
     var file = state.chat.pickFile;
     if (!text && !file) return;
-    state.chat.sending = true;
-    $('chatSendBtn').disabled = true;
-    $('chatSendBtn').textContent = '发送中…';
-    var pending = state.chat.pendingReply;
-    if (!pending || pending.sid !== sid || pending.text !== text || pending.file !== file) {
-      pending = state.chat.pendingReply = { sid: sid, text: text, file: file, key: crypto.randomUUID() };
-    }
+    // 相同内容的重试沿用幂等键，每次发送则有独立的对象来识别响应归属。
+    var prev = state.chat.pendingReply;
+    var retry = prev && prev.sid === sid && prev.text === text && prev.file === file;
+    var pending = { sid: sid, text: text, file: file, key: retry ? prev.key : crypto.randomUUID() };
+    state.chat.pendingReply = pending;
+    setChatSending(true);
     var headers = { 'Idempotency-Key': pending.key };
     var j;
     if (file) {
@@ -902,16 +923,16 @@
     } else {
       j = await api('/api/chat/reply', { headers: headers, method: 'POST', body: { sessionId: sid, body: text } });
     }
-    if (j.ok) state.chat.pendingReply = null;
-    state.chat.sending = false;
-    $('chatSendBtn').disabled = false;
-    $('chatSendBtn').replaceChildren(icon('send'), '发送');
+    if (!isCurrentLogin(epoch) || state.chat.activeId !== sid ||
+        !state.chat.sending || state.chat.pendingReply !== pending) return;
+    setChatSending(false);
     if (!j.ok) {
       if (j.status !== 401) toast('发送失败：' + (j.error || ''));
       return;
     }
-    $('chatInput').value = '';
-    clearPickImage();
+    state.chat.pendingReply = null;
+    if ($('chatInput').value === draft) $('chatInput').value = '';
+    if (state.chat.pickFile === file) clearPickImage();
     if (j.message) {
       var emp = $('chatMsgs').querySelector('.cm-empty');
       if (emp) emp.remove();
@@ -1623,8 +1644,7 @@
 
     $('chatBackBtn').addEventListener('click', function () {
       $('chatLayout').classList.remove('in-room');
-      state.chat.activeId = '';
-      state.chat.activeSession = null;
+      setActiveChat(null);
       $('chatActiveRoom').hidden = true;
       $('chatEmptyRoom').hidden = false;
       renderChatSessions();
@@ -1690,8 +1710,7 @@
       if (!(await confirmBox('删除这段对话？', '聊天记录和相关截图会一并永久删除，无法恢复。', '删除'))) return;
       var j = await api('/api/chat/session', { method: 'DELETE', body: { sessionId: s.id } });
       if (!j.ok) { if (j.status !== 401) toast('删除失败：' + (j.error || '')); return; }
-      state.chat.activeId = '';
-      state.chat.activeSession = null;
+      setActiveChat(null);
       $('chatActiveRoom').hidden = true;
       $('chatEmptyRoom').hidden = false;
       $('chatLayout').classList.remove('in-room');
