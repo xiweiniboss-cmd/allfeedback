@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guardKV, KeyNotAllowed, pfDayList } from '../lib/app.js';
+import { guardKV, KeyNotAllowed } from '../lib/app.js';
 import { makeEnv, call, login, memKV } from './helpers.mjs';
 import { fakeD1 } from './d1.mjs';
 
@@ -30,11 +30,11 @@ test('/api/failures：没登录 401；没绑 D1 给出提示', async () => {
   assert.match((await r.json()).error, /PARSE_DB/);
 });
 
-test('/api/failures：按站点汇总 7/30 天、每天、原因、最新样本（D1 GROUP BY）', async () => {
+test('/api/failures：按站点汇总 7/30 天、每天、原因、最新样本（D1 GROUP BY）', async (ctx) => {
+  ctx.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-15T12:00:00+08:00') });
   const { env, cookie } = await mkEnv();
   const t = Date.now();
-  const today = pfDayList(t, 1)[0];
-  const midday = (n) => Date.parse(pfDayList(t, n + 1)[n] + 'T12:00:00+08:00');
+  const midday = (n) => t - n * DAY;
   seedFail(env.PARSE_DB, [
     { ts: t - 1000, site: 'douyin', url: 'https://v.douyin.com/a/', reason: '请求超时' },
     { ts: t - 2000, site: 'douyin', url: 'javascript:alert(1)', reason: '<b>x</b> 上游返回 HTTP 503', status: 502 },
@@ -60,7 +60,7 @@ test('/api/failures：按站点汇总 7/30 天、每天、原因、最新样本�
   assert.deepEqual([s.tiktok.n7, s.tiktok.n30], [2, 2]);
   assert.equal(s.weibo.n30, 2);
   assert.equal(j.days.length, 30);
-  assert.equal(j.days[0].day, today);
+  assert.equal(j.days[0].day, '2026-11-15');
   assert.deepEqual(j.days[0].sites, { douyin: 3, weibo: 2 });
   assert.equal(j.total, 12);
   assert.deepEqual(j.reasons.map((r) => [r.code, r.n]), [['no_media', 7], ['timeout', 2], ['other', 2], ['upstream_http', 1]]);
@@ -76,6 +76,46 @@ test('/api/failures：按站点汇总 7/30 天、每天、原因、最新样本�
   const jt = await (await call(env, '/api/failures?site=tiktok', { cookie })).json();
   assert.equal(jt.total, 2);
   assert.ok(jt.samples.length && jt.samples.every((x) => x.site === 'tiktok'));
+});
+
+test('/api/failures：北京时间跨年零点切换今日、7 天和 30 天的自然日范围', async (t) => {
+  const midnight = Date.parse('2027-01-01T00:00:00+08:00');
+  t.mock.timers.enable({ apis: ['Date'], now: midnight - 1 });
+  const { env, cookie } = await mkEnv();
+  const first30 = Date.parse('2026-12-03T00:00:00+08:00');
+  const first7 = Date.parse('2026-12-26T00:00:00+08:00');
+  seedFail(env.PARSE_DB, [
+    { ts: first30 - 1, site: 'douyin' },
+    { ts: first30, site: 'douyin' },
+    { ts: first7 - 1, site: 'douyin' },
+    { ts: first7, site: 'douyin' },
+    { ts: midnight - 1, site: 'douyin' },
+  ]);
+  const stats = async (query = '') => (await call(env, '/api/failures' + query, { cookie })).json();
+  const counts = (j) => {
+    const { today, n7, n30 } = j.sites.find(s => s.site === 'douyin');
+    return [today, n7, n30];
+  };
+  const before = await stats();
+  assert.deepEqual(before.days[0], { day: '2026-12-31', sites: { douyin: 1 }, total: 1 });
+  assert.deepEqual(counts(before), [1, 3, 5]);
+
+  t.mock.timers.tick(1);
+  seedFail(env.PARSE_DB, [{ ts: midnight, site: 'weibo' }]);
+  const after = await stats();
+  assert.deepEqual(after.days.filter(d => d.total), [
+    { day: '2027-01-01', sites: { weibo: 1 }, total: 1 },
+    { day: '2026-12-31', sites: { douyin: 1 }, total: 1 },
+    { day: '2026-12-26', sites: { douyin: 1 }, total: 1 },
+    { day: '2026-12-25', sites: { douyin: 1 }, total: 1 },
+    { day: '2026-12-03', sites: { douyin: 1 }, total: 1 },
+  ]);
+  assert.deepEqual(counts(after), [0, 2, 4]);
+  assert.equal(after.total, 5);
+  assert.equal((await stats('?days=7')).total, 3);
+  const one = await stats('?days=7&site=douyin');
+  assert.equal(one.total, 2);
+  assert.deepEqual(one.samples.map(s => s.t), [midnight - 1, first7]);
 });
 
 test('/api/failures：只读 D1（两条 SELECT，走 ts 索引），不碰共用 KV', async () => {

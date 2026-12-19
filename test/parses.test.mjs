@@ -6,10 +6,12 @@ import { createParseLog } from '../shared/parse-log.js';
 
 const DEV = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const FP = '0123456789abcdef0123456789abcdef';
+const SEED_TIME = Date.parse('2026-11-15T12:00:00+08:00');
+
 function seedD1() {
   const d1 = fakeD1();
   const ins = d1.db.prepare('INSERT INTO parse_log (ts, site, url, ok, status, reason, ip, country, region, city, device_id, ua, fp) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
-  const t = Date.parse('2026-11-15T12:00:00+08:00');
+  const t = SEED_TIME;
   ins.run(t - 86400000 * 2, 'bilibili', 'https://b23.tv/old', 1, 200, '', '1.1.1.1', 'CN', '北京', '北京', '', 'UA', '');
   ins.run(t - 3600000, 'douyin', 'https://v.douyin.com/a/', 0, 502, '上游返回 HTTP 500', '203.0.113.5', 'CN', '广东', '深圳', DEV, 'UA', FP);
   ins.run(t, 'douyin', 'javascript:alert(1)', 1, 200, '', '2001:db8:1:2:3:4:5:6', 'US', '', '', 'bad', '<script>', 'zz<b>');
@@ -130,7 +132,8 @@ test('/api/parses：按站点 / IP / 日期 / 翻页查询都不整段重排（E
   assert.equal(e.items.length, 0, '起始日期之后没数据 → 空');
 });
 
-test('/api/fp-stats：拉黑指纹前给出最近 30 天的不同 IP / 设备数；要登录、格式校验', async () => {
+test('/api/fp-stats：拉黑指纹前给出最近 30 天的不同 IP / 设备数；要登录、格式校验', async (ctx) => {
+  ctx.mock.timers.enable({ apis: ['Date'], now: SEED_TIME });
   const { env, cookie } = await setup();
   const ins = env.PARSE_DB.db.prepare('INSERT INTO parse_log (ts, site, ip, device_id, fp) VALUES (?, ?, ?, ?, ?)');
   const t = Date.now();
@@ -143,6 +146,29 @@ test('/api/fp-stats：拉黑指纹前给出最近 30 天的不同 IP / 设备数
   assert.deepEqual([j.ok, j.fp, j.n, j.ips, j.devices], [true, FP, 4, 3, 2], '含 seed 里那一行（203.0.113.5）');
   assert.equal((await call(env, '/api/fp-stats?fp=xyz', { cookie })).status, 400);
   assert.equal((await call(env, '/api/fp-stats?fp=' + FP)).status, 401);
+});
+
+test('/api/fp-stats：滚动 30 天含截止毫秒，按指纹筛选并分别去重 IP 和设备', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-01T12:00:00+08:00') });
+  const { env } = makeEnv({ PARSE_DB: fakeD1() });
+  const cookie = await login(env);
+  const ins = env.PARSE_DB.db.prepare('INSERT INTO parse_log (ts, site, ip, device_id, fp) VALUES (?, ?, ?, ?, ?)');
+  const counts = async () => {
+    const j = await (await call(env, '/api/fp-stats?fp=' + FP, { cookie })).json();
+    return [j.n, j.ips, j.devices];
+  };
+  const cutoff = Date.parse('2026-12-02T12:00:00+08:00');
+  ins.run(cutoff - 1, 'douyin', '198.51.100.1', DEV, FP);
+  assert.deepEqual(await counts(), [0, 0, 0], '截止前 1ms 不计');
+  ins.run(cutoff, 'douyin', '198.51.100.2', DEV, FP);
+  assert.deepEqual(await counts(), [1, 1, 1], '恰好 30 天计入');
+  ins.run(cutoff + 1, 'weibo', '198.51.100.3', DEV, FP);
+  assert.deepEqual(await counts(), [2, 2, 1], '截止后 1ms 计入，同设备只计一次');
+
+  ins.run(Date.now(), 'douyin', '198.51.100.2', '', FP);
+  ins.run(Date.now(), 'weibo', '198.51.100.2', '', FP);
+  ins.run(Date.now(), 'weibo', '198.51.100.4', DEV, 'f'.repeat(32));
+  assert.deepEqual(await counts(), [4, 2, 2], '重复 IP 去重，空设备字符串算一个不同值，其他指纹不计');
 });
 
 test('解析统计按北京时间汇总全部记录，支持站点筛选并要求登录', async () => {
@@ -163,4 +189,33 @@ test('解析统计按北京时间汇总全部记录，支持站点筛选并要�
   const one = await (await call(env, '/api/parse-stats?site=douyin', { cookie })).json();
   assert.equal(one.days.reduce((n, d) => n + d.total, 0), 2);
   assert.deepEqual(one.sites.map(s => [s.site, s.n]), [['douyin', 2]]);
+});
+
+test('/api/parse-stats：北京时间最近 30 个自然日含首日零点、不含明日零点，跨年按站点分桶', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-01T23:59:59.999+08:00') });
+  const d1 = fakeD1();
+  const ins = d1.db.prepare('INSERT INTO parse_log (ts, site, ok) VALUES (?, ?, ?)');
+  const first = Date.parse('2026-12-03T00:00:00+08:00');
+  const today = Date.parse('2027-01-01T00:00:00+08:00');
+  const tomorrow = Date.parse('2027-01-02T00:00:00+08:00');
+  ins.run(first - 1, 'douyin', 0);
+  ins.run(first, 'douyin', 1);
+  ins.run(today - 1, 'douyin', 0);
+  ins.run(today, 'bilibili', 1);
+  ins.run(tomorrow - 1, 'douyin', 0);
+  ins.run(tomorrow, 'bilibili', 0);
+
+  const { env } = makeEnv({ PARSE_DB: d1 });
+  const cookie = await login(env);
+  const all = await (await call(env, '/api/parse-stats', { cookie })).json();
+  assert.equal(all.days.length, 30);
+  assert.deepEqual(all.days.filter(d => d.total), [
+    { day: '2026-12-03', total: 1, fail: 0 },
+    { day: '2026-12-31', total: 1, fail: 1 },
+    { day: '2027-01-01', total: 2, fail: 1 },
+  ]);
+  assert.deepEqual(all.sites.map(s => [s.site, s.n]), [['douyin', 3], ['bilibili', 1]]);
+  const one = await (await call(env, '/api/parse-stats?site=bilibili', { cookie })).json();
+  assert.deepEqual(one.days.filter(d => d.total), [{ day: '2027-01-01', total: 1, fail: 0 }]);
+  assert.deepEqual(one.sites.map(s => [s.site, s.n]), [['bilibili', 1]]);
 });
