@@ -816,6 +816,14 @@
     }
   }
 
+  // 与后端 identifyPayload 一致，重选文件按实际发送的名称、类型和完整内容匹配。
+  async function replyAttachmentId(file, name) {
+    var hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+    var hex = Array.from(new Uint8Array(hash), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    var type = (file.type || '').toLowerCase().split(';')[0].trim();
+    return JSON.stringify([name, type, hex]);
+  }
+
   async function sendChatReply() {
     var sid = state.chat.activeId;
     if (!state.authed || !sid || state.chat.sending) return;
@@ -824,34 +832,55 @@
     var text = draft.trim();
     var file = state.chat.pickFile;
     if (!text && !file) return;
-    // 以会话、正文和原附件对象识别重试。弱引用避免长期保留已移除的大附件。
     var replies = state.chat.pendingReplies;
-    var pending;
+    // 记录点击时的在途状态。旧请求可能在计算摘要期间成功并从待确认集合移除。
+    var candidates = new Map();
     for (var op of replies) {
-      var attachment = op.file ? op.file.deref() : null;
-      if (op.file && !attachment) {
-        if (!op.inFlight) replies.delete(op);
-        continue;
+      if (op.sid === sid && op.text === text) {
+        candidates.set(op.attachmentId, { pending: op, wasInFlight: op.inFlight });
       }
-      if (op.sid === sid && op.text === text && attachment === file) { pending = op; break; }
     }
-    if (pending && pending.inFlight) { toast('这条回复仍在发送中，请稍候'); return; }
+    // 切走再返回同一会话时，旧摘要和旧响应都不能接管新的发送。
+    var attempt = {};
+    function ownsComposer() {
+      return isCurrentLogin(epoch) && state.chat.activeId === sid &&
+        state.chat.sending && state.chat.activeReply === attempt;
+    }
+    function stopSending(message) {
+      setChatSending(null);
+      toast(message);
+    }
+    setChatSending(attempt);
+    var attachmentId = null;
+    if (file) {
+      var fileName = file.name || 'reply.png';
+      try { attachmentId = await replyAttachmentId(file, fileName); }
+      catch (e) {
+        if (ownsComposer()) stopSending('无法校验附件，请重新选择后重试');
+        return;
+      }
+      if (!ownsComposer()) return;
+    }
+    var match = candidates.get(attachmentId);
+    if (match && match.wasInFlight) {
+      return stopSending(match.pending.inFlight ? '这条回复仍在发送中，请稍候' : '这条回复已提交，请查看会话后再试');
+    }
+    var pending = match && match.pending;
     var retry = !!pending;
     if (!pending) {
       // 不驱逐仍可能已投递的操作，满额时仍允许用原键重试。
-      if (replies.size >= MAX_PENDING_REPLIES) { toast('待确认的回复过多，请先重试未确认的回复'); return; }
-      pending = { sid: sid, text: text, file: file && new WeakRef(file), key: crypto.randomUUID() };
+      if (replies.size >= MAX_PENDING_REPLIES) return stopSending('待确认的回复过多，请先重试未确认的回复');
+      pending = { sid: sid, text: text, attachmentId: attachmentId, key: crypto.randomUUID() };
       replies.add(pending);
     }
     pending.inFlight = true;
-    setChatSending(pending);
     var headers = { 'Idempotency-Key': pending.key };
     var j;
     if (file) {
       var fd = new FormData();
       fd.append('sessionId', sid);
       fd.append('body', text);
-      fd.append('image', file, file.name || 'reply.png');
+      fd.append('image', file, fileName);
       j = await api('/api/chat/reply', { headers: headers, method: 'POST', formData: fd });
     } else {
       j = await api('/api/chat/reply', { headers: headers, method: 'POST', body: { sessionId: sid, body: text } });
@@ -862,7 +891,7 @@
     if (j.ok || (!retry && [400, 403, 404, 413, 415].indexOf(j.status) >= 0)) {
       replies.delete(pending);
     }
-    if (state.chat.activeId !== sid || !state.chat.sending || state.chat.activeReply !== pending) return;
+    if (!ownsComposer()) return;
     setChatSending(null);
     if (!j.ok) {
       if (j.status !== 401) toast('发送失败：' + (j.error || ''));
