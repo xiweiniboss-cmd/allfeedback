@@ -8,6 +8,7 @@
   var PF_SITES = ['douyin', 'xiaohongshu', 'bilibili', 'youtube', 'tiktok', 'kuaishou', 'weibo'];
   var BASE_TITLE = '在线对话与运维后台';
 
+  var MAX_PENDING_REPLIES = 64;
   var state = {
     view: 'chat',
     authed: false,
@@ -32,7 +33,8 @@
       pollTimer: null,
       msgTimer: null,
       sending: false,
-      pendingReply: null,
+      activeReply: null,
+      pendingReplies: new Set(),
       sessSeq: 0,
       msgSeq: 0,
     },
@@ -239,7 +241,7 @@
     state.chat.sessions = [];
     state.chat.summary = null;
     setActiveChat(null);
-    state.chat.pendingReply = null;
+    state.chat.pendingReplies.clear();
     $('chatInput').value = '';
     clearPickImage();
     state.chat.messages = [];
@@ -742,7 +744,9 @@
     $('chatPickPreview').hidden = false;
   }
 
-  function setChatSending(sending) {
+  function setChatSending(reply) {
+    var sending = !!reply;
+    state.chat.activeReply = reply;
     state.chat.sending = sending;
     $('chatSendBtn').disabled = sending;
     $('chatSendBtn').textContent = sending ? '发送中…' : '发送';
@@ -750,7 +754,7 @@
 
   function setActiveChat(s) {
     var sid = s ? s.id : '';
-    if (!s || sid !== state.chat.activeId) setChatSending(false);
+    if (!s || sid !== state.chat.activeId) setChatSending(null);
     state.chat.activeId = sid;
     state.chat.activeSession = s;
   }
@@ -820,12 +824,27 @@
     var text = draft.trim();
     var file = state.chat.pickFile;
     if (!text && !file) return;
-    // 相同内容的重试沿用幂等键，每次发送则有独立的对象来识别响应归属。
-    var prev = state.chat.pendingReply;
-    var retry = prev && prev.sid === sid && prev.text === text && prev.file === file;
-    var pending = { sid: sid, text: text, file: file, key: retry ? prev.key : crypto.randomUUID() };
-    state.chat.pendingReply = pending;
-    setChatSending(true);
+    // 以会话、正文和原附件对象识别重试。弱引用避免长期保留已移除的大附件。
+    var replies = state.chat.pendingReplies;
+    var pending;
+    for (var op of replies) {
+      var attachment = op.file ? op.file.deref() : null;
+      if (op.file && !attachment) {
+        if (!op.inFlight) replies.delete(op);
+        continue;
+      }
+      if (op.sid === sid && op.text === text && attachment === file) { pending = op; break; }
+    }
+    if (pending && pending.inFlight) { toast('这条回复仍在发送中，请稍候'); return; }
+    var retry = !!pending;
+    if (!pending) {
+      // 不驱逐仍可能已投递的操作，满额时仍允许用原键重试。
+      if (replies.size >= MAX_PENDING_REPLIES) { toast('待确认的回复过多，请先重试未确认的回复'); return; }
+      pending = { sid: sid, text: text, file: file && new WeakRef(file), key: crypto.randomUUID() };
+      replies.add(pending);
+    }
+    pending.inFlight = true;
+    setChatSending(pending);
     var headers = { 'Idempotency-Key': pending.key };
     var j;
     if (file) {
@@ -837,14 +856,18 @@
     } else {
       j = await api('/api/chat/reply', { headers: headers, method: 'POST', body: { sessionId: sid, body: text } });
     }
-    if (!isCurrentLogin(epoch) || state.chat.activeId !== sid ||
-        !state.chat.sending || state.chat.pendingReply !== pending) return;
-    setChatSending(false);
+    if (!isCurrentLogin(epoch)) return;
+    // 先结算原操作，再判断是否仍拥有输入框。重试被拒不能证明上一次未投递。
+    pending.inFlight = false;
+    if (j.ok || (!retry && [400, 403, 404, 413, 415].indexOf(j.status) >= 0)) {
+      replies.delete(pending);
+    }
+    if (state.chat.activeId !== sid || !state.chat.sending || state.chat.activeReply !== pending) return;
+    setChatSending(null);
     if (!j.ok) {
       if (j.status !== 401) toast('发送失败：' + (j.error || ''));
       return;
     }
-    state.chat.pendingReply = null;
     if ($('chatInput').value === draft) $('chatInput').value = '';
     if (state.chat.pickFile === file) clearPickImage();
     if (j.message) {
