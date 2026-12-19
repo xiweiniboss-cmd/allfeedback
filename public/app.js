@@ -605,7 +605,8 @@
     var st = 0;
     try {
       var r = await fetch(chatFileUrl(m, false), { credentials: 'same-origin', cache: 'no-store', headers: { Range: 'bytes=0-0' } });
-      try { if (r.body && r.body.cancel) r.body.cancel(); } catch (e) {}
+      // 探测只看状态码，取消响应流失败也不应阻塞下载或影响 401 处理。
+      try { if (r.body && r.body.cancel) Promise.resolve(r.body.cancel()).catch(function () {}); } catch (e) {}
       st = r.status === 416 ? 200 : r.status;
     } catch (e) { st = 0; }
     if (!isCurrentLogin(epoch)) return;
