@@ -202,7 +202,7 @@
     var r, j = null;
     try { r = await fetch(path, init); } catch (e) { return { ok: false, status: 0, error: '网络错误，请检查网络后重试' }; }
     try { j = await r.json(); } catch (e) {}
-    if (!j) j = { ok: false, error: '服务器出错（HTTP ' + r.status + '）' };
+    if (!j || typeof j !== 'object') j = { ok: false, error: '服务器出错（HTTP ' + r.status + '）' };
     j.status = r.status;
     var ra = parseInt(r.headers.get('Retry-After') || '', 10);
     if (ra > 0) j.retryAfter = ra;
@@ -824,6 +824,13 @@
     return JSON.stringify([name, type, hex]);
   }
 
+  function replyStatusMessage(pending) {
+    if (pending.status === 'sending') return '这条回复仍在发送中，请稍候';
+    if (pending.status === 'confirmed') return '这条回复已提交，请查看会话后再试';
+    if (pending.status === 'failed') return '发送失败：' + pending.error;
+    return '这条回复的发送结果未确认，请查看会话后重试';
+  }
+
   async function sendChatReply() {
     var sid = state.chat.activeId;
     if (!state.authed || !sid || state.chat.sending) return;
@@ -833,11 +840,11 @@
     var file = state.chat.pickFile;
     if (!text && !file) return;
     var replies = state.chat.pendingReplies;
-    // 记录点击时的在途状态。旧请求可能在计算摘要期间成功并从待确认集合移除。
+    // 记录点击时的在途状态。保留原操作引用，即使摘要期间结算并移出集合也能读取结果。
     var candidates = new Map();
     for (var op of replies) {
       if (op.sid === sid && op.text === text) {
-        candidates.set(op.attachmentId, { pending: op, wasInFlight: op.inFlight });
+        candidates.set(op.attachmentId, { pending: op, wasInFlight: op.status === 'sending' });
       }
     }
     // 切走再返回同一会话时，旧摘要和旧响应都不能接管新的发送。
@@ -863,7 +870,7 @@
     }
     var match = candidates.get(attachmentId);
     if (match && match.wasInFlight) {
-      return stopSending(match.pending.inFlight ? '这条回复仍在发送中，请稍候' : '这条回复已提交，请查看会话后再试');
+      return stopSending(replyStatusMessage(match.pending));
     }
     var pending = match && match.pending;
     var retry = !!pending;
@@ -873,7 +880,7 @@
       pending = { sid: sid, text: text, attachmentId: attachmentId, key: crypto.randomUUID() };
       replies.add(pending);
     }
-    pending.inFlight = true;
+    pending.status = 'sending';
     var headers = { 'Idempotency-Key': pending.key };
     var j;
     if (file) {
@@ -887,16 +894,18 @@
     }
     if (!isCurrentLogin(epoch)) return;
     // 先结算原操作，再判断是否仍拥有输入框。重试被拒不能证明上一次未投递。
-    pending.inFlight = false;
-    if (j.ok || (!retry && [400, 403, 404, 413, 415].indexOf(j.status) >= 0)) {
-      replies.delete(pending);
+    if (j.ok === true && j.status >= 200 && j.status < 300) {
+      pending.status = 'confirmed';
+    } else if (!retry && [400, 403, 404, 413, 415].indexOf(j.status) >= 0) {
+      pending.status = 'failed';
+      pending.error = j.error || 'HTTP ' + j.status;
+    } else {
+      pending.status = 'unknown';
     }
+    if (pending.status !== 'unknown') replies.delete(pending);
     if (!ownsComposer()) return;
+    if (pending.status !== 'confirmed') return stopSending(replyStatusMessage(pending));
     setChatSending(null);
-    if (!j.ok) {
-      if (j.status !== 401) toast('发送失败：' + (j.error || ''));
-      return;
-    }
     if ($('chatInput').value === draft) $('chatInput').value = '';
     if (state.chat.pickFile === file) clearPickImage();
     if (j.message) {

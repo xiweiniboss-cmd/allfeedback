@@ -18,19 +18,37 @@ function composer() {
     if (!nodes.has(id)) nodes.set(id, element());
     return nodes.get(id);
   }
+  // Pause just the next digest in this composer, then hash the actual bytes.
+  const webCrypto = { randomUUID: () => crypto.randomUUID(), subtle: crypto.subtle };
+  function pauseDigest() {
+    const started = Promise.withResolvers();
+    const gate = Promise.withResolvers();
+    webCrypto.subtle = {
+      async digest(algorithm, bytes) {
+        webCrypto.subtle = crypto.subtle;
+        started.resolve(algorithm);
+        await gate.promise;
+        return crypto.subtle.digest(algorithm, bytes);
+      },
+    };
+    return { started: started.promise, resume: gate.resolve, fail: () => gate.reject(new Error('digest failed')) };
+  }
   const context = {
     document: {
       getElementById: get, createElement: element, createElementNS: element,
       documentElement: element(), addEventListener() {}, removeEventListener() {},
     },
-    window: element(), crypto, URLSearchParams, FormData, setTimeout() {}, clearTimeout() {},
+    window: element(), crypto: webCrypto, URLSearchParams, FormData, setTimeout() {}, clearTimeout() {},
     fetch(path, init) {
       if (path !== '/api/chat/reply') return Promise.resolve(Response.json({ ok: false }));
       const { promise, resolve, reject } = Promise.withResolvers();
       replies.push({
         key: init.headers['Idempotency-Key'],
         body: init.body instanceof FormData ? Object.fromEntries(init.body) : JSON.parse(init.body),
-        finish(status = 200, message) { resolve(Response.json({ ok: status === 200, message }, { status })); },
+        finish(status = 200, message) {
+          resolve(Response.json({ ok: status === 200, message, error: status === 200 ? undefined : '请求被拒绝' }, { status }));
+        },
+        respond: resolve,
         disconnect() { reject(new Error('offline')); },
       });
       posted.resolve(replies.at(-1));
@@ -52,7 +70,7 @@ function composer() {
   return {
     replies, input: get('chatInput'), button: get('chatSendBtn'), chat: ui.state.chat,
     open(id) { ui.selectChatSession({ id }); },
-    send,
+    send, pauseDigest, toast: get('toast'),
     // Wait for dispatch or an intentional early return, without timing assumptions.
     async upload(text, file) {
       const next = posted.promise;
@@ -429,4 +447,156 @@ test('64 unconfirmed attachments still allow an exact retry and free a slot on s
   assert.equal(chat.pendingReplies.size, 64);
   next.finish();
   await next.done;
+});
+
+const unknown = /未确认.*重试/;
+const failed = /发送失败：请求被拒绝/;
+for (const [result, notice, reuse] of [
+  ['in flight', /仍在发送中/, true],
+  [200, /已提交/, false],
+  ...['offline', 500, 'invalid JSON', 'JSON string', '500 with ok true', 409, 429, 'rejected retry']
+    .map(r => [r, unknown, true]),
+  ...[400, 403, 404, 413, 415].map(r => [r, failed, false]),
+]) {
+  test('attachment retry during SHA-256: ' + result, async () => {
+    const { open, send, upload, pauseDigest, replies, button, input, chat, toast } = composer();
+    open('A');
+    const first = await upload('photo', image());
+    let old = first;
+    if (result === 'rejected retry') {
+      first.disconnect();
+      await first.done;
+      old = await upload('photo', image());
+      assert.equal(old.key, first.key);
+    }
+    open('B');
+    open('A');
+    const count = replies.length;
+    const picked = image();
+    const digest = pauseDigest();
+    const click = upload(' photo ', picked);
+    assert.equal(await digest.started, 'SHA-256');
+    await send(' photo ', picked);
+    assert.equal(button.disabled, true);
+    assert.equal(replies.length, count);
+    toast.textContent = '';
+    if (result !== 'in flight') {
+      if (result === 'offline') old.disconnect();
+      else if (result === 'invalid JSON') old.respond(new Response('{'));
+      else if (result === 'JSON string') old.respond(Response.json('error'));
+      else if (result === '500 with ok true') old.respond(Response.json({ ok: true }, { status: 500 }));
+      else if (result === 'rejected retry') old.finish(403);
+      else old.finish(result);
+      await old.done;
+      assert.equal(toast.textContent, '');
+      assert.equal(button.disabled, true);
+    }
+
+    digest.resume();
+    assert.equal(await click, undefined);
+    assert.equal(replies.length, count);
+    assert.match(toast.textContent, notice);
+    if (result !== 200) assert.doesNotMatch(toast.textContent, /已提交/);
+    assert.equal(button.disabled, false);
+    assert.equal(input.value, ' photo ');
+    assert.equal(chat.pickFile, picked);
+    assert.equal(chat.pendingReplies.size, reuse ? 1 : 0);
+
+    if (result === 'in flight') {
+      old.disconnect();
+      await old.done;
+    }
+    const next = await upload('photo', image());
+    assert.equal(replies.length, count + 1);
+    if (reuse) assert.equal(next.key, first.key);
+    else assert.notEqual(next.key, first.key);
+    next.finish();
+    await next.done;
+    assert.equal(chat.pendingReplies.size, 0);
+    assert.equal(input.value, '');
+    assert.equal(chat.pickFile, null);
+  });
+}
+
+test('a SHA-256 failure preserves the draft and the unconfirmed operation', async () => {
+  const { open, upload, pauseDigest, replies, button, input, chat, toast } = composer();
+  open('A');
+  const first = await upload('photo', image());
+  first.disconnect();
+  await first.done;
+  const digest = pauseDigest();
+  const picked = image();
+  const click = upload('photo', picked);
+  await digest.started;
+  digest.fail();
+  assert.equal(await click, undefined);
+  assert.match(toast.textContent, /无法校验附件/);
+  assert.equal(replies.length, 1);
+  assert.equal(button.disabled, false);
+  assert.equal(input.value, 'photo');
+  assert.equal(chat.pickFile, picked);
+  const retry = await upload('photo', image());
+  assert.equal(retry.key, first.key);
+  retry.finish();
+  await retry.done;
+});
+
+test('a late attachment response and retry digest cannot affect an identical send after login', async () => {
+  const { open, upload, send, pauseDigest, relogin, replies, input, chat, button, toast } = composer();
+  open('A');
+  const old = await upload('photo', image());
+  open('B');
+  open('A');
+  const digest = pauseDigest();
+  const stale = send('photo', image());
+  await digest.started;
+  await relogin();
+  assert.equal(chat.pendingReplies.size, 0);
+  assert.equal(chat.pickFile, null);
+  open('A');
+  const picked = image();
+  const current = await upload('photo', picked);
+  assert.notEqual(current.key, old.key);
+  toast.textContent = '';
+  old.finish(200, { id: 1, body: 'photo' });
+  await old.done;
+  digest.resume();
+  await stale;
+  assert.equal(replies.length, 2);
+  assert.equal(toast.textContent, '');
+  assert.equal(button.disabled, true);
+  assert.equal(input.value, 'photo');
+  assert.equal(chat.pickFile, picked);
+  assert.equal(chat.messages.length, 0);
+  assert.equal(chat.pendingReplies.size, 1);
+  current.disconnect();
+  await current.done;
+  const retry = await upload('photo', image());
+  assert.equal(retry.key, current.key);
+  retry.finish();
+  await retry.done;
+});
+
+test('matching uses the submitted filename, normalized media type and caption', async () => {
+  const { open, upload } = composer();
+  open('A');
+  const file = (name, type = 'image/png') => new File(['abc'], name, { type });
+  const first = await upload('photo', file(''));
+  assert.equal(first.body.image.name, 'reply.png');
+  first.disconnect();
+  await first.done;
+  for (const [text, picked] of [
+    ['photo', file('a.png')],
+    ['photo', file('reply.png', 'image/jpeg')],
+    ['different', file('reply.png')],
+  ]) {
+    const other = await upload(text, picked);
+    assert.notEqual(other.key, first.key);
+    other.finish();
+    await other.done;
+  }
+  const retry = await upload(' photo ', file('reply.png', 'image/png; charset=binary'));
+  assert.equal(retry.key, first.key);
+  retry.finish();
+  await retry.done;
 });
