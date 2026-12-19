@@ -11,6 +11,7 @@
   var state = {
     view: 'chat',
     authed: false,
+    authEpoch: 0,
     pfSite: '', pfRange: 30, pf: null, pfSeq: 0,
     pl: { site: '', result: '', cursor: null, seq: 0 },
     chat: {
@@ -196,6 +197,7 @@
     });
   }
   async function api(path, opts) {
+    var epoch = state.authEpoch;
     opts = opts || {};
     var init = { method: opts.method || 'GET', credentials: 'same-origin', headers: {} };
     if (opts.formData) {
@@ -216,7 +218,7 @@
     j.status = r.status;
     var ra = parseInt(r.headers.get('Retry-After') || '', 10);
     if (ra > 0) j.retryAfter = ra;
-    if (r.status === 401 && path !== '/api/login') showLogin('登录已过期，请重新登录');
+    if (r.status === 401 && path !== '/api/login' && epoch === state.authEpoch) showLogin('登录已过期，请重新登录');
     return j;
   }
 
@@ -296,6 +298,9 @@
     return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
   }
   /* ---------- 登录 ---------- */
+  function isCurrentLogin(epoch) {
+    return state.authed && epoch === state.authEpoch;
+  }
   function stopChatPolling() {
     clearTimeout(state.chat.pollTimer); state.chat.pollTimer = null;
     clearTimeout(state.chat.msgTimer); state.chat.msgTimer = null;
@@ -413,6 +418,8 @@
 
   function showLogin(msg) {
     state.authed = false;
+    // 即使立刻重新登录，旧请求和等待响应的轮询也不能在新登录周期继续。
+    state.authEpoch++;
     stopChatPolling();
     clearSensitiveDom();
     syncUnreadIndicators(0);
@@ -457,9 +464,12 @@
     }
   });
   async function logout() {
+    var epoch = state.authEpoch;
     if (!(await confirmBox('退出登录', '确定要退出管理后台吗？退出后解析站访客将看到离线状态。', '退出'))) return;
+    if (!isCurrentLogin(epoch)) return;
+    state.authed = false;
     await api('/api/logout', { method: 'POST', body: {} });
-    showLogin('已退出登录');
+    if (epoch === state.authEpoch) showLogin('已退出登录');
   }
 
   /* ---------- 通用组件 ---------- */
@@ -605,6 +615,7 @@
 
   async function loadChatSessions(silent) {
     if (!state.authed) return;
+    var epoch = state.authEpoch;
     var my = ++state.chat.sessSeq;
     var p = new URLSearchParams();
     if (!document.hidden) p.set('active', '1');
@@ -612,7 +623,7 @@
     if (state.chat.status) p.set('status', state.chat.status);
     if ($('chatQ').value.trim()) p.set('q', $('chatQ').value.trim());
     var j = await api('/api/chat/sessions?' + p.toString());
-    if (my !== state.chat.sessSeq || !j.ok) return;
+    if (!isCurrentLogin(epoch) || my !== state.chat.sessSeq || !j.ok) return;
     if (j.siteNames) SITES = j.siteNames;
     var queue = j.cleanup;
     $('cleanupWarning').hidden = !!(queue && queue.available && !queue.failed);
@@ -913,8 +924,9 @@
   function startChatPolling() {
     stopChatPolling();
     if (!state.authed) return;
+    var epoch = state.authEpoch;
     function tickSessions() {
-      if (!state.authed) return;
+      if (!isCurrentLogin(epoch)) return;
       var delay = document.hidden ? 15000 : 3000;
       state.chat.pollTimer = setTimeout(async function () {
         await loadChatSessions(true);
@@ -922,7 +934,7 @@
       }, delay);
     }
     function tickMsgs() {
-      if (!state.authed) return;
+      if (!isCurrentLogin(epoch)) return;
       var delay = (document.hidden || state.view !== 'chat' || !state.chat.activeId) ? 6000 : 2200;
       state.chat.msgTimer = setTimeout(async function () {
         if (!document.hidden && state.view === 'chat' && state.chat.activeId) {
