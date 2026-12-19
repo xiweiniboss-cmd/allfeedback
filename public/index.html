@@ -9,7 +9,7 @@
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/app.css?v=20261208">
-<link rel="stylesheet" href="/rossi.css?v=5">
+<link rel="stylesheet" href="/rossi.css?v=6">
 <link rel="stylesheet" href="/rossi/pages.css?v=1">
 <link rel="stylesheet" href="/skins.css?v=1">
 </head>
@@ -77,7 +77,7 @@
 
     <div class="view-tabs">
       <div class="seg" id="segView" role="tablist" aria-label="切换视图">
-        <button type="button" role="tab" data-v="chat" aria-selected="true" aria-checked="true">在线对话<span class="tab-badge" id="chatTabBadge" hidden>0</span></button>
+        <button type="button" role="tab" data-v="chat" aria-selected="true" aria-checked="true" aria-live="polite" aria-atomic="true">在线对话<span class="tab-badge" id="chatTabBadge" hidden>0</span></button>
         <button type="button" role="tab" data-v="pf" aria-selected="false" aria-checked="false">解析失败</button>
         <button type="button" role="tab" data-v="pl" aria-selected="false" aria-checked="false">解析记录</button>
         <button type="button" role="tab" data-v="bl" aria-selected="false" aria-checked="false">黑名单</button>
@@ -125,7 +125,7 @@
 
           <div class="chat-active-room" id="chatActiveRoom" hidden>
             <div class="chat-room-head">
-              <button type="button" class="icon-btn sm chat-back-btn" id="chatBackBtn" aria-label="返回会话列表" title="返回列表"></button>
+              <button type="button" class="icon-btn sm chat-back-btn" id="chatBackBtn" aria-label="返回会话列表" aria-live="polite" aria-atomic="true" title="返回列表"><span id="chatBackBadge" class="badge" hidden></span></button>
               <div class="chat-peer-info">
                 <div class="chat-peer-top">
                   <span class="chip site" id="chatPeerSite"></span>
@@ -295,6 +295,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261208-rossi5"></script>
+<script src="/app.js?v=20261208-rossi6"></script>
 </body>
 </html>
