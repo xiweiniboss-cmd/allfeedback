@@ -39,9 +39,9 @@ const dispatch=client.slice(client.indexOf('// Convert the original JSON'),clien
   'export { mediaTask, mediaRanking, mediaDeadline, mediaDispatch, mediaSample };\n';
 for(const f of ['Tiktokshipingjiexitest/lib','insjiexi/src'])put(resolve(sites,f,'media-dispatch.js'),dispatch);
 const wb=resolve(sites,'weibojiexiceshi/worker.js');
-const ref=text=>{
+const ref=(text,version=8)=>{
   if(!/\/video-save\.js\?v=\d+/.test(text))throw Error('Missing video-save.js version');
-  return text.replace(/\/video-save\.js\?v=\d+/g,'/video-save.js?v=7');
+  return text.replace(/\/video-save\.js\?v=\d+/g,'/video-save.js?v='+version);
 };
 put(wb,ref(replace(server(read(wb)),'// BEGIN shared media monitor','// END shared media monitor',shared('monitor.js').trim(),true)));
 for(const repo of [...pages,...separate,'Tiktokshipingjiexitest']){
@@ -53,7 +53,7 @@ if(direct){
   const save=replace(video,'  // BEGIN parse reuse','  // END parse reuse\n','',true);
   for(const repo of ['bizhanjiexi','douyinjiexibykele','xxiazaibykele','doubaojiexi']){
     const path=resolve(direct,repo,'index.html');
-    put(path,ref(read(path)));
+    put(path,ref(read(path),7));
     put(resolve(direct,repo,'video-save.js'),save);
   }
   const path=resolve(direct,'bilibilitest/public/index.html');
