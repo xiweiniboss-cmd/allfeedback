@@ -2992,3 +2992,11 @@ a.pl-title:hover {
   object-fit: cover;
   background: #000;
 }
+
+.media-panel { margin-top:16px; min-width:0; max-width:100%; }
+.media-panel p { line-height:1.6; margin:10px 0 0; }
+#qualitySummary { margin:12px 0; line-height:1.7; font-variant-numeric:tabular-nums; }
+#qualityTable { max-width:100%; overflow-x:auto; }
+#qualityTable table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+#qualityTable th,#qualityTable td { text-align:right; white-space:nowrap; padding:9px 10px; border-bottom:1px solid currentColor; border-color:color-mix(in srgb,currentColor 12%,transparent); }
+#qualityTable tr > :first-child { text-align:left; padding-left:0; }

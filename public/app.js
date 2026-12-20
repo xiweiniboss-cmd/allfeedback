@@ -309,6 +309,8 @@
     clearTimeout(state.chat.msgTimer); state.chat.msgTimer = null;
   }
   function clearSensitiveDom() {
+    qualitySeq++;
+    $('qualityTable').textContent = $('qualitySummary').textContent = '';
     state.chat.sessions = [];
     state.chat.summary = null;
     setActiveChat(null);
@@ -1390,7 +1392,47 @@
   if (window.ResizeObserver) new ResizeObserver(drawPlChart).observe($('plChart'));
   else window.addEventListener('resize', drawPlChart);
   $('plRange').addEventListener('change', drawPlChart);
+  var qualitySeq = 0;
+  $('qualityDays').addEventListener('change', loadQuality);
+  async function loadQuality() {
+    var seq = ++qualitySeq, epoch = state.authEpoch;
+    var table = $('qualityTable'), summary = $('qualitySummary');
+    table.textContent = '';
+    summary.textContent = '正在加载…';
+    var data = await api('/api/quality?days=' + $('qualityDays').value);
+    if (seq !== qualitySeq || epoch !== state.authEpoch || !state.authed) return;
+    if (!data.ok || !Array.isArray(data.rows)) { summary.textContent = '暂时无法读取下载统计，请刷新重试。'; return; }
+    if (!data.rows.length) { summary.textContent = '所选时间内还没有下载或上游调用记录。'; return; }
+    var sites = Object.create(null);
+    var names = Object.assign({}, SITES, {alljiexi:'综合解析', doubao:'豆包', bilibilitest:'B站 · 测试站', bizhanjiexi:'B站 · 备用站', douyinjiexibykele:'抖音 · 备用站'});
+    var totals = {ready:0,failed:0,calls:0,blocked:0,reuse:0};
+    data.rows.forEach(function(r) {
+      var site = sites[r.site] || (sites[r.site] = Object.create(null));
+      site[r.kind] = r.n;
+      if (r.kind === 'ready') site.duration = r.ms;
+    });
+    var grid = el('table'), head = el('thead'), header = el('tr'), body = el('tbody');
+    ['站点','就绪率','就绪 / 失败','平均就绪','补传','转交 / 取消','保存 / 分享','复用 / 合并','RedFox','RapidAPI','TikWM','拦截','保护异常'].forEach(function(t) { header.appendChild(el('th','',t)); });
+    head.appendChild(header); grid.appendChild(head);
+    function pair(a,b) { return (a || 0) + ' / ' + (b || 0); }
+    Object.keys(sites).sort(function(a,b) { return (sites[b].failed || 0) - (sites[a].failed || 0); }).forEach(function(k) {
+      var s = sites[k], n = (s.ready || 0) + (s.failed || 0);
+      var blocked = (s.duplicate || 0) + (s.backoff || 0);
+      totals.ready += s.ready || 0; totals.failed += s.failed || 0;
+      totals.calls += (s.redfox || 0) + (s.rapid || 0) + (s.tikwm || 0);
+      totals.blocked += blocked; totals.reuse += (s.reuse || 0) + (s.joined || 0);
+      var row = el('tr');
+      [names[k] || k, n ? (100*(s.ready || 0)/n).toFixed(1)+'%' : '—', pair(s.ready,s.failed),
+        s.ready ? (s.duration/1000/s.ready).toFixed(1)+' 秒' : '—', s.retry || 0, pair(s.native,s.cancel),
+        pair(s.save,s.share),pair(s.reuse,s.joined),s.redfox || 0,s.rapid || 0,s.tikwm || 0,blocked,s.guard_error || 0]
+        .forEach(function(v,i){ row.appendChild(el(i ? 'td' : 'th','',v)); });
+      body.appendChild(row);
+    });
+    summary.textContent = '媒体就绪 ' + totals.ready + ' 次　失败 ' + totals.failed + ' 次　复用或合并 ' + totals.reuse + ' 次　上游调用 ' + totals.calls + ' 次　服务端拦截 ' + totals.blocked + ' 次';
+    grid.appendChild(body); table.appendChild(grid);
+  }
   async function loadPlStats() {
+    loadQuality();
     var seq = ++plStatsSeq;
     plStats = null; $('plChart').textContent = ''; $('plChartLegend').textContent = '加载中…'; $('plDist').textContent = '';
     $('plKpis').textContent = ''; ['今日解析', '近 7 天', '近 30 天', '成功率'].forEach(function (x) { $('plKpis').appendChild(kpi(x, null, '', 'trend')); });

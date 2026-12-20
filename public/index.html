@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
-<link rel="stylesheet" href="/app.css?v=20261208">
+<link rel="stylesheet" href="/app.css?v=20261220-quality1">
 <link rel="stylesheet" href="/rossi.css?v=6">
 <link rel="stylesheet" href="/rossi/pages.css?v=1">
 <link rel="stylesheet" href="/skins.css?v=1">
@@ -217,6 +217,15 @@
         </div>
         <div class="panel dist-panel"><div class="panel-head"><h2>平台分布</h2><span class="muted small">近 30 天</span></div><div class="dist" id="plDist"></div></div>
       </section>
+      <section class="panel media-panel" aria-labelledby="qualityHeading">
+        <div class="panel-head"><h2 id="qualityHeading">全站下载与上游调用</h2>
+          <select id="qualityDays" class="select" aria-label="下载与调用统计范围"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+        </div>
+        <div id="qualitySummary" role="status" class="small"></div>
+        <div id="qualityTable" tabindex="0" role="region" aria-label="各站明细，可横向滚动"></div>
+        <p class="muted small">按北京时间统计所有站点，独立于站点筛选。就绪率按浏览器报告的就绪和失败次数计算，每条媒体流单独计数。转交浏览器、取消和未上报的操作不参与计算。点击保存或分享不代表文件已经写入相册。</p>
+        <p class="muted small">上游栏按服务器请求计数，包含失败的请求。拦截包含短时去重和上游退避。积分以服务商账单为准。仅显示有数据的站点。</p>
+      </section>
       <p class="muted small note">统计按站点筛选，其他筛选条件仅影响下方记录；失败包含所有记录中的失败，与「解析失败」视图的统计口径不同。</p>
       <div class="panel record-filters">
         <div class="panel-head"><h2>筛选解析记录</h2></div>
@@ -295,6 +304,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261208-rossi6"></script>
+<script src="/app.js?v=20261220-quality1"></script>
 </body>
 </html>
