@@ -310,6 +310,9 @@
   }
   function clearSensitiveDom() {
     qualitySeq++;
+    $('invoiceForm').reset?.();
+    $('alertBadge').hidden=true;
+    $('mediaAlerts').textContent=$('costTable').textContent=$('invoiceStatus').textContent='';
     $('qualityTable').textContent = $('qualitySummary').textContent = '';
     state.chat.sessions = [];
     state.chat.summary = null;
@@ -1393,15 +1396,67 @@
   else window.addEventListener('resize', drawPlChart);
   $('plRange').addEventListener('change', drawPlChart);
   var qualitySeq = 0;
+  var mediaNames=Object.assign({},SITES,{alljiexi:'综合解析',doubao:'豆包',bilibilitest:'B站 · 测试站',bizhanjiexi:'B站 · 备用站',douyinjiexibykele:'抖音 · 备用站'});
+  function showMediaAlerts(items) {
+    var panel=$('mediaAlerts'),badge=$('alertBadge');
+    panel.textContent='';
+    badge.hidden=!items.length;badge.textContent=items.length ? String(items.length) : '';
+    var desc={failure:'失败率偏高',latency:'超过 8 秒的请求占一半以上',volume:'上游调用量激增',spend:'积分消耗激增'};
+    var labels={task:'下载任务',rf_media:'RedFox 媒体接口',rf_detail:'RedFox 详情接口',tt_rapid:'RapidAPI 解析',tt_tikwm:'TikWM 解析',tt_page:'页面解析',xhs_detail:'笔记详情',xhs_media:'笔记媒体',xhs_image_detail:'图文详情',xhs_image_media:'图文媒体',parsed:'解析',refreshed:'刷新',rapid:'RapidAPI',tikwm:'TikWM'};
+    items.forEach(function(r){
+      var at=new Date(r.slot*300000+28800000).toISOString().slice(11,16);
+      var note=r.reason==='failure'?r.affected+' / '+r.n+' 次失败':r.n+' 次请求';
+      panel.appendChild(el('div','',at+'　'+(mediaNames[r.site]||r.site)+' · '+(labels[r.route]||r.route)+'　'+desc[r.reason]+'（'+note+'）'));
+    });
+  }
+  function showCosts(costs,today) {
+    var box=$('costTable');box.textContent='';
+    if(Number.isInteger(today)){
+      $('invoiceDate').min=new Date((today-29)*86400000).toISOString().slice(0,10);
+      $('invoiceDate').max=new Date((today-1)*86400000).toISOString().slice(0,10);
+    }
+    if(!costs.length){box.textContent='暂时没有可核对的调用或账单。';return;}
+    var grid=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');
+    ['站点','新任务成功','RedFox 调用','待核调用','已确认积分','每次成功积分','账单天数'].forEach(function(x){row.appendChild(el('th','',x));});
+    head.appendChild(row);grid.appendChild(head);
+    costs.forEach(function(c){
+      var tr=el('tr');
+      var confirmed=c.unpriced && !c.micros && !c.manualDays && c.calls===c.unpriced ? '待核对':c.micros/1000000;
+      var avg=c.unpriced || !c.success || (!c.calls && !c.manualDays) ? '—':+(c.micros/1000000/c.success).toFixed(6);
+      [mediaNames[c.site]||c.site,c.success,c.calls,c.unpriced,confirmed,avg,c.manualDays].forEach(function(v,i){tr.appendChild(el(i?'td':'th','',v));});
+      body.appendChild(tr);
+    });
+    grid.appendChild(body);box.appendChild(grid);
+  }
+  $('invoiceForm').addEventListener('submit',async function(event){
+    event.preventDefault();
+    var epoch=state.authEpoch;
+    var values={site:$('invoiceSite').value,date:$('invoiceDate').value,points:$('invoicePoints').value.trim()};
+    if(!state.authed || !window.confirm('核对 '+mediaNames[values.site]+' '+values.date+' 的账单为 '+values.points+' 积分？同日旧合计将被替换。'))return;
+    var res=await api('/api/quality-invoice',{method:'POST',body:values});
+    if(epoch!==state.authEpoch || !state.authed)return;
+    $('invoiceStatus').textContent=res.ok?'已保存。请选择包含该日期的统计范围查看。':res.error||'账单保存失败。';
+    if(res.ok){$('invoicePoints').value='';loadQuality();}
+  });
+  window.setInterval?.(function(){
+    if(!state.authed || document.hidden)return;
+    if(state.view==='pl')loadQuality(true);
+    else {
+      var epoch=state.authEpoch;
+      api('/api/quality?days=1').then(function(d){if(state.authed && state.authEpoch===epoch && d.ok) showMediaAlerts(d.alerts||[]);});
+    }
+  },60000);
   $('qualityDays').addEventListener('change', loadQuality);
-  async function loadQuality() {
+  async function loadQuality(quiet) {
     var seq = ++qualitySeq, epoch = state.authEpoch;
     var table = $('qualityTable'), summary = $('qualitySummary');
-    table.textContent = '';
-    summary.textContent = '正在加载…';
+    if(quiet!==true){ table.textContent = '';summary.textContent = '正在加载…'; }
     var data = await api('/api/quality?days=' + $('qualityDays').value);
     if (seq !== qualitySeq || epoch !== state.authEpoch || !state.authed) return;
     if (!data.ok || !Array.isArray(data.rows)) { summary.textContent = '暂时无法读取下载统计，请刷新重试。'; return; }
+    showMediaAlerts(data.alerts||[]);showCosts(data.costs||[],data.today);
+    var scrollX=table.scrollLeft;
+    table.textContent='';
     if (!data.rows.length) { summary.textContent = '所选时间内还没有下载或上游调用记录。'; return; }
     var sites = Object.create(null);
     var names = Object.assign({}, SITES, {alljiexi:'综合解析', doubao:'豆包', bilibilitest:'B站 · 测试站', bizhanjiexi:'B站 · 备用站', douyinjiexibykele:'抖音 · 备用站'});
@@ -1412,7 +1467,7 @@
       if (r.kind === 'ready') site.duration = r.ms;
     });
     var grid = el('table'), head = el('thead'), header = el('tr'), body = el('tbody');
-    ['站点','就绪率','就绪 / 失败','平均就绪','补传','转交 / 取消','保存 / 分享','复用 / 合并','RedFox','RapidAPI','TikWM','拦截','保护异常'].forEach(function(t) { header.appendChild(el('th','',t)); });
+    ['站点','任务就绪率','任务就绪 / 失败','任务取消','写入磁盘','刷新成功','媒体就绪率','就绪 / 失败','平均就绪','补传','转交 / 取消','保存 / 分享','复用 / 合并','RedFox','RapidAPI','TikWM','拦截','保护异常'].forEach(function(t) { header.appendChild(el('th','',t)); });
     head.appendChild(header); grid.appendChild(head);
     function pair(a,b) { return (a || 0) + ' / ' + (b || 0); }
     Object.keys(sites).sort(function(a,b) { return (sites[b].failed || 0) - (sites[a].failed || 0); }).forEach(function(k) {
@@ -1422,14 +1477,15 @@
       totals.calls += (s.redfox || 0) + (s.rapid || 0) + (s.tikwm || 0);
       totals.blocked += blocked; totals.reuse += (s.reuse || 0) + (s.joined || 0);
       var row = el('tr');
-      [names[k] || k, n ? (100*(s.ready || 0)/n).toFixed(1)+'%' : '—', pair(s.ready,s.failed),
+      var jobs=(s.task_ready||0)+(s.task_failed||0);
+      [names[k] || k, jobs ? (100*(s.task_ready||0)/jobs).toFixed(1)+'%' : '—',pair(s.task_ready,s.task_failed),s.task_cancel||0,s.disk_done||0,s.renewed||0,n ? (100*(s.ready || 0)/n).toFixed(1)+'%' : '—', pair(s.ready,s.failed),
         s.ready ? (s.duration/1000/s.ready).toFixed(1)+' 秒' : '—', s.retry || 0, pair(s.native,s.cancel),
         pair(s.save,s.share),pair(s.reuse,s.joined),s.redfox || 0,s.rapid || 0,s.tikwm || 0,blocked,s.guard_error || 0]
         .forEach(function(v,i){ row.appendChild(el(i ? 'td' : 'th','',v)); });
       body.appendChild(row);
     });
     summary.textContent = '媒体就绪 ' + totals.ready + ' 次　失败 ' + totals.failed + ' 次　复用或合并 ' + totals.reuse + ' 次　上游调用 ' + totals.calls + ' 次　服务端拦截 ' + totals.blocked + ' 次';
-    grid.appendChild(body); table.appendChild(grid);
+    grid.appendChild(body); table.appendChild(grid);table.scrollLeft=scrollX;
   }
   async function loadPlStats() {
     loadQuality();

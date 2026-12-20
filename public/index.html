@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <title>在线对话与运维后台</title>
 <script src="/theme.js"></script>
-<link rel="stylesheet" href="/app.css?v=20261220-quality1">
+<link rel="stylesheet" href="/app.css?v=20261220-reliable2">
 <link rel="stylesheet" href="/rossi.css?v=6">
 <link rel="stylesheet" href="/rossi/pages.css?v=1">
 <link rel="stylesheet" href="/skins.css?v=1">
@@ -79,7 +79,7 @@
       <div class="seg" id="segView" role="tablist" aria-label="切换视图">
         <button type="button" role="tab" data-v="chat" aria-selected="true" aria-checked="true" aria-live="polite" aria-atomic="true">在线对话<span class="tab-badge" id="chatTabBadge" hidden>0</span></button>
         <button type="button" role="tab" data-v="pf" aria-selected="false" aria-checked="false">解析失败</button>
-        <button type="button" role="tab" data-v="pl" aria-selected="false" aria-checked="false">解析记录</button>
+        <button type="button" role="tab" data-v="pl" aria-selected="false" aria-checked="false">解析记录<span id="alertBadge" class="tab-badge" hidden></span></button>
         <button type="button" role="tab" data-v="bl" aria-selected="false" aria-checked="false">黑名单</button>
       </div>
     </div>
@@ -221,10 +221,25 @@
         <div class="panel-head"><h2 id="qualityHeading">全站下载与上游调用</h2>
           <select id="qualityDays" class="select" aria-label="下载与调用统计范围"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
         </div>
+        <div id="mediaAlerts" class="small" aria-live="polite"></div>
         <div id="qualitySummary" role="status" class="small"></div>
         <div id="qualityTable" tabindex="0" role="region" aria-label="各站明细，可横向滚动"></div>
-        <p class="muted small">按北京时间统计所有站点，独立于站点筛选。就绪率按浏览器报告的就绪和失败次数计算，每条媒体流单独计数。转交浏览器、取消和未上报的操作不参与计算。点击保存或分享不代表文件已经写入相册。</p>
-        <p class="muted small">上游栏按服务器请求计数，包含失败的请求。拦截包含短时去重和上游退避。积分以服务商账单为准。仅显示有数据的站点。</p>
+        <p class="muted small">按北京时间统计所有站点。任务就绪率按一次下载的最终结果计算，多个候选只计一次。媒体流单独计数。转交浏览器、取消和未上报的操作不参与计算。点击保存或分享不代表文件已经写入相册。</p>
+        <p class="muted small">上游栏按服务器请求计数，包含失败的请求。拦截包含短时去重和上游退避。仅显示有数据的站点。服务端每 5 分钟检查一次，异常提示保留最近一小时。</p>
+        <h3>RedFox 积分核对</h3>
+        <div id="costTable" role="region" tabindex="0" aria-label="按站点核对积分"></div>
+        <p class="muted small">已确认积分来自服务商回执或手工核对的每日账单。存在待核调用时，单次成功解析的平均积分暂不显示。刷新任务的上游费用计入成本，成功数只计新任务。</p>
+        <details id="invoicePanel">
+          <summary>录入已结束日期的站点账单</summary>
+          <form id="invoiceForm" class="toolbar">
+            <label>站点 <select class="select" id="invoiceSite"><option value="alljiexi">综合解析</option><option value="douyin">抖音</option><option value="bilibili">B站</option><option value="xiaohongshu">小红书</option><option value="kuaishou">快手</option><option value="youtube">YouTube</option><option value="ins">Instagram</option></select></label>
+            <label>北京日期 <input class="input" type="date" id="invoiceDate" required></label>
+            <label>实扣积分 <input class="input" inputmode="decimal" id="invoicePoints" placeholder="最多 6 位小数" required></label>
+            <button type="submit" class="btn primary">保存账单</button>
+          </form>
+          <p class="muted small">仅用于成本核对。新记录会替换同站同日的积分合计，不会修改用户次数或上游余额。</p>
+          <span role="status" class="small" id="invoiceStatus"></span>
+        </details>
       </section>
       <p class="muted small note">统计按站点筛选，其他筛选条件仅影响下方记录；失败包含所有记录中的失败，与「解析失败」视图的统计口径不同。</p>
       <div class="panel record-filters">
@@ -304,6 +319,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261220-quality1"></script>
+<script src="/app.js?v=20261220-reliable2"></script>
 </body>
 </html>

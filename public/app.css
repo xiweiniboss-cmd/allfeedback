@@ -3000,3 +3000,15 @@ a.pl-title:hover {
 #qualityTable table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
 #qualityTable th,#qualityTable td { text-align:right; white-space:nowrap; padding:9px 10px; border-bottom:1px solid currentColor; border-color:color-mix(in srgb,currentColor 12%,transparent); }
 #qualityTable tr > :first-child { text-align:left; padding-left:0; }
+
+#costTable { max-width:100%; overflow-x:auto; }
+#costTable table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+#costTable th,#costTable td { text-align:right; white-space:nowrap; padding:9px 10px; border-bottom:1px solid currentColor; border-color:color-mix(in srgb,currentColor 12%,transparent); }
+#costTable tr > :first-child { text-align:left; padding-left:0; }
+.media-panel h3 {font-size:15px;margin:18px 0 10px}
+#mediaAlerts:not(:empty) {border-inline-start:3px solid #d78b24;padding:8px 12px;line-height:1.7;background:rgba(215,139,36,.10)}
+#invoicePanel {margin-top:14px;font-size:14px}
+#invoicePanel summary {cursor:pointer}
+#invoiceForm {display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0}
+#invoiceForm label {display:grid;gap:5px;max-width:100%;font-size:13px}
+#invoiceForm input {min-width:0;width:160px;max-width:100%}
