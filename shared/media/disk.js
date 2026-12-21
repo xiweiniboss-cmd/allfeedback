@@ -49,7 +49,7 @@
     } catch {} finally {db?.close();}
   }
   if(canStream()) sweepDisk();
-  async function streamFile(href,handle,signal,onProgress) {
+  async function streamFile(href,handle,signal,onProgress,notify) {
     const key=await diskKey(href);
     return navigator.locks.request('jx:'+key,{ifAvailable:true},async lock=>{
       if(!lock) throw new Error('同一文件正在其他标签页下载');
@@ -80,7 +80,7 @@
             const total=Number(range?.[3]);
             const same=meta && meta.tag===tag && meta.total===total && meta.mime===mime && meta.target===await diskKey(res.url||href);
             if([401,403,410].includes(res.status)) {
-              window.JxParseFetch?.invalidate?.(true);
+              if (!signal.aborted) notify?.('expired');
               throw new Error('下载链接已过期，请刷新解析结果');
             }
             if(res.status>=500)throw new TypeError('视频源暂不可用');
@@ -135,6 +135,7 @@
     });
   }
   function diskChoice(ui,href,name) {
+    const notify = ui.notify || captureDownload();
     if(!canStream())return false;
     ui.title.textContent='大视频保存方式';
     ui.info.textContent='可续传模式会在本机暂存分段，24 小时内可用原链接继续，过期分段下次访问时清理。请预留约两倍文件空间。';
@@ -169,7 +170,8 @@
       try {
         const total=await streamFile(href,handle,ui.controller.signal,(n,t)=>{
           paint(ui,n,t);if(n===t)ui.title.textContent='正在写入文件';
-        });
+        },notify);
+        notify?.('ready');
         report('disk_done',Date.now()-start);report('task_ready',Date.now()-start);
         ui.title.textContent='已写入磁盘';ui.pct.textContent='100%';ui.meter.value=100;
         ui.info.textContent=bytes(total)+' · '+name;

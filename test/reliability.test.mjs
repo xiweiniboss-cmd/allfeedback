@@ -73,3 +73,25 @@ test('only administrators can settle past days and receipts are not counted twic
   for(let i=0;i<2;i++)assert.equal((await submit()).status,200);
   assert.deepEqual(await costs(),{site,success:2,calls:3,unpriced:0,micros:2500000,manualDays:1});
 });
+
+test('trusted issue time and validity end at Beijing midnight, even when issuance is delayed', async t=>{
+  const env = makeChatEnv().env;
+  const midnight = Date.parse('2026-12-21T00:00:00+08:00');
+  let now = midnight-9000;
+  t.mock.method(Date,'now',()=>now);
+  const run = token => mediaTask(new Request('https://one.example/api/parse',{
+    headers:{'X-Jx-Task':'1','CF-Connecting-IP':'203.0.113.9',...token && {'X-Jx-Renew':token}}
+  }),env,{},site,'A');
+  const old = await run();
+  const first = await (await run()).finish(Response.json({ok:true}));
+  assert.equal(Number(first.headers.get('X-Jx-Server-Time')),now);
+  assert.equal(Number(first.headers.get('X-Jx-Valid-For')),9000);
+  const token = first.headers.get('X-Jx-Renew');
+  assert.ok(token);
+  now = midnight;
+  const late = await old.finish(Response.json({ok:true}));
+  assert.equal(late.headers.get('X-Jx-Renew'),null);
+  // Even a stale D1 expiry cannot change the day included in the digest.
+  env.PARSE_DB.db.prepare('UPDATE media_guard SET exp=?').run(midnight+3600000);
+  assert.equal((await run(token)).error.status,409);
+});

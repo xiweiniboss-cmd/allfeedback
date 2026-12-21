@@ -36,10 +36,10 @@ for(const repo of pages){
 put(resolve(sites,'alljiexi/budget/client.mjs'),client);
 const dispatch=client.slice(client.indexOf('// Convert the original JSON'),client.indexOf('async function stopOnUncertainty'))+
   client.slice(client.indexOf('// BEGIN shared media reliability'),client.indexOf('function redfoxClient('))+
-  'export { mediaTask, mediaRanking, mediaDeadline, mediaDispatch, mediaSample };\n';
+  'export { mediaUnconsumed, mediaTask, mediaRanking, mediaDeadline, mediaDispatch, mediaSample };\n';
 for(const f of ['Tiktokshipingjiexitest/lib','insjiexi/src'])put(resolve(sites,f,'media-dispatch.js'),dispatch);
 const wb=resolve(sites,'weibojiexiceshi/worker.js');
-const ref=(text,version=8)=>{
+const ref=(text,version=9)=>{
   if(!/\/video-save\.js\?v=\d+/.test(text))throw Error('Missing video-save.js version');
   return text.replace(/\/video-save\.js\?v=\d+/g,'/video-save.js?v='+version);
 };

@@ -12,6 +12,7 @@ check_copies(){
   node "$here/sync.mjs" "$root" ${DIRECT:+"$DIRECT"}
 }
 check_copies
+node --test "$here/sites.test.mjs"
 for repo in "${repositories[@]}"; do
   cd "$root/$repo"
   tested[$repo]=$(git rev-parse HEAD)
