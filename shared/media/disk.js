@@ -48,8 +48,12 @@
       });
     } catch {} finally {db?.close();}
   }
-  if(canStream()) sweepDisk();
+  if(canStream()) {
+    if(window.requestIdleCallback) window.requestIdleCallback(sweepDisk, {timeout:10000});
+    else setTimeout(sweepDisk, 5000);
+  }
   async function streamFile(href,handle,signal,onProgress,notify) {
+    let lastPaint = -Infinity;
     const key=await diskKey(href);
     return navigator.locks.request('jx:'+key,{ifAvailable:true},async lock=>{
       if(!lock) throw new Error('同一文件正在其他标签页下载');
@@ -102,7 +106,11 @@
                 if(chunk.done)break;
                 if(n+chunk.value.length>size)throw new Error('分段长度超出范围');
                 part.set(chunk.value,n);n+=chunk.value.length;
-                onProgress(pos+n,total);
+                const now = Date.now();
+                if (now-lastPaint >= 80 || pos+n === total) {
+                  lastPaint = now;
+                  onProgress(pos+n,total);
+                }
               }
             } finally {reader.cancel().catch(()=>{});}
             if(n!==size)throw new TypeError('连接中断');
@@ -137,6 +145,7 @@
   function diskChoice(ui,href,name) {
     const notify = ui.notify || captureDownload();
     if(!canStream())return false;
+    ui.track.hidden = true;
     ui.title.textContent='大视频保存方式';
     ui.info.textContent='可续传模式会在本机暂存分段，24 小时内可用原链接继续，过期分段下次访问时清理。请预留约两倍文件空间。';
     ui.file.hidden=ui.share.hidden=ui.discard.hidden=false;
@@ -163,6 +172,8 @@
       catch {ui.share.disabled=false;return;}
       if(current!==ui)return;
       const start=Date.now();
+      ui.track.hidden = false;
+      paint(ui, 0, 0);
       ui.title.textContent='正在接收视频';
       ui.file.hidden=ui.share.hidden=ui.discard.hidden=true;
       ui.close.textContent='暂停并保留';
@@ -173,12 +184,13 @@
         },notify);
         notify?.('ready');
         report('disk_done',Date.now()-start);report('task_ready',Date.now()-start);
-        ui.title.textContent='已写入磁盘';ui.pct.textContent='100%';ui.meter.value=100;
+        ui.title.textContent='已写入磁盘';ui.pct.textContent='100%';progress(ui.meter, 100);
         ui.info.textContent=bytes(total)+' · '+name;
       } catch(e){
         const cancelled=ui.controller.signal.aborted;
         report(cancelled?'task_cancel':'task_failed',Date.now()-start);
         if(cancelled)return;
+        ui.track.hidden = true;
         ui.title.textContent='保存未完成';
         ui.info.textContent=e.name==='QuotaExceededError'?'本地空间不足，请清除分段或直接下载。':e.message;
         ui.file.hidden=ui.share.hidden=ui.discard.hidden=ui.share.disabled=false;

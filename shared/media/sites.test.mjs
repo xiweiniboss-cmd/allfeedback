@@ -18,15 +18,16 @@ function section(source, start, end) {
 const noop = ()=>{};
 const A = 'https://www.tiktok.com/@a/video/7300000000000000001';
 const B = A+'2';
-for (const repo of repos) test(repo+' v9: real parse, verification, manual renewal and input paths', async()=>{
+for (const repo of repos) test(repo+' v12: real parse, verification, manual renewal and input paths', async()=>{
   const all = repo==='alljiexi', ins = repo==='insjiexi', wb = repo==='weibojiexiceshi';
   const ks = repo==='kuaishoujiexi', xhs = repo==='xiaohongshuqushuiyintest', yt = repo==='youtubejiexisite';
   const tk = repo==='Tiktokshipingjiexitest';
   const dir = repo+(all || ins || wb?'/public/':'/');
-  const html = read(wb?repo+'/worker.js':dir+'index.html');
+  const html = read(dir+'index.html');
   assert.equal(read(dir+'video-save.js'),video);
-  assert.match(html,/\/video-save\.js\?v=9"/);
-  const source = all || ins ? read(dir+(all?'app.mjs':'app.js')) : html;
+  assert.match(html,/\/video-save\.js\?v=12"/);
+  const source = tk ? read(dir+'app.js')+'\n'+read(dir+'history.js') :
+    all || ins || wb ? read(dir+(all?'app.mjs':'app.js')) : html;
   const inputId = all || wb ? 'input' : xhs?'linkInput':'urlInput';
   const parseId = all?'goBtn':wb || ks?'btnParse':'parseBtn';
   const pasteId = wb || ks?'btnPaste':'pasteBtn';
@@ -63,7 +64,7 @@ for (const repo of repos) test(repo+' v9: real parse, verification, manual renew
     JxTsParse:{token:verify,remove:noop},humanReady:verify,activeDownload:null,retireParseTs:noop,
     humanToken:()=> 'pass',humanDone:noop,extractUrl:x=>x,isKsUrl:()=>true,
     SITES:[],targetHref:()=> '/',detect:url=>({ok:true,url:url.trim(),site:{redfox:true}}),verifyVisitor:verify,
-    instagramLink:value=>({url:value.trim()}),downloadControls:()=>({clear:noop,select:noop}),
+    localHistory:()=>({remember:noop}),instagramLink:value=>({url:value.trim()}),downloadControls:()=>({clear:noop,select:noop}),
     verificationBox:(_,__,update)=>({cancel:noop,start(){verify().then(token=>update({token}));}}),
     fetchStatus:async()=>({ready:true,remaining:29,total:1}),matchMedia:()=>({matches:false}),
     async fetch(path,init) {

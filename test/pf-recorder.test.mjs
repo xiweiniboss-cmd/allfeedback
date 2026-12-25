@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createPfRecorder, pfCleanUrl, pfScrub, pfClassify, pfDay, pfIsPreview, PF_WRITE_TIMEOUT_MS } from '../shared/pf-recorder.js';
 import { memKV } from './helpers.mjs';
 import { fakeD1 } from './d1.mjs';
@@ -192,6 +192,22 @@ test('各站内嵌的代码块和原件一致（有本地 clone 时检查）', a
   const canon = block(readFileSync(new URL('../shared/pf-recorder.js', import.meta.url), 'utf8'));
   assert.ok(canon && canon.includes('pf-recorder v2 END'));
   const sites = (process.env.PF_SITE_FILES || '').split(',').filter(Boolean);
-  if (!sites.length) return t.skip('没设置 PF_SITE_FILES');
+  if (!sites.length) {
+    // Active single-file parsers migrated to parse-log + live-chat. Check them
+    // directly when sibling checkouts exist. Keep PF_SITE_FILES for old sites.
+    const { canon: modules } = await import('../shared/pf-sync.mjs');
+    const names = ['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexitest',
+      'xiaohongshuqushuiyintest','youtubejiexisite','weibojiexiceshi'];
+    const paths = names.map(repo => new URL('../../'+repo+'/'+(repo==='weibojiexiceshi'?'worker.js':'_worker.js'),import.meta.url));
+    if (!paths.some(url=>existsSync(url))) return t.skip('没有同级站点源码或 PF_SITE_FILES');
+    for (const url of paths.filter(url=>existsSync(url))) {
+      const file = readFileSync(url,'utf8');
+      for (const name of ['parse-log','live-chat']) {
+        assert.ok(modules[name], 'missing canonical '+name);
+        assert.equal(block(file,name),modules[name],url.pathname+' '+name);
+      }
+    }
+    return;
+  }
   for (const f of sites) assert.equal(block(readFileSync(f, 'utf8')), canon, f);
 });

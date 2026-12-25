@@ -1,20 +1,23 @@
 # 下载和解析的共享模块
 
-在同一目录放置十个 Git 仓库，使用 Node 24、Bash 4.4 以上和项目各自锁定的依赖。首次启用先将 shared/migrations/2026-12-20-reliability.sql 应用到共用的 PARSE_DB。脚本默认只检查，不推送。
+将 allfeedback 和九个有仓库的在役站点放在同一目录。可将 X 和 bilibilitest 快照一并放入，以启用对应的检查。使用 Node 24、Bash 4.4 以上和项目各自锁定的依赖。首次启用媒体可靠性模块时需要 shared/migrations/2026-12-20-reliability.sql 中的表。日常同步仅改本地文件。
 
-从包含 sites 和 direct 的上级目录运行以下命令。direct 可替换为五个独立部署站点的源码快照路径。没有快照时去掉第二个路径和 DIRECT 环境变量。
+在 allfeedback 仓库中运行以下命令。默认检查差异，只有带 --write 才会写入。
 
-    node sites/allfeedback/shared/media/sync.mjs sites direct --write
-    node sites/allfeedback/shared/media/sync.mjs sites direct
-    DIRECT="$PWD/direct" bash sites/allfeedback/shared/media/release.sh
+    node shared/media/sync.mjs --write
+    node shared/media/sync.mjs
+    node --test shared/media/sites.test.mjs shared/backend/sites.test.mjs
+    bash shared/media/release.sh
 
-server.js 提供时限、续签和路由评分。client.mjs 包含上游调度和预算。monitor.js 由微博 Worker 的五分钟定时器执行。disk.js 提供本地暂存。video-save.js 包含浏览器公共入口。只编辑这些原件，先同步，再检查各站差异。发布浏览器改动时同步更新 sync.mjs 中的资源版本号。独立站不会注入受额度管理站点的解析逻辑。
+shared/media/client.mjs 是六站 RedFox 调度、时限、续签和共享预算的原件。shared/backend/sync.mjs 维护 alljiexi/budget/client.mjs 和五个 Pages Worker 的同一段代码，还同步带有同名标记的解析准入、统计、下载代理和管理面板。只有小红书使用 xhs-ranking.js。TikTok、Instagram 和微博的上游接口各自独立，不会被 RedFox 客户端覆盖。
 
-审核并提交各仓库变更、确认线上基线和数据表后，给 release.sh 增加 --publish 即可执行全量测试、构建、检查分支并依次快进 main 和推送。Git 连接的项目会触发云端构建。脚本不会强推。跨仓库推送不具备事务性，中断后先检查已推送清单和实际生效版本。五个直接上传项目需比对原部署的文件清单和绑定，再单独发布。回退前端和 Worker 可以保留新增统计表。
+shared/media/parse-fetch.js 负责解析去重和续签，shared/media/disk.js 提供本地暂存，video-save.js 是浏览器入口。shared/frontend/sync.mjs 分发公共资源，桌宠脚本原件为 shared/pet-chat.js。修改资源时同时更新使用它的 HTML 版本号。独立站 X 的静态文件也在前端检查范围内，发布步骤与其他项目分开。
+
+审核各仓库变更、核实部署基线和数据库后，再决定是否发布。release.sh 默认只做检查和构建。显式添加 --publish 会按脚本中的清单依次推送主分支，跨仓库发布无法保证原子性。若中断，需要核实各站实际生效的版本。
 
 ## 计数和安全边界
 
-* 解析复用仅限当前页面、同一个输入的成功响应，最多 65 秒且不跨北京时间零点。续签凭据绑定访问来源、站点、IP、输入及日期，最多一小时，原子消费一次，不连续发放。刷新仍需通过站点原有验证，额度上限、网络变化、过期或上游错误可能导致失败。上游调用仍可能收费。
+* 解析复用仅限当前页面、同一个输入的成功响应，最多 65 秒且不跨北京时间零点。续签凭据绑定访问来源、站点、IP、输入及日期，最多一小时，原子消费一次，不连续发放。满额时可以使用有效续签凭据，刷新仍需通过站点原有验证。共享预算上限、网络变化、过期或上游错误可能导致失败。上游调用仍可能收费。
 * 仅在服务商已明确确认顶层实际扣费字段、单位为积分时配置 REDFOX_RECEIPT_FIELD。未确认的调用保留待核状态。后台可按北京时间核对已结束日期的站点账单，同一天的账单替代回执合计。成功解析数不含续签。这里的报告不会改变预算开关或账本。
 * 浏览器仅上报事件类型和耗时。任务就绪属于可观测的前端结果。转交系统下载无法确认完成。使用文件选择器且写入成功才计入磁盘完成。跨刷新继续要求支持安全上下文、文件选择器、IndexedDB 和 Web Locks，以及同一链接、强 ETag 和正确的 206 响应。暂存明文视频块，以链接摘要索引，成功或手动清除时删除，24 小时过期后在下次访问时清理。
 * 五分钟检查一次最近三个完整窗口，失败率达到 40% 或超过 8 秒的比例达到 50% 时告警，至少需要五个样本。调用量和已确认成本按前一小时折算，达到三倍且样本足够时告警。后台展示近一小时异常。客户端样本不参与服务端路由和结算。
@@ -27,4 +30,17 @@ server.js 提供时限、续签和路由评分。client.mjs 包含上游调度�
 
 只有在调用 mediaTask 之前的验证拒绝分支可以使用 mediaUnconsumed。点击恢复后，尚未发送时可取消，发送后立即视为未知。只有明确的 `X-Jx-Renew-State: unconsumed` 与完整错误响应允许在原期限内再次手动尝试。刷新成功由 `X-Jx-Refreshed: 1` 确认，无后继凭据。其他失败不恢复，也不自动调用普通解析。本站次数和上游账本继续独立结算。
 
-在十个同级仓库中执行 `node --test allfeedback/shared/media/sites.test.mjs` 可独立检查九站入口。该检查已加入 release.sh。同步脚本维护共享副本和 video-save.js 版本，页面接入和验证门禁仍由各站维护。审核时同时检查站点脚本的版本引用。
+在十个同级仓库中执行 `node --test allfeedback/shared/media/sites.test.mjs` 可独立检查九站入口。该检查已加入 release.sh。同步脚本维护共享副本，页面接入和验证门禁仍由各站维护。审核时同时检查站点脚本的版本引用。
+
+shared/embedded 下的聊天和解析记录模块面向六个内嵌脚本的站点。它们依赖各站的 ipLimitKey 和原有聊天表结构。小红书通过 trace 传入失败信息，微博通过 isPreview 传入 Workers 预览域判断。不要用旧 pf-sync.mjs 把带有独立导入或其他表结构的模块直接覆盖进去。
+
+微博的全站定时任务已迁入独立配置。请先按微博仓库的说明切换定时任务。遗留 B 站和 X 的本地快照独立于 GitHub 发布列表，参加本地检查与测试。
+
+## 本地验收与页面结构
+
+- 锁定依赖分别位于 insjiexi、youtubejiexisite 和可选的 shared/browser。预先在各目录执行 npm ci。YouTube 可选格式测试需要 yt-dlp。
+- 运行 release.sh 后，使用 `bash shared/media/verify-cloudflare.sh` 检查本地隔离的多站账本、Pages Functions 和 Workers 试构建。使用 `node shared/browser/verify.mjs` 运行 Chromium 检查。可以用 CHROMIUM 指定本机可执行文件。
+- 默认洛茜布局的真实表单直接在初始 HTML 里。切到其他皮肤时，coast.js 根据 `template[data-coast-home]` 移动相同节点。修改表单时保留这些位置标记。公共标签由 frontend/coast-label.html 提供。小红书沿用自己的原生布局。
+- 总入口卡片和图标规则从 alljiexi/public/sites.mjs 生成。可单独运行 `node ../alljiexi/scripts/sync-sites.mjs --write`。整个站群同步也会检查这些产物。
+- 季节公告的加载时间由 frontend/season.js 控制，结束后不再发起新请求。活动结束后可以一起清理公告资产、HTML 标记、同步清单和后端的时间判断。
+- 未哈希的公共图片和字体在各站保留一周缓存，更新时同步调整版本或路径。海岸标题字体为 Noto Sans SC 子集，保留字体许可。独立域名继续各自托管资产。

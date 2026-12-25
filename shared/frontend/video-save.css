@@ -1,0 +1,173 @@
+#jx-video-save {
+  --jx-ink: #112f35;
+  --jx-muted: #49656b;
+  --jx-accent: #006c62;
+  --jx-soft: #e8f3f0;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  width: min(368px, calc(100vw - 32px));
+  max-height: calc(100% - 40px);
+  overflow: auto;
+  margin: auto;
+  padding: 24px 22px 14px;
+  border: 1px solid #bfd5d4;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--jx-ink);
+  box-shadow: 0 18px 72px #001b2536;
+  font: 15px/1.55 system-ui, sans-serif;
+  text-align: left;
+  letter-spacing: normal;
+}
+#jx-video-save::backdrop { background: rgb(5 24 30 / 54%); }
+#jx-video-save [hidden] { display: none !important; }
+#jx-video-save .jx-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#jx-video-save strong { color: inherit; font: 700 20px/1.4 system-ui, sans-serif; }
+#jx-video-save .jx-pct { font-size: 18px; font-weight: 650; color: var(--jx-accent); }
+:where(#jx-video-save) .jx-track { margin: 16px 0 9px; }
+.jx-track, .dlprog .track.jx-track, .sheet .jx-track {
+  --jx-stream: linear-gradient(100deg, #146e9d, #008780 60%, #11b59d);
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  height: 12px;
+  border-radius: 12px;
+  overflow: visible;
+  background: #8ca4b539;
+  box-shadow: inset 0 0 0 1px #7092aa30;
+}
+.jx-track > .jx-fill {
+  position: relative;
+  display: block;
+  width: 0;
+  height: 100%;
+  overflow: visible;
+  border-radius: inherit;
+  background: var(--jx-stream);
+}
+@starting-style {
+  .jx-track > .jx-fill:not([aria-valuenow="100"]) { width: 0 !important; }
+}
+.jx-track > .jx-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(110deg,transparent 25%,#ffffff4d,transparent 75%);
+}
+.jx-track > .jx-fill:not([aria-valuenow])::before {
+  width: 100cqw;
+  background-color: var(--jx-haze, #398dba55);
+}
+.jx-track > .jx-fill[aria-valuenow="100"]::before {
+  opacity: 0;
+  transition: opacity .2s var(--jx-fade-delay, .32s);
+}
+.jx-track > .jx-fill[aria-valuenow="100"]:not([data-arriving])::before { animation: none; }
+:root[data-skin="closure"] .jx-track {
+  --jx-stream: linear-gradient(105deg, #7841e7, #7368ff 46%, #13d9ee 94%, #8bfff4);
+  background: #57558a40;
+  box-shadow: inset 0 0 0 1px #9389de60;
+}
+:root[data-skin="closure"] .jx-track > .jx-fill {
+  box-shadow: 0 1px 8px #6c7aff55;
+}
+:root[data-skin="closure"] .jx-track > .jx-fill::after {
+  --jx-frames: 8;
+  --jx-cycle: .68s;
+  background-image: url("/closure-walk.svg");
+}
+:root[data-skin="rossi"] #jx-video-save {
+  --jx-ink: var(--jx-text, #103861);
+  --jx-muted: #496583;
+  --jx-accent: var(--jx-primary, #df293b);
+  --jx-soft: #fff0f1;
+  border-color: #f4d8dd;
+}
+:root[data-skin="rossi"] .jx-track {
+  --jx-stream: linear-gradient(100deg, #ce1731, #f33847 53%, #ff5a63 80%, #ffacaf 94%, #fff);
+  --jx-particle: #ffc0c6;
+  --jx-speck: #ffe6e7;
+  --jx-haze: #fa6c7973;
+  background: linear-gradient(#ffe2e4, #fff6f6);
+  box-shadow: inset 0 0 0 1px #f7b7bd;
+}
+:root[data-skin="rossi"] .jx-track > .jx-fill {
+  box-shadow: inset 0 0 0 1px #db1e3645, 0 1px 7px #ee263d47;
+}
+:root[data-skin="rossi"] .jx-track > .jx-fill::after {
+  --jx-frames: 12;
+  --jx-cycle: .84s;
+  --jx-width: 65px;
+  --jx-edge: 18px;
+  background-image: url("/rossi-walk.svg");
+}
+:root:is([data-skin="closure"], [data-skin="rossi"]) .jx-track:not([hidden]) {
+  margin-top: 88px;
+}
+:root:is([data-skin="closure"], [data-skin="rossi"]) .jx-track > .jx-fill::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: var(--jx-width, 60px);
+  aspect-ratio: 5 / 6;
+  bottom: calc(100% - 1px);
+  left: 100%;
+  left: clamp(var(--jx-edge, 16px), 100%, 100cqw - var(--jx-edge, 16px));
+  margin-left: calc(var(--jx-width, 60px) / -2);
+  background-repeat: no-repeat;
+  background-size: calc(100% * var(--jx-frames)) 100%;
+  --jx-walk: jx-stride var(--jx-cycle) steps(var(--jx-frames)) infinite;
+  animation: var(--jx-walk);
+}
+/* Background percentages use the difference between frame and sheet widths. */
+@keyframes jx-stride {
+  to { background-position-x: calc(100% * var(--jx-frames) / (var(--jx-frames) - 1)); }
+}
+.jx-track > .jx-fill[data-arriving="long"] {
+  --jx-fade-delay: .7s;
+}
+:root:is([data-skin="closure"], [data-skin="rossi"]) .jx-track > .jx-fill[data-arriving]::after {
+  animation: var(--jx-walk), jx-depart .2s var(--jx-fade-delay, .32s) forwards;
+}
+@keyframes jx-depart { to { opacity: 0; transform: translateY(-5px); } }
+:root:is([data-skin="closure"], [data-skin="rossi"]) .jx-fill[aria-valuenow="100"]:not([data-arriving])::after { content: none; }
+:root:is([data-skin="closure"], [data-skin="rossi"]) .jx-track:has(> [aria-valuenow="100"]:not([data-arriving])) {
+  margin-top: 16px;
+  transition: margin-top .22s ease-out;
+}
+.jx-track > .jx-fill[data-paused]::before,
+:root:is([data-skin="closure"], [data-skin="rossi"]) .jx-track > .jx-fill[data-paused]::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .jx-track, .jx-track > .jx-fill, .jx-track > .jx-fill::before, .jx-track > .jx-fill::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .jx-track > .jx-fill[aria-valuenow="100"]::after { display: none; }
+}
+#jx-video-save .jx-size { color: var(--jx-muted); font-size: 13px; overflow-wrap: anywhere; }
+#jx-video-save .jx-pct, #jx-video-save .jx-size { font-variant-numeric: tabular-nums; }
+#jx-video-info { margin: 14px 0 18px; }
+#jx-video-save button {
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin: 8px 0 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--jx-accent);
+  box-shadow: none;
+  color: #fff;
+  font: 600 16px/1.4 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#jx-video-save .jx-share:not([hidden]) + .jx-file { background: var(--jx-soft); color: var(--jx-accent); }
+#jx-video-save .jx-close { background: transparent; color: var(--jx-muted); font-weight: 500; }
+#jx-video-save button:focus-visible { outline: 3px solid #3794e2; outline-offset: 2px; }
+#jx-video-save button:active, #jx-video-save button:disabled { opacity: .7; }

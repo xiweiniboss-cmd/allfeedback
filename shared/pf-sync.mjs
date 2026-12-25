@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const MODULES = [['pf-recorder', './pf-recorder.js'], ['parse-log', './parse-log.js'], ['live-chat', './live-chat.js']];
+const MODULES = [['pf-recorder', './pf-recorder.js'], ['parse-log', './embedded/parse-log.js'], ['live-chat', './embedded/live-chat.js']];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function block(src, name = 'pf-recorder') {
   const re = new RegExp('// ==== ' + esc(name) + ' v\\d+ BEGIN ====[\\s\\S]*?// ==== ' + esc(name) + ' v\\d+ END ====');
@@ -28,6 +28,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       const cur = block(src, name);
       if (!cur) continue;
       found++;
+      // Standalone modules carry site imports and may use a different delivery schema.
+      // Never overwrite them with the embedded Worker variants.
+      if (name !== 'pf-recorder' && !/^function ipLimitKey\(/m.test(src)) {
+        console.error('独立模块不支持分块覆盖，保留现有文件 ' + f);
+        bad++; continue;
+      }
       if (cur === canon[name]) { console.log('一致：' + name + ' ' + f); continue; }
       if (check) { console.error('不一致：' + name + ' ' + f); bad++; continue; }
       src = src.replace(cur, () => canon[name]);

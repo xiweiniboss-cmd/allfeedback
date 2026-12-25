@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeChatEnv, call, login } from './helpers.mjs';
 const read=name=>readFileSync(new URL('../shared/media/'+name,import.meta.url),'utf8');
-const {mediaTask,mediaRanking,monitorMedia,mediaDeadline}=new Function(read('server.js')+'\n'+read('monitor.js')+
-  '\nreturn {mediaTask,mediaRanking,monitorMedia,mediaDeadline};')();
+import { mediaTask, mediaDeadline } from '../shared/media/client.mjs';
+const {mediaRanking,monitorMedia}=new Function(read('../backend/xhs-ranking.js')+'\n'+read('monitor.js')+
+  '\nreturn {mediaRanking,monitorMedia};')();
 const site='xiaohongshu';
 const slot=()=>Math.floor(Date.now()/300000);
 const day=()=>Math.floor((Date.now()+28800000)/86400000);

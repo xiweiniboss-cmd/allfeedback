@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # bash shared/media/release.sh [--publish]. Sibling checkouts, Node 24.
-# DIRECT optionally points at five reviewed direct-upload source trees.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -9,14 +8,22 @@ if [[ $# -gt 1 || ($# -eq 1 && $1 != --publish) ]];then exit 2;fi
 export WRANGLER_SEND_METRICS=false
 declare -A tested
 check_copies(){
-  node "$here/sync.mjs" "$root" ${DIRECT:+"$DIRECT"}
+  node "$here/sync.mjs" "$root"
 }
 check_copies
-node --test "$here/sites.test.mjs"
+node --test "$here/sites.test.mjs" "$here/../backend/sites.test.mjs" "$here/../frontend/sites.test.mjs" "$here/../embedded/workerd.test.mjs"
+for repo in xxiazaibykele bilibilitest; do
+  if [[ -d "$root/$repo" ]]; then
+    echo "Checking $repo"
+    (cd "$root/$repo" && node --test test/*.test.mjs)
+  fi
+done
 for repo in "${repositories[@]}"; do
   cd "$root/$repo"
-  tested[$repo]=$(git rev-parse HEAD)
-  if [[ ${1:-} == --publish ]]; then test -z "$(git status --porcelain)"; fi
+  if [[ ${1:-} == --publish ]]; then
+    tested[$repo]=$(git rev-parse HEAD)
+    test -z "$(git status --porcelain)"
+  fi
   echo "Checking $repo"
   options=()
   if [[ -f test/helpers/offline.mjs ]];then options+=(--import ./test/helpers/offline.mjs);fi
@@ -24,7 +31,10 @@ for repo in "${repositories[@]}"; do
   tests=(test/*.test.mjs test/*.test.js)
   test "${#tests[@]}" -gt 0
   node "${options[@]}" --test "${tests[@]}"
-  if [[ $repo == alljiexi ]];then node --test budget/test/cross-sites.mjs;fi
+  if [[ $repo == alljiexi ]];then
+    node --test budget/test/cross-sites.mjs
+    node "${options[@]}" --test test/paired-chat.mjs
+  fi
   if [[ $repo == insjiexi || $repo == youtubejiexisite ]];then npm run build;fi
 done
 check_copies

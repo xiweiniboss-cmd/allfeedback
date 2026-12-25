@@ -16,7 +16,7 @@
 | `functions/_middleware.js` | 给所有响应加安全头 |
 | `lib/app.js` | 后端逻辑（不在 `public/` 里，不会被当静态文件公开） |
 | `shared/pf-recorder.js` | 解析失败记录器原件（各解析站内嵌同一份，见下文） |
-| `shared/parse-log.js` | 解析记录 + 拉黑检查原件（各解析站内嵌同一份） |
+| `shared/embedded/parse-log.js` | 内嵌版解析记录与拉黑检查 |
 | `shared/parse_log.sql` | D1 `parse_log` 建表语句；`shared/migrations/` 是线上库的变更 |
 | `shared/pf-sync.mjs` | 把 pf-recorder / parse-log 同步到某个站点文件 / 检查是否一致 |
 | `test/` | Node 测试：`npm test` |
@@ -59,7 +59,7 @@ R2 只允许 `fb/` 前缀；附件响应带 `nosniff` 和 `Content-Security-Poli
   记录站点、时间、本站状态码、报错原文（≤160 字，**里面出现的链接也去掉令牌**），以及用户输入的链接（只保留 `v` `p` `id` 这类定位参数，
   `xsec_token`、`share_token`、`sign` 等全部去掉，≤300 字）。不记 IP 和设备。
 - **怎么存**：每次失败往 D1 `parse_log` 表插一行 `ok=0`（建表见 `shared/parse_log.sql`）。**不再写共用的 `FEEDBACK_KV`**，
-  所以不会占 DeepSeek 那个 KV 的写入额度。D1 免费版每天 10 万行写入，失败记录用不了多少；保留 30 天，由微博 Worker 的每日定时任务分批删除。
+  所以不会占 DeepSeek 那个 KV 的写入额度。D1 免费版每天 10 万行写入，失败记录用不了多少；保留 30 天，由 jiexi-maintenance 的每日定时任务分批删除，迁移顺序见微博仓库。
 - **后台统计**：`/api/failures` 对 `parse_log` 做 `GROUP BY 站点 × 北京日期 × 状态码 × 原因`（走 `ts` 索引），原因归类用 `Map` 在服务端做。
 - **不影响解析**：写入在 `waitUntil` 里跑，最多等 10 秒，异常全部吞掉；没绑 D1 就什么都不做。
 - **开关**：站点环境变量 `PARSE_LOG_OFF=1` 时不写。
@@ -85,7 +85,7 @@ if (url.pathname === '/api/parse') return pf.wrap(request, env, ctx, () => handl
 ## 解析记录与拉黑（D1）
 
 - 数据库：D1 `parse_log`（id `70f93ce3-4631-4987-ab6b-54188a73a134`），绑定名 `PARSE_DB`，各解析站**生产环境**和本站都要绑定（预览不绑）。建表见 `shared/parse_log.sql`，线上变更见 `shared/migrations/`。
-- 各解析站 `/api/parse` 外面包一层 `createParseLog('<站点>').wrap(...)`（见 `shared/parse-log.js`），接了它的站不再用 pf-recorder（失败行就是 `ok=0` 的解析记录）：
+- 各解析站 `/api/parse` 外面包一层 `createParseLog('<站点>').wrap(...)`（见 `shared/embedded/parse-log.js`），接了它的站不再用 pf-recorder（失败行就是 `ok=0` 的解析记录）：
   - **最先查黑名单**：IP（IPv6 按 /64）、设备 ID、设备指纹任一命中都返回 403 `{"error":"访问受限"}`，不调上游。名单每个 isolate 缓存 60 秒；
     过期后先用旧名单、在 `waitUntil` 里后台刷新，不让用户等（只有冷启动手里还没名单时等一次，最多 1.5 秒）。D1 不可用时放行。
     被拉黑的请求按命中的名单项每分钟最多记一行（换设备头刷也不会多写）。

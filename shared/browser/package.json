@@ -1,0 +1,7 @@
+{
+  "name": "parsing-sites-browser-check",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node verify.mjs" },
+  "devDependencies": { "playwright": "1.66.1" }
+}
