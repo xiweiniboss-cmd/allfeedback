@@ -35,7 +35,8 @@ export function memR2(init = {}) {
     async get(k, opts) {
       const o = m.get(k);
       if (!o) return null;
-      let data = o.data, range;
+      // workerd can include a whole-object range on an ordinary R2.get().
+      let data = o.data, range = { offset: 0, length: o.data.length };
       if (opts && opts.range) {
         range = opts.range;
         const start = range.suffix !== undefined ? o.data.length - range.suffix : range.offset;

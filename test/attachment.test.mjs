@@ -37,7 +37,9 @@ test('v2 grants are independent of counters, scoped, atomically consumed and pur
   const key = 'chat/ch_12345678/123_abcdef12.png';
   const secret = 'a'.repeat(64);
   const grant = 'alljiexi-file:' + secret + ':GET:' + key + ':';
-  const env = { PARSE_DB: db, FEEDBACK_BUCKET: { get: async () => ({ size: 2, body: 'ok' }) } };
+  const env = { PARSE_DB: db, FEEDBACK_BUCKET: { get: async () => ({
+    size: 2, body: 'ok', range: { offset: 0, length: 2 },
+  }) } };
   const call = version => onRequest({env,request:new Request('https://allfeedback.pages.dev/api/attachment',{
     headers:{Authorization:'Bearer '+secret,'X-Chat-Key':key,...(version ? {'X-Chat-Grant':version} : {})},
   })});
@@ -47,7 +49,9 @@ test('v2 grants are independent of counters, scoped, atomically consumed and pur
   assert.equal(db.db.prepare('SELECT count(*) n FROM chat_attachment_grants').get().n,1);
   assert.equal((await call()).status,403);
   assert.equal((await call('3')).status,403);
-  assert.equal(await (await call('2')).text(),'ok');
+  const full = await call('2');
+  assert.equal(full.headers.get('X-Object-Range'), null);
+  assert.equal(await full.text(),'ok');
   assert.equal((await call('2')).status,403);
   assert.equal(db.db.prepare('SELECT count(*) n FROM chat_attachment_grants').get().n,0);
 });

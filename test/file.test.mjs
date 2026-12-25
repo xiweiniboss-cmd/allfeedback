@@ -32,6 +32,19 @@ test('SVG / HTML 附件强制下载，不在本站渲染', async () => {
   }
 });
 
+test('only an explicit Range yields 206, even for the same full representation', async () => {
+  const { env } = makeEnv();
+  const cookie = await login(env);
+  const path = '/api/file?key=chat/ch_demo_001/v.mp4';
+  for (const explicit of [false, true]) {
+    const r = await call(env, path, { cookie, headers: explicit ? { Range: 'bytes=0-' } : {} });
+    assert.equal(r.status, explicit ? 206 : 200);
+    assert.equal(r.headers.get('Content-Range'), explicit ? 'bytes 0-99/100' : null);
+    assert.equal(r.headers.get('Content-Length'), '100');
+    assert.equal((await r.arrayBuffer()).byteLength, 100);
+  }
+});
+
 test('视频支持 Range 206', async () => {
   const { env } = makeEnv();
   const cookie = await login(env);

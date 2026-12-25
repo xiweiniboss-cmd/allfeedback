@@ -77,7 +77,7 @@ export async function onRequest({ request, env }) {
     'X-Object-Size': String(obj.size), 'X-Object-Type': obj.httpMetadata?.contentType || '',
     'Content-Security-Policy': "default-src 'none'; sandbox",
   });
-  if (obj.range) {
+  if (!metadata && range && obj.range) {
     if ((obj.body?.byteLength ?? obj.body?.size ?? obj.range.length) !== obj.range.length) return reply(503);
     headers.set('X-Object-Range', JSON.stringify(obj.range));
     headers.set('Content-Length', String(obj.range.length));
