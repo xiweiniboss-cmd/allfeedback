@@ -115,6 +115,27 @@ for(const [site,path] of Object.entries(sites)) {
     assert.equal(count('chat_sessions'),0);
   });
   if (site==='ins' || site==='tiktok') continue;
+  test(site+' rechecks blocks on send and keeps the last denial during a D1 read failure', async t=>{
+    const {db,send,count}=setup(t,handler);
+    db.db.prepare("INSERT INTO blocklist(type,value,created_at) VALUES('fp',?,1)").run(fp);
+    assert.equal((await send()).status,403);
+    db.db.exec('DELETE FROM blocklist');
+    const prepare=db.prepare.bind(db);
+    let failedReads=0;
+    db.prepare=sql=>{
+      if (/FROM blocklist/i.test(sql)) {
+        failedReads++;
+        throw new Error('read unavailable');
+      }
+      return prepare(sql);
+    };
+    assert.equal((await send()).status,403);
+    assert.ok(failedReads>0);
+    assert.equal(count('chat_sessions'),0);
+    db.prepare=prepare;
+    assert.equal((await send()).status,200);
+    assert.equal(count('chat_messages'),1);
+  });
   test(site+' registers stale blocklist refresh with the current request for messages and files',async t=>{
     const {db,get,tasks}=setup(t,handler);
     let time=Date.now();

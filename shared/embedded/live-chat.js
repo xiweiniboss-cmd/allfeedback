@@ -184,8 +184,8 @@ function createLiveChat(site, opts = {}) {
     let cache = blockCaches.get(db);
     if (!cache) blockCaches.set(db, cache = new Map());
     const key = JSON.stringify([ip,dev,f]);
-    const hit = cache.get(key);
-    if (!sending && hit && hit.until > now()) return hit.blocked;
+    // Sends always query D1. Keep only the last known decision for read failures.
+    const lastKnown = cache.get(key);
     let timer;
     try {
       const query = db.prepare('SELECT 1 AS hit FROM blocklist WHERE ' + conditions.join(' OR ') + ' LIMIT 1').bind(...values).first();
@@ -194,10 +194,10 @@ function createLiveChat(site, opts = {}) {
       })]);
       const blocked = !!row?.hit;
       if (cache.size >= 1024) cache.delete(cache.keys().next().value);
-      cache.set(key, {blocked,until:now()+60000});
+      cache.set(key, blocked);
       return blocked;
     } catch {
-      return hit?.blocked || false;
+      return lastKnown ?? false;
     } finally { clearTimeout(timer); }
   }
 
@@ -391,7 +391,7 @@ function createLiveChat(site, opts = {}) {
     }
 
     const ownOrigin = new URL(request.url).origin;
-    let sid = '', token = request.headers.get('X-Chat-Token') || '', body = '', page = '', deviceId = '', file = null;
+    let sid, token = request.headers.get('X-Chat-Token') || '', body, page, deviceId, file = null;
     let tsToken = request.headers.get('X-Turnstile-Token') || '';
     if (isMultipart) {
       let form;
@@ -505,7 +505,7 @@ function createLiveChat(site, opts = {}) {
       }
     }
 
-    let msgId = 0;
+    let msgId;
     try {
       const insert = db.prepare(
         "INSERT INTO chat_messages (session_id, sender, body, att_key, att_type, att_name, att_size, created_at) VALUES (?, 'user', ?, ?, ?, ?, ?, ?) RETURNING id"

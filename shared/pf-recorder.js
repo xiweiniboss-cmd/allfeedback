@@ -86,7 +86,7 @@ function pfFlag(v) {
 // 预览部署：Pages 的 <哈希或分支>.<项目>.pages.dev（生产是 <项目>.pages.dev 或自定义域名）
 function pfIsPreview(request, env) {
   if (env && pfFlag(env.PARSE_ON_PREVIEW)) return false;
-  let h = '';
+  let h;
   try { h = new URL(request.url).hostname.toLowerCase(); } catch { return false; }
   return /\.pages\.dev$/.test(h) && h.split('.').length > 3;
 }

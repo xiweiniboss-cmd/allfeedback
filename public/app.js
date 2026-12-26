@@ -56,8 +56,6 @@
     paw: 'M8 14q4-7 8 0c6 6 1 8-2 7q-2-1-4 0c-3 1-8-1-2-7zM4 8a1.6 2.4 0 1 1-.1 0zM9 3a1.6 2.4 0 1 1-.1 0zM15 3a1.6 2.4 0 1 1-.1 0zM20 8a1.6 2.4 0 1 1-.1 0z',
     refresh: 'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6',
     logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
-    sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42',
-    moon: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z',
     search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
     inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
     alert: 'M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z',
@@ -107,16 +105,12 @@
     var e = $('toast'); e.textContent = t; e.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(function () { e.hidden = true; }, 2400);
   }
-  var TZ = 'Asia/Shanghai';
   function fmtDateTime(ms) {
     if (!ms) return '';
     return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
   }
   function fmtAbs(ms) {
     return fmtDateTime(ms);
-  }
-  function fmtHM(ms) {
-    return new Date(ms).toLocaleString('zh-CN', { hour12: false, timeZone: TZ, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
   function fmtRel(ms) {
     var d = (Date.now() - ms) / 1000;
@@ -177,7 +171,7 @@
     var ta = el('textarea'); ta.value = text; ta.setAttribute('readonly', '');
     ta.className = 'clip-ta';
     document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
-    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    var ok; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     ta.remove();
     return ok;
   }
@@ -450,7 +444,7 @@
     loginBusy = true;
     var btn = $('loginBtn'); btn.disabled = true; btn.textContent = ''; btn.appendChild(el('span', 'spin')); btn.appendChild(el('span', null, '验证中…'));
     $('loginErr').textContent = '';
-    var tsTok = '';
+    var tsTok;
     try {
       tsTok = await loginTs.getToken();
     } catch (ve) {
@@ -483,9 +477,9 @@
   }
 
   /* ---------- 通用组件 ---------- */
-  function kpi(label, value, sub, ico, tone) {
+  function kpi(label, value, sub, ico) {
     var c = el('div', 'kpi');
-    var i = el('div', 'kpi-ico' + (tone ? ' ' + tone : '')); i.appendChild(icon(ico)); c.appendChild(i);
+    var i = el('div', 'kpi-ico'); i.appendChild(icon(ico)); c.appendChild(i);
     var b = el('div');
     b.appendChild(el('div', 'kpi-label', label));
     if (value === null) b.appendChild(el('div', 'skel'));
@@ -693,7 +687,7 @@
     if (!state.authed || !m || !m.attKey) return;
     var epoch = state.authEpoch;
     if (btn) btn.disabled = true;
-    var st = 0;
+    var st;
     try {
       var r = await fetch(chatFileUrl(m, false), { credentials: 'same-origin', cache: 'no-store', headers: { Range: 'bytes=0-0' } });
       // 探测只看状态码，取消响应流失败也不应阻塞下载或影响 401 处理。

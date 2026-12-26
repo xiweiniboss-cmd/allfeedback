@@ -327,18 +327,6 @@ svg.ico {
   border-radius: 8px;
 }
 
-.icon-btn.ok-on {
-  color: var(--ok);
-  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
-  background: var(--ok-soft);
-  box-shadow: none;
-}
-
-.icon-btn.ok-on:hover {
-  background: color-mix(in srgb, var(--ok) 18%, transparent);
-  color: var(--ok);
-}
-
 .icon-btn.danger:hover {
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 40%, transparent);
@@ -856,24 +844,6 @@ svg.ico {
   height: 19px;
 }
 
-.kpi-ico.warn {
-  background: var(--warn-soft);
-  color: var(--warn);
-  border-color: color-mix(in srgb, var(--warn) 18%, transparent);
-}
-
-.kpi-ico.ok {
-  background: var(--ok-soft);
-  color: var(--ok);
-  border-color: color-mix(in srgb, var(--ok) 18%, transparent);
-}
-
-.kpi-ico.pink {
-  background: var(--pink-soft);
-  color: var(--pink);
-  border-color: color-mix(in srgb, var(--pink) 18%, transparent);
-}
-
 .kpi:nth-child(2) .kpi-val {
   color: var(--danger);
 }
@@ -989,15 +959,6 @@ svg.ico {
 .chart .axis.today {
   fill: var(--primary);
   font-weight: 700;
-}
-
-.chart .col {
-  fill: transparent;
-  transition: fill 0.14s ease;
-}
-
-.chart .col.on {
-  fill: color-mix(in srgb, var(--primary) 9%, transparent);
 }
 
 .chart .seg {
@@ -1261,14 +1222,6 @@ svg.ico {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
-.tool-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-  max-width: 100%;
-}
-
 .seg {
   display: inline-flex;
   padding: 3px;
@@ -1323,73 +1276,12 @@ svg.ico {
 }
 
 /* ========== 反馈信笺卡片 ========== */
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-}
-
-.fb {
-  position: relative;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 21px 25px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  box-shadow: var(--shadow-sm), var(--inset-hi);
-  transition: box-shadow 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease), opacity 0.2s var(--ease);
-  animation: in 0.24s var(--ease);
-}
-
-.fb::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 20px;
-  bottom: 20px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--c, var(--primary));
-  opacity: 0.72;
-  transition: opacity 0.2s ease;
-}
-
-.fb:hover {
-  box-shadow: var(--shadow), var(--inset-hi);
-  border-color: var(--line-2);
-  transform: translateY(-1px);
-}
-
-.fb:hover::before {
-  opacity: 1;
-}
-
-.fb.done {
-  opacity: 0.74;
-}
-
-.fb.done::before {
-  opacity: 0.24;
-}
-
-.fb.done:hover {
-  opacity: 1;
-}
 
 @keyframes in {
   from {
     opacity: 0;
     transform: translateY(6px);
   }
-}
-
-.fb-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 .chip {
@@ -1427,21 +1319,6 @@ svg.ico {
   border: 1px solid var(--line);
 }
 
-.chip.st-open {
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-weight: 600;
-}
-
-.chip.st-open::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent);
-}
-
 .chip.st-done {
   background: var(--ok-soft);
   color: var(--ok);
@@ -1460,19 +1337,6 @@ svg.ico {
 .fb-time b {
   color: var(--text-2);
   font-weight: 600;
-}
-
-.fb-msg {
-  font-size: 14.5px;
-  line-height: 1.78;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--text);
-}
-
-.fb-msg.empty {
-  color: var(--muted);
-  font-style: italic;
 }
 
 .fb-link {
@@ -1529,153 +1393,6 @@ svg.ico {
 }
 
 /* 附件缩略图 */
-.atts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.att {
-  display: block;
-  width: 98px;
-  height: 98px;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid var(--line-2);
-  background: var(--surface-2);
-  position: relative;
-}
-
-.att img, .att video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.28s var(--ease);
-}
-
-a.att:hover img {
-  transform: scale(1.05);
-}
-
-.att.file {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 11px;
-  text-decoration: none;
-  padding: 8px;
-  text-align: center;
-  word-break: break-all;
-}
-
-.att.video-box {
-  width: 216px;
-  height: 128px;
-  background: #14110e;
-}
-
-.att.video-box video {
-  object-fit: contain;
-}
-
-.att-tag {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  background: rgba(34, 26, 18, 0.76);
-  backdrop-filter: blur(6px);
-  color: #fdf8ee;
-  font-size: 10.5px;
-  padding: 2px 7px;
-  border-radius: 6px;
-}
-
-.att-item {
-  position: relative;
-  flex: none;
-}
-
-.att-dl {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 248, 232, 0.24);
-  background: rgba(34, 26, 18, 0.72);
-  color: #fdf8ee;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: background 0.15s ease, transform 0.12s ease;
-}
-
-.att-dl:hover {
-  background: rgba(34, 26, 18, 0.92);
-}
-
-.att-dl:active {
-  transform: scale(0.94);
-}
-
-.att-dl:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.att-dl svg.ico {
-  width: 14px;
-  height: 14px;
-}
-
-.att-missing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 8px;
-  text-align: center;
-  color: var(--muted);
-  background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, var(--bg) 8px 16px);
-  border-style: dashed;
-  border-color: var(--line-2);
-}
-
-.att-missing svg.ico {
-  width: 20px;
-  height: 20px;
-  color: var(--danger);
-  opacity: 0.8;
-}
-
-.att-missing .am-t {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-
-.att-missing .am-n {
-  font-size: 10.5px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.missing .att-dl {
-  background: var(--surface);
-  color: var(--muted);
-  border-color: var(--line-2);
-}
 
 /* 卡片底部纸质小按钮 */
 .act-btn {
@@ -1836,10 +1553,6 @@ a.att:hover img {
 .more {
   text-align: center;
   margin-top: 18px;
-}
-
-#listNote {
-  margin-top: 12px;
 }
 
 /* ========== 弹窗与轻量提示 ========== */
@@ -2448,10 +2161,6 @@ a.pl-title:hover {
   .search {
     flex-basis: 100%;
   }
-  .tool-row {
-    width: 100%;
-    gap: 6px;
-  }
   .seg button {
     padding: 0 9px;
     font-size: 12.5px;
@@ -2462,22 +2171,8 @@ a.pl-title:hover {
     padding: 0 8px 0 10px;
     font-size: 13px;
   }
-  .fb {
-    padding: 16px 16px 14px;
-  }
   .fb-time, .pf-row .fb-time, .pl-row .fb-time {
     margin-left: 0;
-    width: 100%;
-  }
-  .att {
-    width: 84px;
-    height: 84px;
-  }
-  .att.video-box {
-    width: 100%;
-    height: 180px;
-  }
-  .att-item.is-video {
     width: 100%;
   }
   .fb-actions {
@@ -2545,7 +2240,6 @@ a.pl-title:hover {
 .pl-area { fill:var(--primary-soft); }
 .pl-line { fill:none; stroke:var(--primary); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
 .pl-line.pl-fail { stroke:var(--warn); stroke-width:2; stroke-dasharray:4 4; }
-
 
 /* ========== 在线对话后台 ========== */
 .tab-badge {

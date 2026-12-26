@@ -142,7 +142,7 @@ function plFlag(v) {
 }
 function plIsPreview(request, env) {
   if (env && plFlag(env.PARSE_ON_PREVIEW)) return false;
-  let h = '';
+  let h;
   try { h = new URL(request.url).hostname.toLowerCase(); } catch { return false; }
   return /\.pages\.dev$/.test(h) && h.split('.').length > 3;
 }
@@ -239,7 +239,7 @@ function createParseLog(site, opts) {
   }
   const blockedResponse = () => plJson({ ok: false, code: -1, error: PL_BLOCK_MSG, msg: PL_BLOCK_MSG }, 403);
   async function check(request, env, ctx) {
-    let hit = '';
+    let hit;
     try { hit = await blockedBy(env, ctx, plIp(request), plDevice(request), plFp(request)); } catch { hit = ''; }
     return hit;
   }

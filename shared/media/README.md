@@ -44,3 +44,9 @@ shared/embedded 下的聊天和解析记录模块面向六个内嵌脚本的站�
 - 总入口卡片和图标规则从 alljiexi/public/sites.mjs 生成。可单独运行 `node ../alljiexi/scripts/sync-sites.mjs --write`。整个站群同步也会检查这些产物。
 - 季节公告的加载时间由 frontend/season.js 控制，结束后不再发起新请求。活动结束后可以一起清理公告资产、HTML 标记、同步清单和后端的时间判断。
 - 未哈希的公共图片和字体在各站保留一周缓存，更新时同步调整版本或路径。海岸标题字体为 Noto Sans SC 子集，保留字体许可。独立域名继续各自托管资产。
+
+## Pages 静态发布范围
+
+抖音、快手、小红书、B 站和 TikTok 的构建命令为 `node build-pages.mjs`，输出目录为 `dist`，项目根目录不变。构建脚本来自 `shared/frontend/build-pages.mjs`。新增公开资源时更新这里的清单并运行同步检查。部署时单独打包 TikTok 根目录的 `functions/` 及其依赖，另外四站在输出目录保留 `_worker.js`。测试、夹具、开发文档和服务端模块留在仓库。使用 `node --test shared/frontend/sites.test.mjs` 检查重复构建和发布内容。
+
+X 站与旧版 B 站分别维护自己的皮肤加载脚本。旧版 B 站也单独维护 `skins.css` 和 `closure-motion.js`。共享同步会跳过这些文件和该站未使用的静态背景、桌宠图片。源仓库未包含这两个直传站时，检查会跳过对应快照。

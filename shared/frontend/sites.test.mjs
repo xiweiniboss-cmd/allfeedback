@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync,existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { createContext,runInContext } from 'node:vm';
 const root=new URL('../../../',import.meta.url);
 const sites=['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexitest','youtubejiexisite',
@@ -25,11 +28,19 @@ for(const entry of sites) {
     assert.doesNotMatch(html+css,/press-anim-v2|coast-breeze\.svg|rossi-(?:motion|mobile)\.mp4|coast-surf/);
     assert.match(css,/@keyframes spin\b/);
     if(entry!=='bilibilitest/public')asset('closure-pet.webp');
+    if(entry==='bilibilitest/public'){
+      // Legacy B mounts the renderer on .page and only uses the title font.
+      for(const file of ['closure.webp','rossi-pet.svg','fonts/jx-pixel.woff2','fonts/orbitron-900.woff2',
+        'fonts/ibm-plex-mono-400.woff2','fonts/ibm-plex-mono-500.woff2','fonts/noto-serif-sc-500.woff2']){
+        assert.equal(existsSync(new URL(file,base)),false,file);
+      }
+    }
     if(entry==='xxiazaibykele'){
       assert.doesNotMatch(html,/christmas-2026|data-holiday|downloadModal|corsproxy\.io|AllOrigins/i);
       for(const file of ['christmas-2026.js','style.css'])assert.ok(!existsSync(new URL(file,base)),file);
       // Without a root 404, Pages serves index.html as a 200 for removed assets.
       assert.match(read('build.mjs'),/'404\.html'/);
+      assert.match(read('build.mjs'),/'rossi-click\.js'/);
       assert.match(read('404.html'),/<a href="\/"/);
       assert.match(html,/复制直链/);
     }
@@ -71,5 +82,35 @@ for(const entry of sites) {
     assert.equal(reads,1);
     for(let n=0;n<20&&!context.jxDeviceFp;n++)await new Promise(resolve=>setTimeout(resolve,5));
     assert.match(context.jxParseHeaders()['X-Device-Fp'],/^[a-f0-9]{32}$/);
+  });
+}
+
+for (const name of ['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexitest',
+  'xiaohongshuqushuiyintest','Tiktokshipingjiexitest']) {
+  test(name+' Pages build keeps server modules, fixtures and tooling out of public assets', t=>{
+    const tmp=mkdtempSync(join(tmpdir(),'site-assets-'));
+    t.after(()=>rmSync(tmp,{recursive:true,force:true}));
+    cpSync(new URL(name+'/',root),tmp,{
+      recursive:true,
+      filter:path=>!basename(path).startsWith('.') && !['node_modules','dist'].includes(basename(path)),
+    });
+    writeFileSync(join(tmp,'unlisted.js'),'/* private */');
+    const build=()=>execFileSync(process.execPath,['build-pages.mjs'],{cwd:tmp});
+    build();
+    const out=join(tmp,'dist');
+    writeFileSync(join(out,'stale.js'),'/* previous deployment */');
+    build();
+    const files=readdirSync(out);
+    for(const f of ['functions','lib','test','HARDENING.md','README.md','build-pages.mjs','unlisted.js','stale.js']){
+      assert.ok(!files.includes(f),f);
+    }
+    const functions=name==='Tiktokshipingjiexitest';
+    assert.equal(files.includes('_worker.js'),!functions);
+    const required=['index.html','_headers','rossi-click.js','closure-motion.js','skins.js','coast.css',
+      'fonts/coast-title.woff','fonts/OFL-NotoSansSC.txt','video-save.js','pet-chat.js'];
+    if(functions) required.push('app.js','history.js','media-hosts.js');
+    else required.push('_worker.js');
+    if(name!=='xiaohongshuqushuiyintest') required.push('coast.js');
+    for(const f of required)assert.deepEqual(readFileSync(join(out,f)),readFileSync(join(tmp,f)),f);
   });
 }

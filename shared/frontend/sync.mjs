@@ -8,6 +8,11 @@ const write = process.argv.includes('--write');
 const paths = ['alljiexi/public','insjiexi/public','weibojiexiceshi/public',
   'bilibilishipinjiexitest','douyinqushuiyintest','kuaishoujiexi','xiaohongshuqushuiyintest',
   'youtubejiexisite','Tiktokshipingjiexitest','xxiazaibykele','bilibilitest/public'];
+const pagesBuild = new Set(['douyinqushuiyintest','bilibilishipinjiexitest','kuaishoujiexi',
+  'xiaohongshuqushuiyintest','Tiktokshipingjiexitest']);
+// Direct uploads own their loaders. Legacy B uses a separate renderer and CSS,
+// with no hero background or pet. Never overwrite these variants on --write.
+const legacyOnly = new Set(['closure-motion.js', 'skins.css', 'closure.webp', 'rossi-pet.svg']);
 let changed = 0;
 function save(name,data) {
   const target = resolve(root,name);
@@ -43,7 +48,10 @@ for (const path of paths) {
   if (!notes && !directory) files.push('coast.css','skins.js');
   if (['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexitest','Tiktokshipingjiexitest',
     'xxiazaibykele','bilibilitest/public'].includes(path)) files.push('skins.css');
+  if (pagesBuild.has(path)) files.push('build-pages.mjs');
   for (const name of files) {
+    if (snapshot && name==='skins.js') continue;
+    if (path==='bilibilitest/public' && legacyOnly.has(name)) continue;
     const source=name==='video-save.js'?'../media/video-save.js':name==='pet-chat.js'?'../pet-chat.js':name;
     let data=name==='skins.js'?skins:readFileSync(resolve(base,source));
     if (name==='video-save.js' && snapshot) {

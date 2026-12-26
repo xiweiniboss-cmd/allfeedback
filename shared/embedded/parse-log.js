@@ -101,12 +101,12 @@ function plCleanUrl(text) {
   return m ? plCleanOne(m[0]) : '';
 }
 // 失败原因里出现的链接也去掉令牌（上游报错经常把请求地址连同令牌一起带出来）
-function plScrub(text, max) {
+function plScrub(text) {
   const s = String(text == null ? '' : text).replace(PL_URL_RE, (m) => {
     const tail = (m.match(/[),.;!?\]}>»」』】，。；：？！）、]+$/) || [''])[0];
     return (plCleanOne(m) || '[链接]') + tail;
   });
-  return s.replace(/\s+/g, ' ').trim().slice(0, max || 160);
+  return s.replace(/\s+/g, ' ').trim().slice(0, 160);
 }
 async function plInput(request) {
   const u = new URL(request.url);
@@ -124,7 +124,7 @@ function plFlag(v) {
 }
 function plIsPreview(request, env) {
   if (env && plFlag(env.PARSE_ON_PREVIEW)) return false;
-  let h = '';
+  let h;
   try { h = new URL(request.url).hostname.toLowerCase(); } catch { return false; }
   return /\.pages\.dev$/.test(h) && h.split('.').length > 3;
 }
@@ -221,7 +221,7 @@ function createParseLog(site, opts) {
   }
   const blockedResponse = () => plJson({ ok: false, code: -1, error: PL_BLOCK_MSG, msg: PL_BLOCK_MSG }, 403);
   async function check(request, env, ctx) {
-    let hit = '';
+    let hit;
     try { hit = await blockedBy(env, ctx, plIp(request), plDevice(request), plFp(request)); } catch { hit = ''; }
     return hit;
   }
@@ -281,6 +281,6 @@ function createParseLog(site, opts) {
     } catch {}
     return resp;
   }
-  return { wrap, guard, isBlocked, write, _cache: cache };
+  return { wrap, guard, isBlocked };
 }
 // ==== parse-log v3 END ====
