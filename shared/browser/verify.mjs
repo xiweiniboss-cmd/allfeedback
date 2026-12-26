@@ -17,7 +17,10 @@ async function exercise(folder,expired) {
   const directory=resolve(root,folder);
   const legacy=folder.startsWith('bilibilitest');
   const snapshot=legacy || folder==='xxiazaibykele';
-  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const page=await browser.newPage({
+    viewport:{width:390,height:844},
+    deviceScaleFactor:folder==='alljiexi/public'?2:1
+  });
   const errors=[], requests=[];
   const csp=readFileSync(resolve(directory,'_headers'),'utf8').match(/Content-Security-Policy: (.*)/i)?.[1];
   page.setDefaultTimeout(8000);
@@ -87,8 +90,13 @@ async function exercise(folder,expired) {
       await form.click();
       await page.waitForFunction(()=>{
         const sprite=document.querySelector('.cl-pixel-click');
-        return sprite && getComputedStyle(sprite).pointerEvents==='none'
-          && sprite.getContext('2d').getImageData(0,0,sprite.width,sprite.height).data.some(Boolean);
+        if (!sprite) return false;
+        const ctx=sprite.getContext('2d');
+        return getComputedStyle(sprite).pointerEvents==='none'
+          && !ctx.imageSmoothingEnabled
+          && sprite.width===sprite.offsetWidth*Math.min(devicePixelRatio,2)
+          && sprite.height===sprite.offsetHeight*Math.min(devicePixelRatio,2)
+          && ctx.getImageData(0,0,sprite.width,sprite.height).data.some(Boolean);
       });
       assert.equal(await page.locator('.cl-pixel-click[aria-hidden=true]').count(),1);
       assert.ok(await field.evaluate(el=>document.activeElement===el));
