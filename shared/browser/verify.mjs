@@ -80,10 +80,23 @@ async function exercise(folder,expired) {
       assert.ok(await field.isVisible(),'Form is visible in '+name);
     };
     if(!expired && !legacy) {
+      const walk=page.waitForResponse(origin+'/closure-walk.svg');
       await change('closure');
       await page.waitForSelector('#cl-motion-stage.cl-live',{state:'attached'});
+      assert.equal(await (await walk).finished(),null);
+      await form.click();
+      await page.waitForFunction(()=>{
+        const sprite=document.querySelector('.cl-pixel-click');
+        return sprite && getComputedStyle(sprite).pointerEvents==='none'
+          && sprite.getContext('2d').getImageData(0,0,sprite.width,sprite.height).data.some(Boolean);
+      });
+      assert.equal(await page.locator('.cl-pixel-click[aria-hidden=true]').count(),1);
+      assert.ok(await field.evaluate(el=>document.activeElement===el));
       const gl=await page.evaluateHandle(()=>document.querySelector('#cl-motion-actor').getContext('webgl'));
       await change('paper');
+      await page.waitForSelector('.cl-pixel-click',{state:'detached'});
+      await form.click();
+      assert.equal(await page.locator('.cl-pixel-click').count(),0);
       await page.waitForFunction(ctx=>ctx.isContextLost(),gl);
       await gl.dispose();
       await change('closure');

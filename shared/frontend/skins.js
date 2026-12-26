@@ -6,7 +6,7 @@
   if (now >= Date.parse('2026-12-25T00:00:00+08:00')) root.classList.add('holiday-active');
   document.addEventListener('DOMContentLoaded', () => {
     const script = document.createElement('script');
-    script.src = '/christmas-2026.js?v=3';
+    script.src = '/christmas-2026.js?v=4';
     script.onerror = () => root.classList.remove('holiday-active');
     document.head.appendChild(script);
   }, {once:true});
@@ -25,7 +25,7 @@
     theme.content = colors.get(root.dataset.skin);
     if (root.dataset.skin === 'closure' && document.readyState !== 'loading' && !motion) {
       motion = document.createElement('script');
-      motion.src = '/closure-motion.js';
+      motion.src = '/closure-motion.js?v=pixel1';
       motion.onerror = () => { motion.remove(); motion = null; };
       document.head.appendChild(motion);
     }
