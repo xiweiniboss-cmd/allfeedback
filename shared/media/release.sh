@@ -11,7 +11,7 @@ check_copies(){
   node "$here/sync.mjs" "$root"
 }
 check_copies
-node --test "$here/sites.test.mjs" "$here/../backend/sites.test.mjs" "$here/../frontend/sites.test.mjs" "$here/../embedded/workerd.test.mjs"
+node --test "$here/sites.test.mjs" "$here/../backend/sites.test.mjs" "$here/../frontend/sites.test.mjs" "$here/../embedded/workerd.test.mjs" "$here/../embedded/chat.test.mjs"
 for repo in xxiazaibykele bilibilitest; do
   if [[ -d "$root/$repo" ]]; then
     echo "Checking $repo"

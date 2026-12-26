@@ -12,7 +12,9 @@ for(const entry of sites) {
   const read=file=>readFileSync(new URL(file,base),'utf8');
   test(entry+' resolves local scripts, poster assets and fonts without idle video',()=>{
     const html=read('index.html');
-    const css=read('coast.css')+read('skins.css')+(existsSync(new URL('jiexi.css',base))?read('jiexi.css'):'');
+    const coast=read('coast.css');
+    const jiexi=existsSync(new URL('jiexi.css',base))?read('jiexi.css'):'';
+    const css=coast+read('skins.css')+jiexi;
     const asset=raw=>{
       if (/^(?:https?:|data:|#|\/\/)/i.test(raw))return;
       const path=raw.replace(/^\//,'').split(/[?#]/)[0];
@@ -23,7 +25,29 @@ for(const entry of sites) {
     assert.doesNotMatch(html+css,/press-anim-v2|coast-breeze\.svg|rossi-(?:motion|mobile)\.mp4|coast-surf/);
     assert.match(css,/@keyframes spin\b/);
     if(entry!=='bilibilitest/public')asset('closure-pet.webp');
-    if(entry==='xxiazaibykele')assert.doesNotMatch(html,/christmas-2026|downloadModal/);
+    if(entry==='xxiazaibykele'){
+      assert.doesNotMatch(html,/christmas-2026|data-holiday|downloadModal|corsproxy\.io|AllOrigins/i);
+      for(const file of ['christmas-2026.js','style.css'])assert.ok(!existsSync(new URL(file,base)),file);
+      // Without a root 404, Pages serves index.html as a 200 for removed assets.
+      assert.match(read('build.mjs'),/'404\.html'/);
+      assert.match(read('404.html'),/<a href="\/"/);
+      assert.match(html,/复制直链/);
+    }
+    if(entry==='kuaishoujiexi'){
+      assert.doesNotMatch(jiexi,/#(?:parseBtn|dlBtn|saveBtn)\b|\.(?:dlprog|prevstate)\b/);
+      assert.match(jiexi,/#btnParse\b/);
+      assert.match(jiexi,/\.jxh-head\b/);
+      assert.doesNotMatch(jiexi,/^\s*\.err\s*\{[^}]*display:\s*none/m,'Keep #toast.show.err visible');
+    }
+    if(entry==='insjiexi/public'){
+      assert.doesNotMatch(jiexi,/#saveBtn\b|\.(?:jxh|dlprog|loading|is-land)\b/);
+      assert.match(jiexi,/#parseBtn:disabled\b/);
+    }
+    assert.doesNotMatch(coast,/\{\s*\}/);
+    if(coast.includes('coast-title.woff')){
+      assert.match(read('fonts/FONT-NOTICE.md'),/coast-title\.woff[\s\S]*OFL-NotoSansSC\.txt/);
+      assert.match(read('fonts/OFL-NotoSansSC.txt'),/Copyright .*Adobe[\s\S]*SIL Open Font License, Version 1\.1/);
+    }
     for (const img of ['closure-actor.webp','closure-plate.webp']) {
       const b=readFileSync(new URL(img,base));
       assert.equal(b.subarray(8,12).toString(),'WEBP');

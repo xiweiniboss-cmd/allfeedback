@@ -40,6 +40,7 @@ async function exercise(folder,expired) {
       const u=new URL(route.request().url());
       if(u.origin!==origin) return route.abort();
       requests.push(u.pathname);
+      if(u.pathname==='/api/chat/status')return route.fulfill({json:{ok:true,humanRequired:false}});
       if(u.pathname.startsWith('/api/')) return route.fulfill({json:{
         ok:true,success:true,status:'ok',limit:20,remaining:20,used:0,items:[]
       }});
@@ -95,6 +96,23 @@ async function exercise(folder,expired) {
     assert.equal(await page.locator('.work-card textarea,textarea.coast-entry').count(),1);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth<=1));
     assert.ok(!requests.some(q=>q.endsWith('.mp4')||q.includes('breeze')||q==='/api/parse'||q.endsWith('interact.webp')));
+    if(folder==='kuaishoujiexi'){
+      await form.fill('无效链接');
+      await page.locator('#btnParse').click();
+      await page.locator('#toast.show.err').waitFor({state:'visible'});
+    }
+    if(folder==='Tiktokshipingjiexitest'){
+      // Exercise pet-chat.js in a real module page with local, intercepted POSTs.
+      await page.waitForFunction(()=>window.jxParseHeaders?.()['X-Device-Fp']);
+      await page.locator('#clOpenChatBtn').evaluate(el=>el.click());
+      await page.locator('#clChatInput').fill('本地对话请求头检查');
+      const sending=page.waitForRequest(origin+'/api/chat/send');
+      await page.locator('#clChatSendBtn').click();
+      const sent=await sending;
+      const fp=sent.headers()['x-device-fp'];
+      assert.match(fp || '',/^[0-9a-f]{32}$/, 'Chat POST should include the module fingerprint');
+      assert.equal(fp,await page.evaluate(()=>window.jxParseHeaders()['X-Device-Fp']));
+    }
     assert.deepEqual(errors,[]);
     console.log(folder,expired?'expired / saved theme':'initial / CLS '+init.shift.toFixed(4),'OK');
   } finally { await page.close(); }

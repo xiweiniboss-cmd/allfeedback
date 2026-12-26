@@ -32,7 +32,7 @@ shared/media/parse-fetch.js 负责解析去重和续签，shared/media/disk.js �
 
 在十个同级仓库中执行 `node --test allfeedback/shared/media/sites.test.mjs` 可独立检查九站入口。该检查已加入 release.sh。同步脚本维护共享副本，页面接入和验证门禁仍由各站维护。审核时同时检查站点脚本的版本引用。
 
-shared/embedded 下的聊天和解析记录模块面向六个内嵌脚本的站点。它们依赖各站的 ipLimitKey 和原有聊天表结构。小红书通过 trace 传入失败信息，微博通过 isPreview 传入 Workers 预览域判断。不要用旧 pf-sync.mjs 把带有独立导入或其他表结构的模块直接覆盖进去。
+shared/embedded 下的聊天和解析记录模块面向六个内嵌脚本的站点。它们依赖各站的 ipLimitKey 和原有聊天表结构。小红书通过 trace 传入失败信息，微博通过 isPreview 传入 Workers 预览域判断。TikTok 与 Instagram 只同步 `shared chat write` 标记内的写入流程。首条消息、建会话和摘要更新由 D1 一次提交，附件写入失败不会建会话。运行 `node --test shared/embedded/chat.test.mjs` 可检查八站失败回滚与附件保护。不要用旧 pf-sync.mjs 把带有独立导入或其他表结构的模块直接覆盖进去。
 
 微博的全站定时任务已迁入独立配置。请先按微博仓库的说明切换定时任务。遗留 B 站和 X 的本地快照独立于 GitHub 发布列表，参加本地检查与测试。
 

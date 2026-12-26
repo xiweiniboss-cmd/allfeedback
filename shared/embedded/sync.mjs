@@ -1,5 +1,5 @@
 // The single-file targets use ipLimitKey and the original chat schema.
-// Standalone modules use separate imports and must not be overwritten.
+// TikTok and Instagram retain their imports, verification and cache handling.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,20 @@ for (const repo of targets) {
     if(next.match(pattern)?.length!==1 || !source.match(pattern)) throw Error('Invalid '+name+' boundaries: '+repo);
     next=next.replace(pattern,()=>source);
   }
+  if(next===prior)continue;
+  if(process.argv.includes('--write'))writeFileSync(path,next);
+  else { console.error('drift',path); process.exitCode=1; }
+}
+
+// Only the storage path is shared with the two standalone chat implementations.
+const writeBlock=/^    \/\/ BEGIN shared chat write$[\s\S]*?^    \/\/ END shared chat write$/gm;
+const canonical=modules.find(m=>m.name==='live-chat').source.match(writeBlock);
+if(canonical?.length!==1)throw Error('Invalid shared chat write boundaries');
+for(const file of ['Tiktokshipingjiexitest/lib/live-chat.js','insjiexi/src/live-chat.js']) {
+  const path=resolve(root,file);
+  const prior=readFileSync(path,'utf8');
+  if(prior.match(writeBlock)?.length!==1)throw Error('Invalid chat write boundaries: '+file);
+  const next=prior.replace(writeBlock,()=>canonical[0]);
   if(next===prior)continue;
   if(process.argv.includes('--write'))writeFileSync(path,next);
   else { console.error('drift',path); process.exitCode=1; }

@@ -57,10 +57,38 @@ test('Weibo GET and bounded POST both validate and sign WEBP image downloads', a
   }
 });
 
+async function addChatSchema(db) {
+  for(const name of ['2026-12-06-live-chat','2026-12-07-chat-delivery']){
+    const ddl=readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8');
+    await db.exec(ddl.replace(/--.*/g,'').replace(/\s+/g,' ').trim());
+  }
+}
+
+test('D1 rolls back the whole first chat write when the last statement fails and R2 is cleaned up',async t=>{
+  const {mf,db}=await weibo(t);
+  await addChatSchema(db);
+  await db.prepare("CREATE TRIGGER fail_last BEFORE UPDATE ON chat_sessions BEGIN SELECT RAISE(ABORT,'fail update'); END").run();
+  const body=new FormData();
+  body.set('body','带图留言');
+  body.set('image',new Blob([Uint8Array.of(137,80,78,71,13,10,26,10)],{type:'image/png'}),'image.png');
+  const part=new globalThis.Response(body);
+  const r=await mf.dispatchFetch(wb+'/api/chat/send',{
+    method:'POST',body:await part.arrayBuffer(),
+    headers:{'Content-Type':part.headers.get('Content-Type'),'CF-Connecting-IP':headers['CF-Connecting-IP'],'X-Turnstile-Token':'token','Sec-Fetch-Site':'same-origin'}
+  });
+  const result=await r.json();
+  assert.equal(r.status,500,JSON.stringify(result));
+  assert.match(result.error,/消息保存失败/);
+  assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM chat_sessions').first('n'),0);
+  assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM chat_messages').first('n'),0);
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM rate_counter WHERE k LIKE 'chat_hp:%'").first('n'),0);
+  const r2=await mf.getR2Bucket('FEEDBACK_BUCKET');
+  assert.equal((await r2.list()).objects.length,0);
+});
+
 test('Embedded chat uses D1 batch, validates host, tracks unread pages, authenticates and rechecks blocking before write',async t=>{
   const {mf,db}=await weibo(t);
-  const ddl=readFileSync(new URL('../migrations/2026-12-06-live-chat.sql',import.meta.url),'utf8');
-  await db.exec(ddl.replace(/--.*/g,'').replace(/\s+/g,' ').trim());
+  await addChatSchema(db);
   const send=(input,opts={})=>mf.dispatchFetch(wb+'/api/chat/send',{
     method:'POST',headers:{...headers,'Sec-Fetch-Site':'same-origin',...opts},body:JSON.stringify(input)
   });
