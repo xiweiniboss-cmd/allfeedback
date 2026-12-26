@@ -67,6 +67,7 @@ async function exercise(folder,expired) {
     assert.equal(init.skin,expired?'paper':'rossi');
     assert.equal(init.holiday,!expired && !snapshot);
     assert.equal(requests.includes('/christmas-2026.js'),!expired&&!snapshot);
+    assert.equal(requests.includes('/rossi-click.js'), !expired);
     if(!expired){
       assert.ok(init.shift < 0.05,'Layout moved '+init.shift);
       assert.equal(init.form,1);
@@ -111,7 +112,25 @@ async function exercise(folder,expired) {
       await page.waitForSelector('#cl-motion-stage.cl-live',{state:'attached'});
       assert.equal(await page.locator('#cl-motion-actor').count(),1);
     } else if(!expired) await change('paper');
+    const greeting=expired?page.waitForResponse(r=>new URL(r.url()).pathname==='/rossi-click.js'):null;
     await change('rossi');
+    if (greeting) assert.equal(await (await greeting).finished(),null);
+    await form.click();
+    await page.waitForFunction(()=>{
+      const sprite=document.querySelector('.rossi-click[aria-hidden=true]');
+      const art=sprite?.shadowRoot?.querySelector('svg');
+      return art?.querySelector('#clasp') && art.getCurrentTime()>0
+        && getComputedStyle(sprite).pointerEvents==='none';
+    });
+    assert.equal(await page.locator('.rossi-click').count(),1);
+    assert.equal(await page.locator('.cl-pixel-click').count(),0);
+    assert.equal(requests.filter(x=>x==='/rossi-click.js').length,1);
+    assert.ok(await field.evaluate(el=>document.activeElement===el));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForSelector('.rossi-click',{state:'detached'});
+    await form.click();
+    assert.equal(await page.locator('.rossi-click').count(),0);
+    await page.emulateMedia({reducedMotion:'no-preference'});
     await page.setViewportSize({width:1280,height:850});
     await page.waitForTimeout(100);
     assert.equal(await page.locator('.work-card textarea,textarea.coast-entry').count(),1);

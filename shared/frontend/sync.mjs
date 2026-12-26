@@ -34,7 +34,7 @@ for (const path of paths) {
   const directory = path.startsWith('alljiexi');
   const notes = path.startsWith('xiaohongshu');
   const files = ['closure-motion.js','closure-actor.webp','closure-plate.webp','closure.webp',
-    'closure-walk.svg','rossi-walk.svg','rossi-coast.webp','rossi-pet.svg','video-save.css','video-save.js',
+    'closure-walk.svg','rossi-walk.svg','rossi-coast.webp','rossi-pet.svg','rossi-click.js','video-save.css','video-save.js',
     'fonts/OFL-NotoSansSC.txt'];
   if (!path.startsWith('bilibilitest')) files.push('closure-pet.webp');
   if (!notes) files.push('coast.js','fonts/coast-title.woff');
