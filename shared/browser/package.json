@@ -2,6 +2,6 @@
   "name": "parsing-sites-browser-check",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node verify.mjs" },
+  "scripts": { "test": "node verify.mjs", "test:taps": "node taps.mjs" },
   "devDependencies": { "playwright": "1.66.1" }
 }
