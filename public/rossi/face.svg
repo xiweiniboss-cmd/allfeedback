@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#231720" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>洛茜</title>
+  <defs><path id="hood" fill="#e84333" d="M8 23Q6 15 11 4L25 15Q32 13 38 14L51 3Q57 13 56 22L62 44L56 54L47 58L33 60L13 57L3 48Z"/></defs>
+  <use href="#hood" stroke="#fff4d5" stroke-width="5"/>
+  <use href="#hood" stroke-width="2.6" stroke="#20131d"/>
+  <path fill="#fff2cf" stroke-width="1.6" d="M11 23L12 8L22 16ZM42 15L51 7L54 21Z"/>
+  <path fill="#fffef6" d="M16 33L44 26L53 42Q52 59 33 59Q14 60 14 45Z"/>
+  <path fill="#ffe1a3" d="M10 40L20 32L17 28L33 25L30 20L44 23L41 27L54 35L56 53L50 56L47 37L43 40L36 32L33 38L27 34L22 40L21 36L16 56L9 53Z"/>
+  <path fill="#f6b942" d="M21 43L28 44V47Q28 51 24 51Q21 51 21 47ZM37 43L44 42V47Q44 50 41 50Q37 50 37 46Z" stroke-width="1.7"/>
+  <path d="M19 42L29 43M36 42L46 41" stroke-width="3.6"/>
+  <path d="M31 54L34 53M11 25L20 19" stroke-width="2.3"/>
+  <path d="M11 25L20 19" stroke="#93b8ec" stroke-width="3.5"/>
+</svg>

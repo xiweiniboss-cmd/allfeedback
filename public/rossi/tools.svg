@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 160" stroke="#281923" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" fill="#fff5d5">
+  <title>洛茜的随身物件</title>
+  <defs>
+    <linearGradient id="cape" x1=".3" y1="0" x2=".6" y2="1">
+      <stop stop-color="#ff7054"/><stop offset=".52" stop-color="#ef4436"/><stop offset="1" stop-color="#b51c2c"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".4" y1="0" x2=".6" y2="1">
+      <stop stop-color="#fff2ba"/><stop offset=".75" stop-color="#ffc34c"/><stop offset="1" stop-color="#eda14a"/>
+    </linearGradient>
+    <linearGradient id="blue" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#e5fffc"/><stop offset=".85" stop-color="#75d9d3"/>
+    </linearGradient>
+    <g id="ears">
+      <path d="M5 14L4 3Q5 1 14 9H18Q27 1 28 3L27 14Z" fill="url(#cape)"/>
+      <path d="M7 10V6L12 10M20 10L25 6V10" fill="#ffe4bd" stroke="none"/>
+    </g>
+    <path id="heart" d="M16 23L10 17C6 12 13 9 16 13C19 9 26 12 22 17Z" fill="url(#cape)" stroke-width="1.6"/>
+    <g id="speaker">
+      <path d="M4 11H9L17 5Q19 4 19 7V25Q19 28 17 27L9 21H4Q2 21 2 18V14Q2 11 4 11Z" fill="url(#gold)"/>
+      <path d="M9 11V21H5Q2 21 2 18V14Q2 11 5 11Z" fill="url(#cape)"/>
+    </g>
+    <path id="flare" d="M16 4L19 12L27 16L19 19L16 28L13 19L5 16L13 12Z" fill="url(#gold)"/>
+    <path id="tick" d="M9 16L14 21L23 11" fill="none" stroke-width="3.6"/>
+  </defs>
+  <g id="refresh">
+    <path d="M21 8Q12 2 6 10C1 18 7 28 16 28C22 28 26 24 27 20L22 18C20 24 12 24 10 19C7 13 13 9 17 12L13 16L28 15L26 3Z" fill="url(#cape)"/>
+    <path d="M6 13Q5 16 6 18" fill="none" stroke="#ffe4b6" stroke-width="1.8"/>
+    <use href="#flare" transform="translate(15 14) scale(.49)" stroke-width="3.5"/>
+  </g>
+  <g id="logout" transform="translate(32)">
+    <path d="M16 5H6Q3 5 3 8V26L16 26Z" fill="url(#gold)"/>
+    <path d="M3 6L13 3Q15 3 15 5V27Q15 30 13 29L3 26Z" fill="url(#cape)"/>
+    <path d="M11 17V17.5" stroke="#fff5c4" stroke-width="3"/>
+    <path d="M18 13H22V8L30 16L22 24V19H18Z" fill="#ffdf81"/>
+  </g>
+  <g id="search" transform="translate(64)">
+    <path d="M17 19L21 16L29 25Q30 27 28 29Q26 31 24 29Z" fill="url(#cape)"/>
+    <circle cx="13" cy="13" r="10.1" fill="url(#gold)"/>
+    <circle cx="13" cy="13" r="6.6" fill="url(#blue)" stroke-width="1.6"/>
+    <path d="M10 13Q10 10 13 10" stroke="white" stroke-width="2.5" fill="none"/>
+    <path d="M21 24L24 21"/>
+  </g>
+  <g id="more" transform="translate(96)">
+    <use href="#ears"/>
+    <path d="M3 15Q3 9 10 9H23Q29 9 29 15V19Q29 25 22 25H15L8 29L9 25Q3 24 3 19Z" fill="url(#gold)"/>
+    <path d="M9 17H9.2M16 17H16.2M23 17H23.2" stroke-width="4"/>
+  </g>
+  <g id="back" transform="translate(128)">
+    <path d="M3 16L16 4V11H27Q29 11 29 13V19Q29 21 27 21H16V28Z" fill="url(#gold)"/>
+    <path d="M22 11V21H27Q29 21 29 19V13Q29 11 27 11Z" fill="url(#cape)"/>
+  </g>
+  <g id="paw" transform="translate(160)">
+    <path d="M16 8C22 7 23 10 25 13Q33 23 25 28Q22 30 16 28Q10 30 7 28Q-1 23 7 13Q11 8 16 8Z" fill="#fff5d6"/>
+    <path d="M16 16Q19 16 22 21Q24 26 16 24Q8 26 10 21Q13 16 16 16Z" fill="url(#cape)" stroke-width="1.5"/>
+    <g fill="url(#cape)" stroke-width="1.9">
+      <ellipse cx="5.5" cy="13" rx="3.3" ry="4.3" transform="rotate(-28 5 13)"/>
+      <ellipse cx="26.5" cy="13" rx="3.3" ry="4.3" transform="rotate(28 26 13)"/>
+      <ellipse cx="12" cy="7.5" rx="3.3" ry="4.6"/><ellipse cx="20" cy="7.5" rx="3.3" ry="4.6"/>
+    </g>
+  </g>
+
+  <g id="send" transform="translate(0 32)">
+    <path d="M3 13L28 3Q30 2 29 5L22 28Q21 30 19 28L14 21L8 26L9 17Z" fill="#fff6d5"/>
+    <path d="M9 17L25 7L14 21L8 26Z" fill="#f5ba46"/>
+    <path d="M14 21L29 4L22 28Q21 30 19 28Z" fill="url(#cape)"/>
+  </g>
+  <g id="copy" transform="translate(32 32)">
+    <rect x="3" y="3" width="18" height="21" rx="3" fill="url(#cape)"/>
+    <rect x="9" y="8" width="19" height="21" rx="3" fill="#fff5d6"/>
+    <path d="M14 15H23M14 21H20" fill="none" stroke-width="2.6"/>
+    <path d="M14 6H23V10H14Z" fill="url(#gold)" stroke-width="1.6"/>
+  </g>
+  <g id="image" transform="translate(64 32)">
+    <rect x="3" y="5" width="26" height="22" rx="3" fill="#fff8e5"/>
+    <path d="M6 21L12 15L16 19L21 12L26 17V23H6Z" fill="#71c7bc" stroke-width="1.7"/>
+    <circle cx="10" cy="11" r="3" fill="url(#gold)" stroke-width="1.5"/>
+    <path d="M21 3L27 7" stroke="#d5352c" stroke-width="3.8"/>
+  </g>
+  <g id="trash" transform="translate(96 32)">
+    <path d="M6 10L8 26Q8 29 12 29H20Q24 29 24 26L26 10Z" fill="url(#cape)"/>
+    <path d="M5 7H11L12 3H20L21 7H27Q29 7 29 11H3Q3 7 5 7Z" fill="url(#gold)"/>
+    <path d="M13 16L13.5 23M19 16L18.5 23" fill="none" stroke="#fff5d0"/>
+  </g>
+  <g id="sound" transform="translate(128 32)">
+    <use href="#speaker"/>
+    <path d="M23 12Q26 16 23 20M27 8Q33 16 27 24" fill="none" stroke-width="2.6"/>
+  </g>
+  <g id="silent" transform="translate(160 32)">
+    <use href="#speaker"/>
+    <path d="M22 12L29 20M29 12L22 20" stroke="#c62829" stroke-width="3.2"/>
+  </g>
+
+  <g id="file" transform="translate(0 64)">
+    <path d="M6 6Q6 3 9 3H19L26 10V26Q26 29 23 29H9Q6 29 6 26Z"/>
+    <path d="M19 3V10H26Z" fill="url(#cape)"/>
+    <path d="M11 16H21M11 22H18"/>
+  </g>
+  <g id="download" transform="translate(32 64)">
+    <path d="M12 3H20V12H26L16 22L6 12H12Z" fill="url(#cape)"/>
+    <path d="M3 21H8V24H24V21H29V27Q29 29 26 29H6Q3 29 3 27Z" fill="url(#gold)"/>
+  </g>
+  <g id="play" transform="translate(64 64)">
+    <circle cx="16" cy="16" r="13" fill="url(#cape)"/>
+    <path d="M12 9L23 16L12 23Z" fill="#fff5c6" stroke-width="1.7"/>
+  </g>
+  <g id="link" transform="translate(96 64)">
+    <g fill="none" transform="rotate(45 16 16)">
+      <rect x="10" y="1" width="12" height="17" rx="6" stroke-width="6"/>
+      <rect x="10" y="1" width="12" height="17" rx="6" stroke="#f15a41" stroke-width="3"/>
+      <rect x="10" y="14" width="12" height="17" rx="6" stroke-width="6"/>
+      <rect x="10" y="14" width="12" height="17" rx="6" stroke="#ffc04c" stroke-width="3"/>
+      <path d="M16 18Q22 18 22 11" stroke-width="6"/>
+      <path d="M16 18Q22 18 22 11" stroke="#f15a41" stroke-width="3"/>
+    </g>
+  </g>
+  <g id="globe" transform="translate(128 64)">
+    <circle cx="16" cy="16" r="13" fill="url(#blue)"/>
+    <path d="M16 3C7 11 7 21 16 29C25 21 25 11 16 3ZM4 12H28M4 20H28" fill="none" stroke-width="1.8"/>
+  </g>
+  <g id="pin" transform="translate(160 64)">
+    <path d="M16 30Q5 20 5 13A11 11 0 1 1 27 13Q27 20 16 30Z" fill="url(#cape)"/>
+    <circle cx="16" cy="13" r="5" fill="url(#gold)"/>
+  </g>
+
+  <g id="hash" transform="translate(0 96)">
+    <path d="M14 4L9 28M23 4L18 28M5 12H28M4 20H27" fill="none" stroke-width="6"/>
+    <path d="M14 4L9 28M23 4L18 28M5 12H28M4 20H27" fill="none" stroke="#ffbd59" stroke-width="2.4"/>
+  </g>
+  <g id="layers" transform="translate(32 96)">
+    <path d="M3 21L16 14L29 21L16 29Z" fill="url(#blue)"/>
+    <path d="M3 16L16 9L29 16L16 23Z" fill="url(#gold)"/>
+    <path d="M3 10L16 3L29 10L16 17Z" fill="url(#cape)"/>
+    <path d="M12 10H19" stroke="#fffaca" stroke-width="2.4"/>
+  </g>
+  <g id="trend" transform="translate(64 96)">
+    <path d="M3 27V20L11 12L16 17L22 10L18 6L30 4L29 17L25 14L16 25L11 20Z" fill="url(#gold)"/>
+    <path d="M3 12L8 7" stroke="#e45031" stroke-width="3.6"/>
+  </g>
+  <g id="check" transform="translate(96 96)">
+    <circle cx="16" cy="16" r="13" fill="url(#blue)"/>
+    <use href="#tick"/>
+  </g>
+  <g id="today" transform="translate(128 96)">
+    <rect x="3" y="6" width="26" height="23" rx="4"/>
+    <path d="M3 13V9Q3 6 6 6H26Q29 6 29 9V13Z" fill="url(#cape)"/>
+    <path d="M10 3V9M22 3V9" stroke-width="3"/>
+    <use href="#heart" transform="translate(6 10) scale(.62)"/>
+  </g>
+  <g id="alert" transform="translate(160 96)">
+    <path d="M13 5Q16 0 19 5L30 24Q31 28 27 28H5Q1 28 2 24Z" fill="url(#gold)"/>
+    <path d="M16 12V18M16 23V23.1" stroke-width="3.7"/>
+  </g>
+
+  <g id="letter" transform="translate(0 128)">
+    <path d="M3 13L16 4L29 13V27H3Z" fill="url(#cape)"/>
+    <path d="M7 19V5H25V19L16 24Z"/>
+    <path d="M3 13L16 21L29 13V27H3Z" fill="url(#gold)"/>
+    <path d="M4 26L13 19M19 19L28 26" stroke-width="1.6"/>
+    <use href="#heart" transform="translate(6 1) scale(.62)"/>
+  </g>
+  <g id="inbox" transform="translate(32 128)">
+    <use href="#ears"/>
+    <rect x="2" y="9" width="28" height="18" rx="3" fill="url(#gold)"/>
+    <path d="M4 10L16 19L28 10M4 26L12 17M20 17L28 26" fill="#fff5d4" stroke-width="1.8"/>
+    <use href="#heart" transform="translate(2 4) scale(.875)"/>
+  </g>
+  <g id="journal" transform="translate(64 128)">
+    <path d="M5 8Q5 4 10 4H26V28H9Q5 28 5 24Z" fill="url(#cape)"/>
+    <path d="M26 22H10Q5 25 10 28H26Z"/>
+    <path d="M11 4V22M17 4V15L20 12L23 15V4Z" fill="url(#gold)"/>
+  </g>
+  <g id="shield" transform="translate(96 128)">
+    <path d="M16 2Q21 6 29 7L27 19Q25 25 16 30Q7 25 5 19L3 7Q11 6 16 2Z" fill="url(#cape)"/>
+    <path d="M11 11L21 21M21 11L11 21" stroke="#fff6d3" stroke-width="4"/>
+  </g>
+  <g id="chat" transform="translate(128 128)">
+    <path d="M3 13Q3 5 11 5H21Q29 5 29 13V16Q29 24 21 24H14L7 29V23Q3 22 3 16Z" fill="url(#blue)"/>
+    <path d="M10 15H10.1M16 15H16.1M22 15H22.1" stroke-width="3.6"/>
+  </g>
+  <g id="badge" transform="translate(160 128)">
+    <use href="#ears"/>
+    <path d="M3 14L7 8L16 11L25 8L29 14L27 22L16 29L5 22Z" fill="url(#cape)"/>
+    <path d="M9 14L16 18L23 14L16 26Z" fill="url(#gold)" stroke-width="1.7"/>
+  </g>
+</svg>

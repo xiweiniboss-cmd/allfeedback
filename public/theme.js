@@ -17,6 +17,8 @@ if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
     skin = value === 'light' || value === 'dark' ? value : 'rossi';
     var mode = skin === 'rossi' ? rossiMode : skin;
     root.dataset.skin = skin;
+    var siteIcon = document.getElementById('siteIcon');
+    if (siteIcon) siteIcon.href = skin === 'rossi' ? '/rossi/face.svg' : '/chat.svg';
     if (mode === 'light' || mode === 'dark') root.dataset.theme = mode;
     else root.removeAttribute('data-theme');
   }

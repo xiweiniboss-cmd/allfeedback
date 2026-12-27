@@ -83,9 +83,11 @@
     back: 'M19 12H5M12 19l-7-7 7-7',
   };
   function icon(name) {
+    if (!ICONS[name]) name = 'inbox';
     var s = document.createElementNS(SVGNS, 'svg');
     s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true');
-    var p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', ICONS[name] || ICONS.inbox); s.appendChild(p);
+    s.setAttribute('data-icon', name);
+    var p = document.createElementNS(SVGNS, 'path'); p.setAttribute('d', ICONS[name]); s.appendChild(p);
     return s;
   }
   var tabIcons = { chat: 'letter', pf: 'alert', pl: 'journal', bl: 'shield' };

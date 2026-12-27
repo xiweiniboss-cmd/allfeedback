@@ -63,10 +63,7 @@ body {background:var(--bg)}
 }
 .topbar::after {
   content:"";position:absolute;left:var(--pad);top:0;width:43px;height:85px;
-  background:url(rossi/paw.svg) center 26px/25px no-repeat,
-    linear-gradient(90deg,#991c13 6%,#ecaa62 6% 8%,transparent 8% 92%,#ecaa62 92% 94%,#991c13 94%),
-    linear-gradient(#871d14,#d83520);
-  clip-path:polygon(0 0,100% 0,100% 100%,50% 83%,0 100%);
+  background:url(rossi/bookmark.svg) center/100% 100% no-repeat;
 }
 .topbar-title {margin-left:62px;max-width:37%;text-shadow:0 1px 6px #190819}
 .operator-label {color:var(--gold);font:700 14px var(--font-serif);letter-spacing:.16em;margin-bottom:6px}
@@ -111,11 +108,13 @@ body {background:var(--bg)}
 .cm-row {position:relative;padding-left:42px}
 .cm-row.is-admin {padding:0 42px 0 0}
 .cm-row::before {
-  content:"";position:absolute;top:0;left:0;width:34px;height:34px;border-radius:50%;
-  background:radial-gradient(circle at 50% 37%,white 17%,transparent 19%),radial-gradient(circle at 50% 90%,white 30%,transparent 32%),#427171;
-  box-shadow:0 0 0 2px var(--surface),var(--shadow-sm)
+  content:"";position:absolute;top:0;left:0;width:34px;height:34px;
+  background:var(--tools) 20% 100%/600% 500% no-repeat
 }
-.cm-row.is-admin::before {left:auto;right:0;background:url(rossi/journal-light.webp) 57% 43% / 225% auto}
+.cm-row.is-admin::before {
+  width:39px;height:39px;top:-3px;left:auto;right:-2px;
+  background:var(--portraits) 33.333333% 100%/400% 200% no-repeat
+}
 .cm-row .cm-bubble {border-radius:10px}
 .cm-row.is-user .cm-bubble {border-radius:2px 10px 10px 10px}
 .cm-row.is-admin .cm-bubble {border-radius:10px 2px 10px 10px}
@@ -142,7 +141,7 @@ body {background:var(--bg)}
   box-shadow:inset -22px 0 24px -22px #120f0e;
 }
 .journal-title {font:700 15px var(--font-serif);letter-spacing:.15em;color:var(--primary)}
-.login-card .brand-mark {position:absolute;right:32px;top:32px;width:50px;height:50px}
+:root[data-skin=rossi] .login-card .brand-mark {position:absolute;width:78px;height:78px;right:25px;top:23px}
 .login-card h1 {margin-top:12px}
 /* 视口高度不足时保留会话滚动区 */
 .main:has(#chatView:not([hidden])),#chatView {display:flex;flex-direction:column}
@@ -171,7 +170,7 @@ body {background:var(--bg)}
   .balance-total {font-size:16px}
   .balance-detail,.balance #balanceTime {font-size:11px}
   .topbar-title {margin-left:48px}
-  .topbar::after {width:34px;height:68px;background-position:center 20px,center,center}
+  .topbar::after {width:34px;height:68px}
   .chat-room-acts {gap:4px}
   .chat-room-acts .act-btn {padding-inline:6px;font-size:12px}
   .chat-room-acts .act-btn svg {display:none}
@@ -179,17 +178,19 @@ body {background:var(--bg)}
 /* 缝线、书签和信笺 */
 .sidebar {box-shadow:inset -4px 0 8px #071b2477}
 .brand {border-bottom:1px dashed #d7b37877}
-.brand-mark,.brand-mark.big {border-radius:50%;background:var(--red);box-shadow:0 0 0 1px #e5b777,inset 0 0 0 2px #81231d,inset 0 0 0 3px #e19958;transform:rotate(-10deg)}
-.brand-mark::before,.brand-mark.big::before {display:block;content:"";position:absolute;inset:20%;width:auto;height:auto;background:url(rossi/paw.svg) center/contain no-repeat;border:none;transform:none;box-shadow:none}
+:root[data-skin=rossi] .brand-mark {
+  width:46px;height:46px;border-radius:0;
+  background:var(--portraits) 0 100%/400% 200% no-repeat;
+  box-shadow:none;filter:drop-shadow(0 2px 1px #28182036)
+}
 .sidebar .nav-item[aria-current=true],.btn.primary,#segChatStatus button[aria-checked=true] {outline:1px dashed #ffde9991;outline-offset:-4px}
-.sidebar .nav-item[aria-current=true] .dot {background:url(rossi/paw.svg) center/contain no-repeat;width:15px;height:15px;transform:rotate(-15deg)}
+.sidebar .nav-item[aria-current=true] .dot {background:var(--tools) 100% 100%/600% 500% no-repeat;width:20px;height:20px;transform:none}
 .chat-sess-item.active {position:relative;box-shadow:inset 3px 0 var(--primary);padding-right:27px}
 .chat-sess-item.active::after {content:"";position:absolute;right:9px;top:-1px;background:var(--red);width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
 .chat-room-head,.chat-list-head {border-bottom:1px dashed var(--line-2)}
 .chat-composer {border-top:1px dashed var(--line-2)}
 .cm-row.is-admin .cm-bubble {outline:1px solid #ffd28872;outline-offset:-4px}
 .cm-bubble {box-shadow:0 2px 2px #5c3f2612}
-.cm-row::before {box-shadow:0 0 0 2px var(--surface),0 0 0 3px #bd965e88}
 .chat-room-acts .act-btn,.chat-bar-right .btn {background:var(--surface);border-color:var(--line-2);border-radius:5px}
 .chat-room-acts .act-btn:hover,.chat-bar-right .btn:hover {border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
 .chat-bar-right .ico {color:var(--primary)}
@@ -198,6 +199,33 @@ body {background:var(--bg)}
   #segView button {padding:0 20px;font:700 15px var(--font-serif)}
   #segView button[aria-checked=true] {color:white;background:var(--red);box-shadow:none;outline:1px dashed #ffde9991;outline-offset:-5px}
   #segView button[aria-checked=true] .tab-badge {background:#ffedbd;color:#872617}
+}
+
+/* 页签顺序与 portraits.svg 的第一排一致。窄屏和桌面共用同一套表情。 */
+:root[data-skin=rossi] #segView button .ico {display:none}
+#segView [data-v="chat"] {--item:0%}
+#segView [data-v="pf"] {--item:33.333333%}
+#segView [data-v="pl"] {--item:66.666667%}
+#segView [data-v="bl"] {--item:100%}
+#segView button::before {
+  content:"";width:44px;height:44px;flex:none;
+  background:var(--portraits) var(--item) 0/400% 200% no-repeat;
+  filter:drop-shadow(0 1px 1px #2d152147);
+  transition:transform .18s var(--ease)
+}
+@media(min-width:861px) {
+  :root[data-skin=rossi] #segView {gap:clamp(4px,1.5vw,24px);max-width:100%}
+  :root[data-skin=rossi] #segView button {
+    padding:0 clamp(10px,1.35vw,22px);height:60px;gap:7px
+  }
+  #segView button:hover::before {transform:translateY(-2px)}
+}
+@media(min-width:861px) and (max-width:1090px), (min-width:861px) and (max-height:790px) {
+  :root[data-skin=rossi] #segView button {height:50px;padding:0 10px;gap:5px}
+  #segView button::before {width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #segView button::before {transition:none}
 }
 
 /* 手机端工具和站点选择 */
@@ -289,7 +317,10 @@ html:has(#phoneSheet[open]) {overflow:hidden}
     background-position:center 54%;box-shadow:none
   }
   .login-card h1 {margin:5px 0 20px;font-size:25px}
-  .login-card .brand-mark {top:calc(clamp(220px,45svh,438px) + 31px);right:30px;width:46px;height:46px}
+  :root[data-skin=rossi] .login-card .brand-mark {
+    width:clamp(57px,18vw,74px);height:clamp(57px,18vw,74px);
+    top:calc(clamp(220px,45svh,438px) + 17px);right:6%
+  }
   .login-card h1 + p,.login-card .form-err:empty {display:none}
   .login-card .login-foot {margin:18px 0 0}
   .login-card .field input {font-size:16px;height:48px}
@@ -319,7 +350,7 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   .phone-sites {display:inline-flex;vertical-align:middle;align-items:center;gap:10px;padding:0 12px;height:38px;margin-top:10px;background:#142f38db;border:1px solid #ffdb9166;color:#ffe3af;border-radius:7px;font-size:13px}
   .phone-sites::after {content:"";width:6px;height:6px;border-width:0 1.5px 1.5px 0;border-style:solid;transform:translateY(-2px) rotate(45deg)}
   .main:has(#blView:not([hidden])) .phone-sites {display:none}
-  /* 手帐底边与四枚随身物件 */
+  /* 手帐底边与四枚洛茜页签 */
   .view-tabs {
     position:fixed;bottom:0;left:0;right:0;z-index:12;margin:0;
     height:var(--dock);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left));
@@ -337,19 +368,8 @@ html:has(#phoneSheet[open]) {overflow:hidden}
     color:#f6e6c9;background:transparent;text-shadow:0 1px 2px #081e2c;
     -webkit-tap-highlight-color:transparent;touch-action:manipulation
   }
-  #segView button .ico {display:none}
-  #segView button::before {
-    content:"";width:36px;height:36px;
-    background:url(rossi/keepsakes.svg) var(--item) center/400% 100% no-repeat;
-    filter:drop-shadow(0 2px 1px #06111b75);
-    transition:transform .18s var(--ease)
-  }
-  #segView [data-v="chat"] {--item:0%}
-  #segView [data-v="pf"] {--item:33.3333%}
-  #segView [data-v="pl"] {--item:66.6667%}
-  #segView [data-v="bl"] {--item:100%}
   #segView button[aria-checked=true] {box-shadow:none;font-weight:700;color:#fffbdf}
-  #segView button[aria-checked=true]::before {transform:translateY(-3px) scale(1.12)}
+  #segView button[aria-checked=true]::before {width:48px;height:48px;margin:-4px 0 0}
   #segView button[aria-checked=true]::after {
     content:"";position:absolute;top:0;z-index:-1;width:min(100%,90px);height:75px;
     background:url(rossi/ribbon.svg) center/100% 100% no-repeat;
@@ -362,6 +382,10 @@ html:has(#phoneSheet[open]) {overflow:hidden}
     min-width:18px;height:18px;border:1px solid #ffe6a9;box-shadow:0 1px 3px #30131988;
     background:#bd221d;font:700 11px/1 var(--font-sans);text-shadow:none
   }
+  :root[data-skin=rossi] .tab-badge {
+    left:auto;right:max(1px,calc(50% - 39px));transform:none;padding-inline:2px
+  }
+  #segView button:has(.tab-badge:not([hidden]))::before {margin-right:6px}
   #segView button[aria-checked=true] .tab-badge {background:#ffdf94;color:#711a17}
   .main:has(#chatView:not([hidden])) .topbar {margin-bottom:0}
   .chat-status-bar:not(#cleanupWarning) {display:none}
@@ -419,4 +443,10 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   .phone-sites {margin-top:0}
   .chat-list-head {padding-top:6px;gap:1px}
   .in-room .chat-peer-meta {display:none}
+}
+
+@media(forced-colors:active) {
+  :root[data-skin=rossi] #segView button .ico {display:block}
+  #segView button::before,#segView button::after {display:none}
+  #segView button[aria-checked=true] {outline:2px solid Highlight;outline-offset:-3px}
 }

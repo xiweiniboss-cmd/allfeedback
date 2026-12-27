@@ -17,7 +17,7 @@
 }
 .skin-picker [value=dark]+span::before {background:#101114}
 .skin-picker [value=rossi]+span::before {
-  background:#ae3025 url(rossi/paw.svg) center/75% no-repeat;border-color:#e1a249
+  width:24px;height:24px;border:0;border-radius:0;background:url(rossi/face.svg) center/contain no-repeat
 }
 .skin-picker input:checked+span {
   font-weight:700;color:var(--primary);background:var(--primary-soft);
@@ -75,6 +75,7 @@
   .brand-text span {color:var(--muted);letter-spacing:.08em}
   .brand-mark {transform:none;box-shadow:none;background:var(--primary);border-radius:10px}
   .brand-mark::before {
+    display:block;width:auto;height:auto;box-shadow:none;
     inset:24% 21% 29%;border:2px solid var(--on-primary);border-radius:5px 5px 5px 0;background:none
   }
   .topbar {min-height:0;padding-block:16px}
@@ -115,7 +116,7 @@
   .cm-row.is-admin .cm-bubble {border-top-right-radius:2px}
   .chat-peer-top .chip {background:var(--bg-2);color:var(--text)}
   .chat-peer-top .res-ok {background:var(--ok-soft);color:var(--ok)}
-  .main .state:not(.error) .state-ico,.chat-empty-room .state-ico {background:none;color:var(--muted)}
+  .main .state:not(.error) .state-ico,.chat-empty-room .state-ico {width:56px;height:56px;background:none;color:var(--muted)}
   .main .state:not(.error) .state-ico svg,.chat-empty-room .state-ico svg {display:block}
 
   :is(#pfView,#plView,#blView) .panel,:is(#pfView,#plView) .kpis {

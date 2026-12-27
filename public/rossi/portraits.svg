@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 256" fill="#fffdf4" stroke="#201820" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+  <title>洛茜的观察笔记 · 四枚页签与四个表情</title>
+  <defs>
+    <linearGradient id="red" x1=".2" y1="0" x2=".65" y2="1">
+      <stop stop-color="#f15843"/><stop offset=".57" stop-color="#e0382b"/><stop offset="1" stop-color="#ac1e2b"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#ffebbb"/><stop offset=".65" stop-color="#fff2ca"/><stop offset="1" stop-color="#f4cd80"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#d88226"/><stop offset=".68" stop-color="#ffcf53"/><stop offset="1" stop-color="#fff899"/>
+    </linearGradient>
+    <path id="outline" d="M14 52Q13 29 22 6Q23 3 26 5Q41 14 52 29Q64 26 76 28Q86 11 100 4Q102 3 103 6Q114 25 113 50Q123 65 125 85Q127 91 119 101L111 110Q105 114 101 114L105 121L99 120L96 124L88 120L85 116L78 114H49L42 119L32 124L27 120L21 121L24 113Q15 111 12 105L5 95Q1 90 4 78Q7 65 14 52Z"/>
+    <g id="lock">
+      <path d="M26 105L20 119L28 119L31 124Q39 121 44 115L36 106Z" fill="#ffdf94"/>
+      <path d="M22 78L19 101Q20 109 30 111Q44 109 43 101L34 69Z" fill="url(#hair)"/>
+      <path d="M21 103Q30 99 40 104L34 109L27 109Z" fill="#e5b96e" stroke="none"/>
+      <path d="M23 106Q30 111 38 107Q40 113 33 114L27 113Q23 112 23 106Z" fill="#faf9ff" stroke-width="2"/>
+      <circle cx="31" cy="106" r="4.6" fill="#454266" stroke-width="1.9"/>
+      <circle cx="31" cy="106" r="2.3" fill="#ffdf88" stroke="none"/>
+    </g>
+    <g id="head">
+      <use href="#outline" stroke="#fff8ea" stroke-width="6"/>
+      <use href="#outline" fill="url(#red)"/>
+      <!-- 耳朵与风帽内衬 -->
+      <path fill="#fffaf1" d="M21 43Q16 28 23 7Q35 15 46 30Q32 33 21 43ZM82 28Q91 12 101 5Q110 25 109 41Q97 32 82 28Z" stroke-width="1.8"/>
+      <path fill="#ffddc3" stroke="#c3845c" stroke-width="1.2" d="M24 38Q22 27 25 14Q34 20 41 30L36 31L30 27L30 33ZM87 28L99 12Q105 25 105 37L99 32L99 26L94 30Z"/>
+      <path fill="#dce2eb" d="M10 99Q4 91 8 85L41 43L75 34L113 66L121 93Q119 104 104 110L70 114L30 110Q14 110 10 99Z"/>
+      <path fill="#fff6e7" d="M28 93L19 94Q12 89 18 75L27 67L33 80ZM100 91Q112 98 114 83Q114 74 100 70Z" stroke-width="2"/>
+      <use href="#lock"/>
+      <use href="#lock" transform="translate(128 -1) scale(-1 1)"/>
+      <!-- 脸型与两侧发束 -->
+      <path fill="#fffdf4" d="M33 58Q64 31 96 55L96 89Q96 106 70 108Q45 110 36 101Q32 97 32 86Z"/>
+      <path d="M31 75L34 59L92 53L96 77L89 70L85 77L77 68L72 77L61 70L52 79L53 72L39 85Z" fill="#ffeadb" stroke="none"/>
+      <path d="M23 75L22 105Q29 99 40 104L35 82L33 70L39 65L38 58L43 55L42 80L49 72L52 74L59 64L70 74L76 71L79 64L87 77L85 57L89 63L95 68L96 83L89 102Q99 99 106 103L107 77L105 61L76 34L47 41Z" fill="url(#hair)" stroke-width="2.2"/>
+      <path d="M23 77L26 88L27 83L31 86L28 74ZM98 73L100 84L102 79L104 81L103 71ZM60 53Q69 48 71 53Q72 56 64 57Q59 57 60 53ZM74 50Q77 48 78 52Q78 55 74 55Q71 53 74 50Z" fill="#fffdf2" stroke="none"/>
+      <path d="M41 61L62 50L58 47L81 46L88 50L83 55L94 64L93 69L107 77L105 59L81 34L48 39Z" fill="#d6a259" opacity=".42" stroke="none"/>
+      <!-- 锯齿红帽檐，三角暗纹与蓝红绑带 -->
+      <path fill="url(#red)" d="M8 94Q3 90 5 79Q12 38 51 29Q66 25 78 29L74 22L83 29L82 23L91 32Q116 39 123 80L123 89L108 75L91 66L95 59L84 51L92 43L81 39L82 34L70 31L75 40L49 42L52 49L35 55L40 62L24 71L25 76Q15 84 8 94Z" stroke-width="2.4"/>
+      <path d="M5 80Q11 52 34 40Q20 52 13 74L12 66ZM101 40Q115 48 121 72L114 60L114 65Z" fill="#ff7452" stroke="none"/>
+      <path d="M24 62L28 52L35 58ZM35 48L39 39L45 44ZM52 38L57 31L63 37Z" fill="#812330" stroke="none"/>
+      <path d="M41 33Q39 42 29 47" stroke-width="6.8" fill="none"/>
+      <path d="M41 33Q39 42 29 47" stroke-width="4.1" stroke="#8aa7e3" fill="none"/>
+      <path d="M40 35L39 37M35 42L34 43" stroke="#f1787b" stroke-linecap="butt" stroke-width="4.1"/>
+      <path d="M29 47Q24 46 24 41Q19 40 15 44Q8 43 6 56L12 53L15 59L20 54L27 58Q24 52 29 47Z" fill="#454457" stroke-width="2.2"/>
+      <path d="M23 41Q17 50 27 58Q14 56 19 43ZM15 44Q11 52 15 59Q7 56 12 46Z" fill="#e1dfeb" stroke-width="1.5"/>
+      <path d="M106 49L109 51" stroke="#ff9563" stroke-width="2.3"/>
+      <g stroke="none">
+        <ellipse cx="40" cy="94" rx="6" ry="2.8" fill="#ffc3b4"/>
+        <ellipse cx="88" cy="94" rx="6" ry="2.8" fill="#ffc3b4"/>
+        <path d="M62 89L65 88L66 90L64 91Z" fill="#ffd5c1"/>
+      </g>
+    </g>
+    <g id="bust">
+      <path d="M38 124L44 111Q48 105 61 104H68Q82 106 85 112L90 124Z" fill="#fffbef" stroke="#fff9ed" stroke-width="5"/>
+      <path d="M38 124L44 111Q48 105 61 104H68Q82 106 85 112L90 124Z" fill="#fffbef"/>
+      <path d="M37 119L44 109L62 103L56 117L55 124ZM91 119L84 109L66 103L72 117L73 124Z" fill="#df3c31"/>
+      <path d="M44 113L48 116M80 116L84 113" stroke="white" stroke-width="3"/>
+      <path d="M59 106L64 114L69 106Z" fill="#242432"/>
+      <path d="M64 112L67 117L64 121L61 117Z" fill="#77dbd4" stroke-width="1.5"/>
+    </g>
+    <g id="collar">
+      <path d="M45 107Q59 112 64 110Q76 111 83 107L88 119L74 124L72 114L64 111L56 114L54 124L40 119Z" fill="#dc392e" stroke-width="2"/>
+      <path d="M45 113L49 116M79 116L83 113" stroke="#fff7e7" stroke-width="3"/>
+      <path d="M60 111L64 115L68 111M64 114L67 118L64 122L61 118Z" fill="#a7fbeb" stroke-width="1.8"/>
+    </g>
+    <g id="eye">
+      <path fill="url(#amber)" d="M39 78H53V84Q53 92 46 92Q39 92 39 84Z" stroke-width="2"/>
+      <path d="M35 78H55" stroke="#19131a" stroke-width="4.8"/>
+      <path d="M43 82H46" stroke="#fff9dc" stroke-width="2.5"/>
+    </g>
+    <g id="wide">
+      <ellipse cx="47" cy="84" rx="7.5" ry="9.5" fill="url(#amber)" stroke-width="2.4"/>
+      <path d="M36 78Q46 71 55 77" fill="none" stroke-width="3.6"/>
+      <circle cx="45" cy="81" r="2.8" fill="white" stroke="none"/>
+    </g>
+    <g id="sulk">
+      <use href="#eye" transform="rotate(5 46 79)"/>
+      <use href="#eye" transform="translate(128) scale(-1 1) rotate(5 46 79)"/>
+      <path d="M47 69L54 73M74 73L81 69" fill="none" stroke="#754631" stroke-width="2.3"/>
+      <path d="M60 98Q64 94 68 98" fill="none" stroke-width="2.2"/>
+    </g>
+    <g id="smile">
+      <path d="M39 86Q45 74 53 83M75 83Q83 74 89 86" fill="none" stroke-width="4.6"/>
+      <path d="M58 93Q64 95 70 93Q68 103 64 102Q60 102 58 93Z" fill="#f57a75" stroke-width="2"/>
+    </g>
+    <path id="shine" d="M0 -11Q1 -2 8 0Q1 1 0 11Q-1 1 -8 0Q-1 -2 0 -11Z" fill="#ffe376" stroke-width="2"/>
+    <g id="wink">
+      <use href="#wide"/>
+      <path d="M77 78L89 84L77 87" fill="none" stroke-width="4.3"/>
+      <path d="M59 94Q66 101 71 93" fill="none" stroke-width="2.7"/>
+    </g>
+    <g id="shock">
+      <use href="#wide"/>
+      <use href="#wide" transform="translate(128) scale(-1 1)"/>
+      <ellipse cx="64" cy="97" rx="4.2" ry="4.7" fill="#fc9484"/>
+      <path d="M103 48Q90 62 102 64Q112 64 103 48Z" fill="#8defef" stroke-width="2.2"/>
+    </g>
+    <g id="quiet">
+      <path d="M37 82Q46 87 54 82M74 82Q83 87 91 82" fill="none" stroke-width="4.5"/>
+      <path d="M62 96H67" stroke-width="2.4"/>
+    </g>
+    <g id="alert">
+      <path d="M3 38L20 5Q24 -2 28 5L46 38Q48 44 42 44H7Q0 44 3 38Z" fill="#ffce42" stroke="#fff9ef" stroke-width="7"/>
+      <path d="M3 38L20 5Q24 -2 28 5L46 38Q48 44 42 44H7Q0 44 3 38Z" fill="#ffcd43" stroke-width="3.4"/>
+      <path d="M24 16V27M24 35V35.1" stroke-width="6.3"/>
+    </g>
+  </defs>
+
+  <!-- 第一排依次对应在线对话、解析失败、解析记录和黑名单 -->
+  <g id="talk" transform="translate(3 5) scale(.947)">
+    <use href="#bust"/>
+    <g transform="translate(2 3) rotate(-6 61 61) scale(.93)">
+      <use href="#head"/><use href="#wink"/>
+    </g>
+    <g transform="translate(75 80) rotate(-6 24 20)">
+      <path d="M3 13Q3 3 13 3H39Q48 3 48 13V27Q48 36 38 36H23L11 43L12 36Q3 36 3 27Z" stroke="#fff9ef" stroke-width="7"/>
+      <path d="M3 13Q3 3 13 3H39Q48 3 48 13V27Q48 36 38 36H23L11 43L12 36Q3 36 3 27Z" fill="#84e5de" stroke-width="3.4"/>
+      <path d="M9 13Q10 9 14 9H24" stroke="#e2fffa" fill="none" stroke-width="3"/>
+      <path d="M15 20H15.2M25 20H25.2M35 20H35.2" stroke-width="6.5"/>
+    </g>
+    <use href="#shine" transform="translate(14 20) scale(.88)"/>
+  </g>
+  <g id="failure" transform="translate(131 5) scale(.947)">
+    <use href="#bust"/>
+    <g transform="translate(10 3) rotate(6 60 60) scale(.93)">
+      <use href="#head"/><use href="#shock"/>
+    </g>
+    <path d="M15 30L6 27M19 23L11 15M26 18L24 8" stroke="#fff2cf" stroke-width="7"/>
+    <path d="M15 30L6 27M19 23L11 15M26 18L24 8" stroke="#ef4633" stroke-width="4"/>
+    <use href="#alert" transform="translate(4 78) rotate(-5 24 25)"/>
+  </g>
+  <g id="notes" transform="translate(259 5) scale(.947)">
+    <g transform="translate(4 0) scale(.93)">
+      <use href="#head"/>
+      <use href="#eye"/><use href="#eye" x="36"/>
+      <path d="M60 97Q64 99 68 97" fill="none"/>
+    </g>
+    <g stroke-width="3">
+      <path d="M30 90Q48 85 64 94Q80 85 98 90V119Q81 117 64 124Q47 117 30 119Z" fill="#d94030" stroke="#fff9ef" stroke-width="7"/>
+      <path d="M30 90Q48 85 64 94Q80 85 98 90V119Q81 117 64 124Q47 117 30 119Z" fill="#ce3226"/>
+      <path d="M35 86Q50 84 64 93Q78 84 93 86V114Q78 112 64 119Q50 112 35 114Z" fill="#ffe8af"/>
+      <path d="M64 94V118M42 95L54 98M42 103L54 106M74 97L86 94" fill="none" stroke="#704338" stroke-width="2.4"/>
+      <path d="M78 88V107L82 103L86 105V86Z" fill="#ee5440" stroke-width="1.7"/>
+      <path d="M32 102Q23 103 26 112Q28 117 35 114Q41 103 32 102ZM96 102Q105 103 102 112Q100 117 93 114Q87 103 96 102Z"/>
+    </g>
+    <use href="#shine" transform="translate(113 30) scale(1.15)"/>
+  </g>
+  <g id="guard" transform="translate(387 5) scale(.947)">
+    <use href="#bust"/>
+    <g transform="translate(8 1) rotate(3 60 60) scale(.93)">
+      <use href="#head"/><use href="#sulk"/>
+      <path d="M89 38Q95 38 95 32M100 32Q100 38 106 38M106 43Q100 43 100 49M95 49Q95 43 89 43" fill="none" stroke="#fff2cf" stroke-width="3.5"/>
+    </g>
+    <g transform="translate(6 75) rotate(-9 22 25)">
+      <path d="M23 2Q33 8 43 8V23Q41 39 23 47Q5 39 3 23V8Q13 8 23 2Z" stroke="#fff9ef" stroke-width="7"/>
+      <path d="M23 2Q33 8 43 8V23Q41 39 23 47Q5 39 3 23V8Q13 8 23 2Z" fill="#bd2830" stroke-width="3.6"/>
+      <path d="M23 7L38 12V21Q38 33 23 41Z" fill="#ef4634" stroke="none"/>
+      <path d="M16 16L30 30M30 16L16 30" stroke="#fffad8" stroke-width="6.4"/>
+    </g>
+  </g>
+  <!-- 第二排依次为招牌表情、站长、休息、收到 -->
+  <g id="rossi" transform="translate(3 133) scale(.947)">
+    <use href="#bust"/>
+    <g transform="translate(1 3) rotate(-4 64 64) scale(.974)">
+      <use href="#head"/><use href="#sulk"/>
+    </g>
+    <use href="#collar"/>
+  </g>
+  <g id="reply" transform="translate(131 133) scale(.947)">
+    <use href="#bust"/>
+    <g transform="translate(4 3) rotate(4 64 64) scale(.95)">
+      <use href="#head"/><use href="#smile"/>
+    </g>
+  </g>
+  <g id="sleep" transform="translate(259 133) scale(.947)">
+    <use href="#bust"/>
+    <g transform="translate(6 9) rotate(-8 64 64) scale(.9)">
+      <use href="#head"/><use href="#quiet"/>
+    </g>
+    <path d="M88 29L102 27L92 42L106 40M106 11L117 10L109 21L121 20" stroke="#fffaf0" stroke-width="9" fill="none"/>
+    <path d="M88 29L102 27L92 42L106 40M106 11L117 10L109 21L121 20" stroke="#45768d" stroke-width="4.4" fill="none"/>
+  </g>
+  <g id="done" transform="translate(387 133) scale(.947)">
+    <use href="#bust"/>
+    <g transform="translate(1 3) rotate(-4 64 64) scale(.94)">
+      <use href="#head"/><use href="#smile"/>
+    </g>
+    <circle cx="100" cy="101" r="22" stroke="#fff9ef" stroke-width="7"/>
+    <circle cx="100" cy="101" r="22" fill="#76ddbb" stroke-width="3.6"/>
+    <path d="M89 101L97 109L111 93" fill="none" stroke-width="6.3"/>
+  </g>
+</svg>
