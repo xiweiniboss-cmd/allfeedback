@@ -111,7 +111,7 @@ test('没绑定 D1：提示未绑定，其他功能不受影响；整个流程�
   assert.deepEqual(env2.FEEDBACK_KV.log, [], '解析记录 / 拉黑只用 D1，不读写 KV');
 });
 
-test('/api/parses：按站点 / IP / 日期 / 翻页查询都不整段重排（EXPLAIN 里没有 TEMP B-TREE），日期先换成 id 区间', async () => {
+test('/api/parses：按站点 / IP / 日期 / 翻页查询都不整段重排（EXPLAIN 里没有 TEMP B-TREE），日期按时间与 id 组合排序', async () => {
   const { env, cookie } = await setup();
   const d1 = env.PARSE_DB;
   const ins = d1.db.prepare('INSERT INTO parse_log (ts, site, ip) VALUES (?, ?, ?)');

@@ -19,6 +19,11 @@
       site: '',
       status: '',
       sessions: [],
+      offset: 0,
+      lastPresence: 0,
+      historySeq: 0,
+      older: false,
+      acknowledged: 0,
       summary: null,
       activeId: '',
       activeSession: null,
@@ -31,6 +36,7 @@
       pickFile: null,
       pickUrl: '',
       pollTimer: null,
+      pollGeneration: 0,
       msgTimer: null,
       sending: false,
       activeReply: null,
@@ -129,11 +135,13 @@
     return new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ') + ' 北京时间';
   }
   async function loadBalance() {
+    var epoch = state.authEpoch;
     var btn = $('balanceRefreshBtn');
     if (btn) btn.disabled = true;
     $('balanceTotal').textContent = '…';
     var j = await api('/api/redfox-balance');
     if (btn) btn.disabled = false;
+    if (!isCurrentLogin(epoch)) return false;
     if (!j.ok) {
       $('balanceTotal').textContent = '—';
       $('balanceDetail').textContent = j.error || '暂时无法查询余额';
@@ -143,6 +151,7 @@
     $('balanceTotal').textContent = fmtPoints(j.totalAvailablePoints);
     $('balanceDetail').textContent = '免费 ' + fmtPoints(j.freeAvailablePoints) + ' · 付费 ' + fmtPoints(j.paidAvailablePoints);
     $('balanceTime').textContent = fmtBalanceTime(j.checkedAt);
+    return true;
   }
 
   function playChime() {
@@ -208,9 +217,22 @@
         if (Object.prototype.hasOwnProperty.call(opts.headers, hk)) init.headers[hk] = opts.headers[hk];
       }
     }
-    var r, j = null;
-    try { r = await fetch(path, init); } catch (e) { return { ok: false, status: 0, error: '网络错误，请检查网络后重试' }; }
-    try { j = await r.json(); } catch (e) {}
+    var r, j = null, controller, timer;
+    if ((init.method === 'GET' || path === '/api/chat/read' || path === '/api/chat/maintenance') && typeof AbortController !== 'undefined') {
+      controller = new AbortController();
+      init.signal = controller.signal;
+      timer = setTimeout(function () { controller.abort(); }, 12000);
+    }
+    try {
+      if (path === '/api/me' && window.afIdentity) {
+        r = await window.afIdentity;
+        delete window.afIdentity;
+        if (!r) return { ok: false, status: 0, error: '连接超时或网络不可用' };
+      } else r = await fetch(path, init);
+      j = await r.json();
+    } catch (e) {
+      if (!r || controller?.signal.aborted) return { ok: false, status: 0, error: '网络异常或请求超时，请重试' };
+    } finally { clearTimeout(timer); }
     if (!j || typeof j !== 'object') j = { ok: false, error: '服务器出错（HTTP ' + r.status + '）' };
     j.status = r.status;
     var ra = parseInt(r.headers.get('Retry-After') || '', 10);
@@ -299,6 +321,7 @@
     return state.authed && epoch === state.authEpoch;
   }
   function stopChatPolling() {
+    state.chat.pollGeneration++;
     clearTimeout(state.chat.pollTimer); state.chat.pollTimer = null;
     clearTimeout(state.chat.msgTimer); state.chat.msgTimer = null;
   }
@@ -309,6 +332,18 @@
     $('mediaAlerts').textContent=$('costTable').textContent=$('invoiceStatus').textContent='';
     $('qualityTable').textContent = $('qualitySummary').textContent = '';
     state.chat.sessions = [];
+    state.chat.offset = state.chat.lastPresence = 0;
+    state.chat.hasLoadedOnce = false;
+    maintenanceAt = 0;
+    state.chat.sessSeq++;
+    state.chat.msgSeq++;
+    state.chat.historySeq++;
+    state.pl.seq++;
+    state.pfSeq++;
+    plStatsSeq++;
+    $('chatPager').hidden = $('petModal').hidden = true;
+    $('petSlots').textContent = '';
+    $('petSlots').removeAttribute('data-version');
     state.chat.summary = null;
     setActiveChat(null);
     state.chat.pendingReplies.clear();
@@ -459,7 +494,7 @@
     if (tsTok) loginTs.reset();
     loginBusy = false;
     btn.disabled = false; btn.textContent = '登录';
-    if (j.ok) { $('loginKey').value = ''; showApp(); reloadAll(); startChatPolling(); }
+    if (j.ok) { $('loginKey').value = ''; enterDashboard(); }
     else {
       var msg = j.error || '登录失败';
       if (j.status === 429 && j.retryAfter) msg += '（约 ' + Math.max(1, Math.ceil(j.retryAfter / 60)) + ' 分钟后可重试）';
@@ -627,18 +662,13 @@
     });
   }
 
-  async function loadChatSessions(silent) {
-    if (!state.authed) return;
+  var maintenanceAt = 0;
+  async function checkMaintenance(force) {
+    if (!force && Date.now() - maintenanceAt < 45000) return;
+    maintenanceAt = Date.now();
     var epoch = state.authEpoch;
-    var my = ++state.chat.sessSeq;
-    var p = new URLSearchParams();
-    if (!document.hidden) p.set('active', '1');
-    if (state.chat.site) p.set('site', state.chat.site);
-    if (state.chat.status) p.set('status', state.chat.status);
-    if ($('chatQ').value.trim()) p.set('q', $('chatQ').value.trim());
-    var j = await api('/api/chat/sessions?' + p.toString());
-    if (!isCurrentLogin(epoch) || my !== state.chat.sessSeq || !j.ok) return;
-    if (j.siteNames) SITES = j.siteNames;
+    var j = await api('/api/chat/maintenance', { method: 'POST', body: {} });
+    if (!isCurrentLogin(epoch)) return;
     var queue = j.cleanup;
     $('cleanupWarning').hidden = !!(queue && queue.available && !queue.failed);
     $('cleanupRetry').hidden = !(queue && queue.available && queue.retryable);
@@ -647,26 +677,66 @@
       : '附件清理连续失败 ' + queue.failed + ' 项，当前可重试 ' + queue.retryable + ' 项。'
         + (!queue.retryable && queue.earliestRetry ? '最早可在 ' + new Date(queue.earliestRetry).toLocaleString() + ' 重试。' : '')
         + (queue.quarantined ? '其中 ' + queue.quarantined + ' 项已隔离，请联系运维核查。' : '');
+  }
+
+  var sessionPageSize = 60;
+  var sessionFilter = '';
+  async function loadChatSessions(silent, requestedOffset) {
+    if (!state.authed) return false;
+    var epoch = state.authEpoch;
+    var my = ++state.chat.sessSeq;
+    var p = new URLSearchParams();
+    var summaryOnly = document.hidden || state.view !== 'chat';
+    var heartbeat = !document.hidden && Date.now() - state.chat.lastPresence >= 12000;
+    if (state.chat.site) p.set('site', state.chat.site);
+    if (state.chat.status) p.set('status', state.chat.status);
+    if ($('chatQ').value.trim()) p.set('q', $('chatQ').value.trim());
+    var filter = p.toString();
+    var offset = filter !== sessionFilter ? 0 : requestedOffset ?? state.chat.offset;
+    if (summaryOnly) p = new URLSearchParams({ summary: '1' });
+    else {
+      p.set('offset', offset);
+      p.set('limit', sessionPageSize);
+    }
+    if (heartbeat) p.set('active', '1');
+    var j = await api('/api/chat/sessions?' + p.toString());
+    if (!isCurrentLogin(epoch) || my !== state.chat.sessSeq) return false;
+    if (!j.ok) {
+      if (!silent && !summaryOnly) toast(j.error || '会话同步失败，请重试');
+      return false;
+    }
+    if (heartbeat) state.chat.lastPresence = Date.now();
+    if (j.siteNames) SITES = j.siteNames;
     var prevUnread = state.chat.unreadTotal;
     var nextUnread = j.summary ? (j.summary.unread || 0) : 0;
     if (state.chat.hasLoadedOnce && nextUnread > prevUnread) playChime();
     state.chat.hasLoadedOnce = true;
     state.chat.unreadTotal = nextUnread;
+    if (nextUnread !== prevUnread) syncUnreadIndicators(nextUnread);
+    if (summaryOnly || state.view !== 'chat' || document.hidden) return true;
+    var changedPage = offset !== state.chat.offset || sessionFilter !== filter;
+    var changedItems = changedPage || !state.chat.summary ||
+      JSON.stringify(state.chat.sessions) !== JSON.stringify(j.items);
+    var changedSummary = changedPage || JSON.stringify(state.chat.summary) !== JSON.stringify(j.summary);
+    sessionFilter = filter;
+    state.chat.offset = offset;
     state.chat.sessions = j.items || [];
     state.chat.summary = j.summary || null;
-    // 避免轮询时反复播报相同的未读数。
-    if (nextUnread !== prevUnread) syncUnreadIndicators(nextUnread);
-    if (state.view === 'chat') {
-      renderChatNav(j.summary);
+    $('chatPager').hidden = !offset && !j.more;
+    if (changedPage || !$('chatPage').textContent) $('chatPage').textContent = '第 ' + (1 + offset / sessionPageSize) + ' 页';
+    $('chatPrev').disabled = !offset;
+    $('chatNext').disabled = !j.more;
+    if (changedSummary) renderChatNav(j.summary);
+    if (changedItems) {
       renderChatSessions();
-      if (state.chat.activeId) {
-        var found = state.chat.sessions.find(function (x) { return x.id === state.chat.activeId; });
-        if (found) { state.chat.activeSession = found; renderChatRoomHead(found); }
-      }
+      if (changedPage) $('chatSessions').scrollTop = 0;
+      var found = state.chat.sessions.find(function (x) { return x.id === state.chat.activeId; });
+      if (found) { state.chat.activeSession = found; renderChatRoomHead(found); }
     }
     if (!silent && !state.chat.activeId && state.chat.sessions.length && window.innerWidth > 900) {
-      selectChatSession(state.chat.sessions[0]);
+      return selectChatSession(state.chat.sessions[0]);
     }
+    return true;
   }
 
   function renderChatRoomHead(s) {
@@ -747,9 +817,12 @@
 
   function appendChatMessage(m) {
     if (state.chat.renderedIds[m.id]) return false;
-    state.chat.renderedIds[m.id] = 1;
-    state.chat.messages.push(m);
-    if (m.id > state.chat.lastMsgId) state.chat.lastMsgId = m.id;
+    // A send receipt may arrive before intervening visitor messages.
+    var list = state.chat.messages;
+    var at = list.length;
+    while (at && list[at - 1].id > m.id) at--;
+    var next = at < list.length ? state.chat.renderedIds[list[at].id] : null;
+    list.splice(at, 0, m);
     var row = el('div', 'cm-row ' + (m.sender === 'admin' ? 'is-admin' : 'is-user'));
     var bub = el('div', 'cm-bubble');
     if (m.body) bub.appendChild(el('div', 'cm-text', m.body));
@@ -795,7 +868,9 @@
       foot.appendChild(dlBtn);
     }
     row.appendChild(foot);
-    $('chatMsgs').appendChild(row);
+    state.chat.renderedIds[m.id] = row;
+    if (next) $('chatMsgs').insertBefore(row, next);
+    else $('chatMsgs').appendChild(row);
     return true;
   }
 
@@ -855,12 +930,18 @@
   function setActiveChat(s) {
     var sid = s ? s.id : '';
     if (!s || sid !== state.chat.activeId) setChatSending(null);
+    state.chat.msgSeq++;
+    state.chat.historySeq++;
     state.chat.activeId = sid;
     state.chat.activeSession = s;
   }
 
   function selectChatSession(s) {
     setActiveChat(s);
+    state.chat.older = false;
+    state.chat.acknowledged = 0;
+    $('chatOlder').hidden = true;
+    $('chatOlder').disabled = false;
     state.chat.messages = [];
     state.chat.lastMsgId = 0;
     state.chat.renderedIds = {};
@@ -871,19 +952,61 @@
     $('chatMsgs').textContent = '';
     renderChatRoomHead(s);
     renderChatSessions();
-    loadChatMessages(true);
-    if (!compactRoom.matches) setTimeout(function () { $('chatInput').focus(); }, 30);
+    if (!compactRoom.matches) setTimeout(function () { if (roomVisible(s.id)) $('chatInput').focus(); }, 30);
+    return loadChatMessages(true);
+  }
+
+  function roomVisible(sid) {
+    return state.authed && !document.hidden && state.view === 'chat' && sid && sid === state.chat.activeId &&
+      !$('chatActiveRoom').hidden && (!compactRoom.matches || $('chatLayout').classList.contains('in-room'));
+  }
+
+  function confirmVisibleMessages() {
+    var chat = state.chat, sid = chat.activeId;
+    if (!roomVisible(sid) || !chat.lastMsgId || !chat.activeSession?.unreadAdmin) return;
+    var box = $('chatMsgs');
+    if (!box.clientHeight || box.scrollHeight - box.scrollTop - box.clientHeight > 30) return;
+    // Do not clear unread history outside the page that was actually loaded.
+    if (chat.older && chat.messages.filter(function (m) { return m.sender === 'user'; }).length < chat.activeSession.unreadAdmin) {
+      $('chatOlder').textContent = '加载更早的未读消息';
+      return;
+    }
+    var through = chat.lastMsgId;
+    if (chat.acknowledged >= through) return;
+    chat.acknowledged = through;
+    var epoch = state.authEpoch;
+    api('/api/chat/read', { method: 'POST', body: { sessionId: sid, throughId: through } }).then(function (j) {
+      if (isCurrentLogin(epoch) && sid === chat.activeId && chat.acknowledged === through && !j.ok) chat.acknowledged = 0;
+    });
+  }
+
+  async function loadOlderMessages() {
+    var chat = state.chat, sid = chat.activeId;
+    if (!roomVisible(sid) || !chat.older || !chat.messages.length) return;
+    var seq = ++chat.historySeq;
+    var btn = $('chatOlder');
+    btn.disabled = true;
+    var j = await api('/api/chat/messages?sessionId=' + encodeURIComponent(sid) + '&beforeId=' + chat.messages[0].id);
+    if (chat.historySeq !== seq) return;
+    btn.disabled = false;
+    if (!j.ok) { toast(j.error || '历史消息加载失败'); return; }
+    var box = $('chatMsgs'), height = box.scrollHeight, top = box.scrollTop;
+    (j.messages || []).forEach(appendChatMessage);
+    chat.older = !!j.more;
+    btn.hidden = !chat.older;
+    btn.textContent = '加载更早的消息';
+    box.scrollTop = top + box.scrollHeight - height;
   }
 
   async function loadChatMessages(initial) {
-    var sid = state.chat.activeId;
-    if (!state.authed || !sid) return;
-    var my = ++state.chat.msgSeq;
+    var chat = state.chat, sid = chat.activeId;
+    if (!roomVisible(sid)) return false;
+    var my = ++chat.msgSeq;
+    var latest = !chat.lastMsgId;
     var q = '/api/chat/messages?sessionId=' + encodeURIComponent(sid) +
-      '&afterId=' + state.chat.lastMsgId +
-      '&markRead=1' + (!document.hidden ? '&active=1' : '');
+      (latest ? '&latest=1' : '&afterId=' + chat.lastMsgId);
     var j = await api(q);
-    if (my !== state.chat.msgSeq || sid !== state.chat.activeId) return;
+    if (my !== chat.msgSeq || sid !== chat.activeId || !state.authed) return false;
     if (!j.ok) {
       if (j.status === 404) {
         setActiveChat(null);
@@ -891,29 +1014,39 @@
         $('chatEmptyRoom').hidden = false;
         $('chatLayout').classList.remove('in-room');
         loadChatSessions(true);
+      } else if (initial) {
+        $('chatMsgs').appendChild(el('p', 'cm-empty muted small center', j.error || '消息加载失败，正在重试…'));
       }
-      return;
+      return false;
     }
-    if (j.session) {
-      state.chat.activeSession = j.session;
+    if (j.session && JSON.stringify(chat.activeSession) !== JSON.stringify(j.session)) {
+      chat.activeSession = j.session;
       renderChatRoomHead(j.session);
     }
-    var addedUserMsg = false;
-    var addedAny = false;
-    (j.messages || []).forEach(function (m) {
-      if (appendChatMessage(m)) {
-        addedAny = true;
-        if (m.sender === 'user') addedUserMsg = true;
-      }
-    });
-    if (initial && !$('chatMsgs').children.length) {
-      $('chatMsgs').appendChild(el('p', 'muted small center cm-empty', '还没有消息'));
-    } else if (addedAny) {
-      var emp = $('chatMsgs').querySelector('.cm-empty');
-      if (emp) emp.remove();
-      scrollChatBottom(initial);
-      if (!initial && addedUserMsg) playChime();
+    if (latest) {
+      chat.older = !!j.more;
+      $('chatOlder').hidden = !chat.older;
+      $('chatOlder').textContent = '加载更早的消息';
     }
+    var box = $('chatMsgs');
+    var follow = latest || initial || box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+    var addedUserMsg = false;
+    (j.messages || []).forEach(function (m) {
+      if (appendChatMessage(m) && m.sender === 'user') addedUserMsg = true;
+      // Only the ordered GET response advances the synchronization cursor.
+      chat.lastMsgId = Math.max(chat.lastMsgId, m.id);
+    });
+    if (latest && !chat.messages.length && !box.querySelector('.cm-none')) {
+      box.textContent = '';
+      box.appendChild(el('p', 'muted small center cm-empty cm-none', '还没有消息'));
+    } else if (j.messages?.length) {
+      box.querySelector('.cm-empty')?.remove();
+      if (follow) scrollChatBottom(true);
+      if (!latest && addedUserMsg) playChime();
+    }
+    if (!latest && j.more && roomVisible(sid)) return loadChatMessages(false);
+    if (roomVisible(sid)) requestAnimationFrame(confirmVisibleMessages);
+    return true;
   }
 
   // 与后端 identifyPayload 一致，重选文件按实际发送的名称、类型和完整内容匹配。
@@ -1014,6 +1147,7 @@
       appendChatMessage(j.message);
       scrollChatBottom(true);
     }
+    loadChatMessages(false);
     loadChatSessions(true);
   }
 
@@ -1021,19 +1155,21 @@
     stopChatPolling();
     if (!state.authed) return;
     var epoch = state.authEpoch;
+    var generation = state.chat.pollGeneration;
+    function polling() { return isCurrentLogin(epoch) && generation === state.chat.pollGeneration; }
     function tickSessions() {
-      if (!isCurrentLogin(epoch)) return;
-      var delay = document.hidden ? 15000 : 3000;
+      if (!polling()) return;
+      var delay = document.hidden ? 30000 : state.view === 'chat' ? 3000 : 8000;
       state.chat.pollTimer = setTimeout(async function () {
-        await loadChatSessions(true);
+        if (!$('refreshBtn').disabled) await loadChatSessions(true);
         tickSessions();
       }, delay);
     }
     function tickMsgs() {
-      if (!isCurrentLogin(epoch)) return;
-      var delay = (document.hidden || state.view !== 'chat' || !state.chat.activeId) ? 6000 : 2200;
+      if (!polling()) return;
+      var delay = document.hidden ? 6000 : 2200;
       state.chat.msgTimer = setTimeout(async function () {
-        if (!document.hidden && state.view === 'chat' && state.chat.activeId) {
+        if (!$('refreshBtn').disabled && !document.hidden && state.view === 'chat' && state.chat.activeId) {
           await loadChatMessages(false);
         }
         tickMsgs();
@@ -1041,11 +1177,13 @@
     }
     tickSessions();
     tickMsgs();
+    if (!document.hidden) checkMaintenance();
   }
 
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && state.authed) {
-      loadChatSessions(true);
+      startChatPolling();
+      loadChatSessions(!!state.chat.activeId);
       if (state.view === 'chat' && state.chat.activeId) loadChatMessages(false);
     }
   });
@@ -1245,6 +1383,7 @@
     }
     state.pf = j;
     if (state.view === 'pf') renderPf(j);
+    return true;
   }
   function renderPf(j) {
     if (j.siteNames) SITES = j.siteNames;
@@ -1449,6 +1588,8 @@
   });
   window.setInterval?.(function(){
     if(!state.authed || document.hidden)return;
+    checkMaintenance();
+    if ($('refreshBtn').disabled) return;
     if(state.view==='pl')loadQuality(true);
     else {
       var epoch=state.authEpoch;
@@ -1466,7 +1607,7 @@
     showMediaAlerts(data.alerts||[]);showCosts(data.costs||[],data.today);
     var scrollX=table.scrollLeft;
     table.textContent='';
-    if (!data.rows.length) { summary.textContent = '所选时间内还没有下载或上游调用记录。'; return; }
+    if (!data.rows.length) { summary.textContent = '所选时间内还没有下载或上游调用记录。'; return true; }
     var sites = Object.create(null);
     var names = Object.assign({}, SITES, {alljiexi:'综合解析', doubao:'豆包', bilibilitest:'B站 · 测试站', bizhanjiexi:'B站 · 备用站', douyinjiexibykele:'抖音 · 备用站'});
     var totals = {ready:0,failed:0,calls:0,blocked:0,reuse:0};
@@ -1495,9 +1636,10 @@
     });
     summary.textContent = '媒体就绪 ' + totals.ready + ' 次　失败 ' + totals.failed + ' 次　复用或合并 ' + totals.reuse + ' 次　上游调用 ' + totals.calls + ' 次　服务端拦截 ' + totals.blocked + ' 次';
     grid.appendChild(body); table.appendChild(grid);table.scrollLeft=scrollX;
+    return true;
   }
   async function loadPlStats() {
-    loadQuality();
+    var quality = loadQuality();
     var seq = ++plStatsSeq;
     plStats = null; $('plChart').textContent = ''; $('plChartLegend').textContent = '加载中…'; $('plDist').textContent = '';
     $('plKpis').textContent = ''; ['今日解析', '近 7 天', '近 30 天', '成功率'].forEach(function (x) { $('plKpis').appendChild(kpi(x, null, '', 'trend')); });
@@ -1505,6 +1647,7 @@
     if (seq !== plStatsSeq) return;
     if (!j.ok) { $('plChartLegend').textContent = j.status === 401 ? '' : '统计加载失败，请刷新重试'; return; }
     plStats = j; renderPlStats(j);
+    return quality;
   }
   function plTitle() {
     var s = state.pl.site;
@@ -1563,6 +1706,7 @@
       var filtered = state.pl.site || state.pl.result || $('plIp').value.trim() || $('plDev').value.trim() || $('plFp').value.trim() || $('plFrom').value || $('plTo').value;
       $('plList').appendChild(stateBox('empty', filtered ? '没有匹配的解析记录' : '还没有解析记录', filtered ? '换个筛选条件试试' : '用户在各解析站解析后会出现在这里', filtered ? '清除筛选' : '', clearPl));
     }
+    return true;
   }
   function clearPl() {
     ['plIp', 'plDev', 'plFp', 'plFrom', 'plTo'].forEach(function (id) { $(id).value = ''; });
@@ -1699,13 +1843,16 @@
     r.appendChild(rest);
     return r;
   }
+  var blSeq = 0;
   async function loadBl() {
+    var epoch = state.authEpoch, seq = ++blSeq;
     var box = $('blList'); box.textContent = ''; box.appendChild(skeletons());
     var j = await api('/api/blocklist');
+    if (!isCurrentLogin(epoch) || seq !== blSeq) return false;
     box.textContent = '';
     if (!j.ok) { if (j.status !== 401) box.appendChild(stateBox('error', '加载失败', j.error || '请稍后重试', '重试', loadBl)); return; }
     $('blCount').textContent = j.items.length ? '共 ' + j.items.length + ' 个' : '';
-    if (!j.items.length) { box.appendChild(stateBox('empty', '黑名单是空的', '在「解析记录」或「在线对话」里拉黑，或在上面手动添加')); return; }
+    if (!j.items.length) { box.appendChild(stateBox('empty', '黑名单是空的', '在「解析记录」或「在线对话」里拉黑，或在上面手动添加')); return true; }
     j.items.forEach(function (x) {
       var r = el('div', 'pl-row bl-item');
       var head = el('div', 'pf-head');
@@ -1732,10 +1879,15 @@
       foot.appendChild(acts); r.appendChild(foot);
       box.appendChild(r);
     });
+    return true;
   }
 
   /* ---------- 初始化事件 ---------- */
   (function initChatUI() {
+    $('chatPrev').addEventListener('click', function () { loadChatSessions(false, Math.max(0, state.chat.offset - sessionPageSize)); });
+    $('chatNext').addEventListener('click', function () { loadChatSessions(false, state.chat.offset + sessionPageSize); });
+    $('chatOlder').addEventListener('click', loadOlderMessages);
+    $('chatMsgs').addEventListener('scroll', confirmVisibleMessages, { passive: true });
     $('chatSearchIco').appendChild(icon('search'));
     $('chatEmptyIco').appendChild(icon('chat'));
     $('chatBackBtn').appendChild(icon('back'));
@@ -1748,7 +1900,7 @@
       try {
         var result = await api('/api/chat/cleanup-retry', { method: 'POST', body: { retry: true } });
         toast(result.ok ? '已清理 ' + result.files + ' 项，失败 ' + result.fileErrors + ' 项' : result.error);
-        await loadChatSessions(true);
+        await checkMaintenance(true);
       } finally { this.disabled = false; }
     });
     $('chatSoundBtn').addEventListener('click', function () {
@@ -1760,20 +1912,37 @@
 
     var PET_LABELS = { 'idle.webp': '待机动画', 'interact.webp': '点击互动', 'happy.webp': '开心/回复' };
     async function loadPetStatus(openAfter) {
+      var epoch = state.authEpoch;
       var j = await api('/api/pet/status');
-      if (!j.ok) return;
+      if (!isCurrentLogin(epoch)) return false;
+      if (!j.ok) {
+        if (openAfter) toast(j.error || '素材加载失败');
+        return false;
+      }
       var missing = (j.files || []).filter(function (f) { return !f.exists; }).length;
       $('petMgrBtn').textContent = missing ? '桌宠素材（缺 ' + missing + ' 个）' : '桌宠素材 ✓';
       $('petMgrBtn').prepend(icon('paw'));
+      if (openAfter) $('petModal').hidden = false;
+      if ($('petModal').hidden) return true;
       var box = $('petSlots');
+      var version = JSON.stringify(j.files);
+      if (box.getAttribute('data-version') === version) return true;
+      box.setAttribute('data-version', version);
+      var previous = Array.from(box.querySelectorAll('img'));
       box.textContent = '';
       (j.files || []).forEach(function (f) {
         var card = el('div', 'pet-slot' + (f.exists ? ' ok' : ''));
         var thumb = el('div', 'pet-slot-thumb');
         if (f.exists) {
-          var img = el('img');
-          img.src = '/api/pet/preview?name=' + encodeURIComponent(f.name) + '&t=' + Date.now();
-          img.alt = f.name;
+          var key = JSON.stringify(f);
+          var img = previous.find(function (node) { return node.dataset.file === key; });
+          if (!img) {
+            img = el('img');
+            img.dataset.file = key;
+            img.alt = f.name;
+            img.onerror = function () { img.dataset.file = ''; box.removeAttribute('data-version'); };
+            img.src = '/api/pet/preview?name=' + encodeURIComponent(f.name);
+          }
           thumb.appendChild(img);
         } else {
           thumb.appendChild(el('span', 'muted small', '未上传'));
@@ -1783,7 +1952,7 @@
         card.appendChild(el('span', 'muted small', f.name + (f.exists ? ' · ' + Math.max(1, Math.round(f.size / 1024)) + ' KB' : '')));
         box.appendChild(card);
       });
-      if (openAfter) $('petModal').hidden = false;
+      return true;
     }
     $('petMgrBtn').addEventListener('click', function () { loadPetStatus(true); });
     $('petModalClose').addEventListener('click', function () { $('petModal').hidden = true; });
@@ -1837,10 +2006,22 @@
     });
     $('chatPickClear').addEventListener('click', clearPickImage);
 
-    $('chatCopyAllBtn').addEventListener('click', function () {
-      var s = state.chat.activeSession;
+    $('chatCopyAllBtn').addEventListener('click', async function () {
+      var s = state.chat.activeSession, epoch = state.authEpoch;
       if (!s) return;
-      copyText(chatTranscriptText(s, state.chat.messages), '已复制整段对话');
+      this.disabled = true;
+      try {
+        var messages = state.chat.messages.slice();
+        var more = state.chat.older;
+        while (more && messages.length) {
+          var page = await api('/api/chat/messages?sessionId=' + encodeURIComponent(s.id) + '&beforeId=' + messages[0].id);
+          if (!isCurrentLogin(epoch) || !roomVisible(s.id)) return;
+          if (!page.ok || !page.messages.length) { toast('历史消息读取失败，请重试'); return; }
+          messages = page.messages.concat(messages);
+          more = page.more;
+        }
+        copyText(chatTranscriptText(s, messages), '已复制整段对话');
+      } finally { this.disabled = false; }
     });
 
     $('chatLookParsesBtn').addEventListener('click', function () {
@@ -1907,32 +2088,54 @@
     });
   })();
 
-  function reloadAll() {
-    loadBalance();
-    loadChatSessions(false);
-    if (state._loadPetStatus) state._loadPetStatus(false);
-    if (state.view === 'chat' && state.chat.activeId) loadChatMessages(false);
-    if (state.view === 'pf') loadPf();
-    if (state.view === 'pl') { loadPl(true); loadPlStats(); }
-    if (state.view === 'bl') loadBl();
+  async function reloadAll() {
+    var tasks = [loadChatSessions(false), loadBalance(), state._loadPetStatus(false)];
+    if (state.view === 'chat' && state.chat.activeId) tasks.push(loadChatMessages(false));
+    if (state.view === 'pf') tasks.push(loadPf());
+    if (state.view === 'pl') tasks.push(loadPl(true), loadPlStats());
+    if (state.view === 'bl') tasks.push(loadBl());
+    var results = await Promise.allSettled(tasks);
+    return results.every(function (r) { return r.status === 'fulfilled' && r.value === true; });
   }
 
   $('refreshBtn').appendChild(icon('refresh'));
-  $('refreshBtn').addEventListener('click', function () { reloadAll(); toast('已刷新'); });
+  $('refreshBtn').addEventListener('click', async function () {
+    var epoch = state.authEpoch, view = state.view;
+    this.disabled = true;
+    this.setAttribute('aria-busy', 'true');
+    try {
+      var ok = await reloadAll();
+      if (isCurrentLogin(epoch) && view === state.view) toast(ok ? '已刷新' : '部分数据未能刷新，请重试');
+    } finally {
+      this.disabled = false;
+      this.removeAttribute('aria-busy');
+    }
+  });
   $('balanceRefreshBtn').appendChild(icon('refresh'));
   $('balanceRefreshBtn').addEventListener('click', function () { loadBalance(); });
   $('logoutBtnM').appendChild(icon('logout'));
   $('logoutBtnM').addEventListener('click', logout);
   var lb = $('logoutBtn'); lb.appendChild(icon('logout')); lb.appendChild(el('span', null, '退出登录')); lb.addEventListener('click', logout);
 
+  function enterDashboard() {
+    showApp();
+    var view = { '#failures': 'pf', '#parses': 'pl', '#blocklist': 'bl' }[location.hash] || 'chat';
+    setView(view);
+    if (view !== 'chat') loadChatSessions(true);
+    loadBalance();
+    state._loadPetStatus(false);
+    startChatPolling();
+  }
+
+  $('startupRetry').addEventListener('click', function () { location.reload(); });
   api('/api/me').then(function (j) {
-    if (j.ok && j.admin) {
-      showApp();
-      var hv = { '#failures': 'pf', '#parses': 'pl', '#blocklist': 'bl' }[location.hash];
-      if (hv) setView(hv); else { chatTitle(); loadChatSessions(false); }
-      loadBalance();
-      if (state._loadPetStatus) state._loadPetStatus(false);
-      startChatPolling();
-    } else showLogin(j.ok && j.configured === false ? '本站还没配置管理密码' : '');
+    if (!j.ok) {
+      $('startupText').textContent = j.error || '连接后台失败';
+      $('startupRetry').hidden = false;
+      return;
+    }
+    $('startup').hidden = true;
+    if (j.admin) enterDashboard();
+    else showLogin(j.configured === false ? '本站还没配置管理密码' : '');
   });
 })();

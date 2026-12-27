@@ -7,13 +7,17 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>在线对话与运维后台</title>
-<script src="/theme.js"></script>
-<link rel="stylesheet" href="/app.css?v=20261220-reliable2">
-<link rel="stylesheet" href="/rossi.css?v=6">
-<link rel="stylesheet" href="/rossi/pages.css?v=1">
+<script src="/theme.js?v=20261227-fast"></script>
+<link rel="stylesheet" href="/app.css?v=20261227-fast">
+<link rel="stylesheet" href="/rossi.css?v=7">
+<link rel="stylesheet" href="/rossi/pages.css?v=2">
 <link rel="stylesheet" href="/skins.css?v=1">
 </head>
 <body>
+<div id="startup" role="status">
+  <span id="startupText">正在连接后台…</span>
+  <button id="startupRetry" type="button" class="btn ghost sm" hidden>重新连接</button>
+</div>
 <!-- 登录 -->
 <div id="login" class="login" hidden>
   <div class="login-bg" aria-hidden="true"></div>
@@ -57,7 +61,7 @@
         <h1 id="pageTitle">在线对话</h1>
         <button class="phone-sites" id="phoneSites" type="button" aria-label="选择站点" aria-haspopup="dialog"><span id="phoneSiteName">全部站点</span></button>
         <button id="showDetails" type="button">看明细</button>
-        <span class="phone-presence" title="每 3 秒自动同步">在线</span>
+        <span class="phone-presence" title="自动同步中">在线</span>
         <p class="muted" id="pageSub">保持本页打开，访客将看到「在线」状态并可实时沟通</p>
       </div>
       <div class="balance" id="balance" aria-label="RedFox 余额">
@@ -87,7 +91,7 @@
     <!-- 在线对话 -->
     <div id="chatView">
       <div class="chat-status-bar">
-        <span class="online-pill"><i aria-hidden="true"></i>在线接单中 · 每 3 秒自动同步</span>
+        <span class="online-pill"><i aria-hidden="true"></i>在线接单中 · 自动同步中</span>
         <div class="chat-bar-right">
           <button type="button" class="btn ghost sm" id="petMgrBtn">桌宠素材</button>
           <button type="button" class="btn ghost sm" id="chatSoundBtn" aria-pressed="true">提示音：开</button>
@@ -113,6 +117,11 @@
             </div>
           </div>
           <div class="chat-sessions" id="chatSessions" aria-live="polite"></div>
+          <div class="chat-pager" id="chatPager" hidden>
+            <button class="btn ghost sm" id="chatPrev" type="button">上一页</button>
+            <span id="chatPage" class="small" aria-live="polite"></span>
+            <button class="btn ghost sm" id="chatNext" type="button">下一页</button>
+          </div>
         </section>
 
         <!-- 右侧聊天区 -->
@@ -144,6 +153,7 @@
               </div>
             </div>
 
+            <button class="btn ghost sm" id="chatOlder" type="button" hidden>加载更早的消息</button>
             <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
 
             <form class="chat-composer" id="chatForm" novalidate>
@@ -319,6 +329,6 @@
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/app.js?v=20261227-guest"></script>
+<script src="/app.js?v=20261227-fast"></script>
 </body>
 </html>
