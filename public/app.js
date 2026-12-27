@@ -1493,9 +1493,10 @@
   async function syncTabMotion(button) {
     var click = ++tabClick;
     var enabled = state.authed && allowTabMotion.matches && document.documentElement.dataset.skin === 'rossi';
-    if (!enabled && !tabMotion) return;
     try {
       if (!tabMotion) {
+        // WebKit 会等待动态导入。预加载推迟到 load，用户点击则立即响应。
+        if (!enabled || (!button && document.readyState !== 'complete')) return;
         tabMotion = import('./rossi/tab-motion.js?v=1').then(function (mod) { return mod.prepareTabs(); });
       }
       var play = await tabMotion;
@@ -1505,6 +1506,7 @@
       tabMotion = null;
     }
   }
+  window.addEventListener('load', function () { if (!tabMotion) syncTabMotion(); });
   document.addEventListener('change', function (event) {
     if (event.target.name === 'skin') syncTabMotion();
   });
