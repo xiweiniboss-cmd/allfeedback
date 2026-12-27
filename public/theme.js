@@ -1,3 +1,8 @@
+// Start the login probe while the styles and main script are still loading.
+if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
+  window.afIdentity = fetch('/api/me', { credentials: 'same-origin', signal: AbortSignal.timeout(10000) })
+    .catch(function () { return null; });
+}
 // 首次绘制和切换皮肤使用相同的设置。洛茜沿用之前的明暗偏好。
 (function () {
   'use strict';

@@ -95,7 +95,7 @@ if (url.pathname === '/api/parse') return pf.wrap(request, env, ctx, () => handl
   - 下载 / 媒体代理用 `pl.guard(...)` 包一层，被拉黑的人也下载不了（只查不记）。
   - 写入在 `waitUntil` 里，最多等 10 秒。`PARSE_LOG_OFF=1` 时不写（黑名单照常查）。预览部署不提供解析。
 - **保留 30 天**：不再随机顺手删；由微博 Worker 的每日定时任务（cron，北京时间 03:17）按 ts 索引分批删（每批 500 行，每天最多 2 万行，删不完第二天接着删）。微博 #8 合并、部署之前没有清理任务在跑。
-- **索引**：只留 `ts`、`site`、`ip` 三个（每插 / 删一行 4 次写入，原来 6 次）。后台列表按 `id` 倒序 + `id < 游标` 翻页；日期先用 `ts` 索引换成 `id` 区间，
+- **索引**：只留 `ts`、`site`、`ip` 三个（每插 / 删一行 4 次写入，原来 6 次）。无日期条件时按 `id` 倒序翻页。日期用北京时间自然日的 `ts` 半开区间筛选，按 `(ts,id)` 倒序翻页。
   站点 / IP 筛选走各自索引（自带 rowid 顺序），都不用整段重排。设备、指纹筛选按 id 倒序扫描。
 - **设备指纹**：前端用 canvas 渲染、屏幕尺寸/色深、时区、语言、CPU 核数、平台、UA 算 SHA-256 取前 32 位。清浏览器数据不变，换 / 升级浏览器会变；
   **同型号同浏览器的设备经常撞同一个指纹**。后台「拉黑指纹」会先查 `/api/fp-stats`：这个指纹最近 30 天出现在多少个不同 IP / 设备上，并弹出误伤警告，确认后才拉黑。
@@ -117,3 +117,10 @@ if (url.pathname === '/api/parse') return pf.wrap(request, env, ctx, () => handl
 ### 总入口聊天附件
 
 `functions/api/attachment.js` 只服务 alljiexi 的服务端请求。总入口通过共用 D1 的 rate_counter 写入有效期 60 秒的随机授权，绑定操作、文件路径和上传类型。后台原子消费授权并核对会话来源，再对 FEEDBACK_BUCKET 的对应 chat/ 对象执行操作。无需共享管理员密钥或余额令牌。
+
+## 会话同步与升级
+
+- 先对现有 D1 一次性执行 `shared/migrations/2026-12-27-chat-read.sql` 的全部语句。新库直接用 `shared/parse_log.sql`。管理员发送消息不再清空访客未读，访客提交、附件和发件回执的写入规则不变。
+- `GET /api/chat/sessions` 支持 `offset` 和 `limit`，默认每页 60 条。`summary=1` 只返回未读总数。可见页面约每 12–16 秒附带一次在线心跳，访客在线窗口仍为 35 秒。
+- `GET /api/chat/messages` 只读。首次用 `latest=1`，更早消息用 `beforeId`，增量用 `afterId`，每页最多 200 条。仅增量和首次加载的有序结果可以推进同步游标。消息展示后通过同源 JSON `POST /api/chat/read` 提交 `sessionId` 和 `throughId`。
+- 已登录页面可见时通过独立的 `POST /api/chat/maintenance` 读取清理状态，Pages 的 `waitUntil` 异步处理到期任务。保留删除时的即时清理、手工重试以及可选的无人值守 Worker，详见 [清理说明](cleanup/README.md)。

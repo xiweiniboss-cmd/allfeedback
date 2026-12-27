@@ -72,7 +72,7 @@ test('simultaneous submissions increment unread once and protect the winner', as
   assert.ok(messages[0].id);
   assert.deepEqual(messages[0],messages[1]);
   const s = row('chat_sessions');
-  assert.deepEqual([s.unread_admin,s.unread_user,s.last_sender,s.last_msg],[0,1,'admin','hello']);
+  assert.deepEqual([s.unread_admin,s.unread_user,s.last_sender,s.last_msg],[3,1,'admin','hello'], 'a reply does not acknowledge a visitor message');
   assert.equal(db.db.prepare('SELECT count(*) n FROM chat_messages').get().n,1);
   // Even a stale job must not remove a referenced object.
   db.db.exec("UPDATE chat_uploads SET state='removing',due=0");
@@ -80,7 +80,7 @@ test('simultaneous submissions increment unread once and protect the winner', as
   assert.ok(bucket.m.has(messages[0].attKey));
 });
 
-test('delete is atomic, failed cleanup backs off, admin poll retries once', async t => {
+test('delete is atomic, failed cleanup backs off, only background cleanup retries', async t => {
   const { db, reply, remove, row, env, cookie, bucket } = await setup(t);
   const { message } = await (await reply()).json();
   const del = bucket.delete;
@@ -96,6 +96,7 @@ test('delete is atomic, failed cleanup backs off, admin poll retries once', asyn
   assert.ok(bucket.m.has(message.attKey));
   db.db.exec('UPDATE chat_uploads SET due=0');
   await call(env,'/api/chat/sessions',{cookie});
+  assert.ok(bucket.m.has(message.attKey));
   await drainUploads(db,bucket);
   assert.deepEqual(bucket.deleted,[message.attKey]);
   assert.equal(row('chat_uploads').state,'done');
@@ -130,6 +131,8 @@ test('legacy migration is repeatable, deletion preserves scoped cleanup records'
   }
   migration('2026-12-07-chat-delivery');
   migration('2026-12-07-chat-delivery');
+  migration('2026-12-27-chat-read');
+  migration('2026-12-27-chat-read');
   assert.equal(db.prepare('SELECT count(*) n FROM chat_messages').get().n,2);
   db.exec('DELETE FROM chat_sessions');
   assert.deepEqual(db.prepare('SELECT att_key FROM chat_uploads').all().map(r=>r.att_key),['chat/ch_test_001/a.png']);
@@ -172,6 +175,10 @@ test('markRead preserves the next page and a concurrent arrival', async t => {
   };
   const page = await (await call(env,'/api/chat/messages?markRead=1&sessionId='+sessionId,{cookie})).json();
   assert.equal(page.messages.length,200);
+  assert.equal(row('chat_sessions').unread_admin,201);
+  const ack = await call(env, '/api/chat/read', { method: 'POST', cookie,
+    body: { sessionId, throughId: page.messages.at(-1).id } });
+  assert.equal(ack.status, 200);
   assert.equal(row('chat_sessions').unread_admin,2);
 });
 
@@ -183,7 +190,7 @@ test('exhausted cleanup is visible and only an authenticated same-origin admin c
   await remove();
   for (let i = 1; i < 8; i++) await drainUploads(db, bucket, '', row('chat_uploads').due);
   bucket.delete = del;
-  const status = async () => (await (await call(env, '/api/chat/sessions', { cookie })).json()).cleanup;
+  const status = async () => (await (await call(env, '/api/chat/maintenance', { method: 'POST', cookie, body: {} })).json()).cleanup;
   assert.deepEqual(await status(), { failed: 1, retryable: 0, quarantined: 0, available: true, earliestRetry: row('chat_uploads').due });
   const retry = (opts = {}) => call(env, '/api/chat/cleanup-retry', {
     cookie, method: 'POST', body: { retry: true }, ...opts,

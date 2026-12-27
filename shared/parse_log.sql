@@ -121,7 +121,7 @@ BEGIN
   SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'missing receipt') END;
 
   UPDATE chat_sessions SET status='open',
-    unread_admin=CASE WHEN NEW.sender='user' THEN unread_admin+1 ELSE 0 END,
+    unread_admin=CASE WHEN NEW.sender='user' THEN unread_admin+1 ELSE unread_admin END,
     unread_user=unread_user+(NEW.sender='admin'),
     last_msg=NEW.preview,last_sender=NEW.sender,last_msg_at=NEW.created_at,updated_at=NEW.created_at
     WHERE id=NEW.session_id AND site=NEW.site;

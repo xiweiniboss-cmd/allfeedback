@@ -68,7 +68,10 @@ test('完整在线对话闭环：访客发起 → 后台在线心跳与回复 �
   const msgsAdmin = await (await call(env, '/api/chat/messages?sessionId=' + sessionId + '&markRead=1', { cookie })).json();
   assert.equal(msgsAdmin.ok, true);
   assert.equal(msgsAdmin.messages.length, 1);
-  assert.equal(msgsAdmin.session.unreadAdmin, 0);
+  assert.equal(msgsAdmin.session.unreadAdmin, 1, '读取消息本身不改变未读');
+  const ack = await call(env, '/api/chat/read', { method: 'POST', cookie,
+    body: { sessionId, throughId: msgsAdmin.messages[0].id } });
+  assert.equal((await ack.json()).unreadAdmin, 0);
 
   // 5. 后台带真实 PNG 截图回复访客（伪造魔数必须被拒）
   const badFd = new FormData();

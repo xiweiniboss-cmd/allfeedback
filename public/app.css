@@ -2706,3 +2706,14 @@ a.pl-title:hover {
 #invoiceForm {display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0}
 #invoiceForm label {display:grid;gap:5px;max-width:100%;font-size:13px}
 #invoiceForm input {min-width:0;width:160px;max-width:100%}
+
+#startup, .chat-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px;
+}
+#startup { min-height: 100dvh; color: var(--text-2); }
+.chat-pager { border-top: 1px solid var(--line); }
+#chatOlder { align-self: center; flex: none; margin: 4px; }

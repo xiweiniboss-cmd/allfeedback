@@ -12,7 +12,7 @@
 .main:has(#blView:not([hidden])) {--scene:100% 100%;--mark:100%}
 .topbar::before {
   width:min(63%,222px);inset:0 0 0 auto;
-  background:url(scenes.webp) var(--scene)/201% 201% no-repeat;
+  background:url(scenes-light.webp) var(--scene)/201% 201% no-repeat;
   mask-image:linear-gradient(90deg,transparent,#000 32%);
 }
 @media(min-width:861px) {
@@ -75,7 +75,7 @@
 .chat-empty-room .state-ico svg,.main .state:not(.error) .state-ico svg {display:none}
 .chat-room-pane .chat-room-head {border-bottom-color:var(--edge)}
 .chat-room-pane .chat-composer {border-top-color:var(--edge)}
-.chat-room-pane .cm-row.is-admin::before {background-image:url(scenes.webp);background-position:22% 18%;background-size:410% auto}
+.chat-room-pane .cm-row.is-admin::before {background-image:url(scenes-light.webp);background-position:22% 18%;background-size:410% auto}
 
 /* 数据页共用的装订线、页签和手绘纹理 */
 :is(#pfView,#plView,#blView) .panel {
