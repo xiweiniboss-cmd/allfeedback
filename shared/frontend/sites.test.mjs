@@ -15,6 +15,10 @@ for(const entry of sites) {
   const read=file=>readFileSync(new URL(file,base),'utf8');
   test(entry+' resolves local scripts, poster assets and fonts without idle video',()=>{
     const html=read('index.html');
+    if (!['xxiazaibykele','bilibilitest/public'].includes(entry)) {
+      assert.equal(html.match(/<script[^>]*\bsrc="\/snow\.js(?:\?[^"]*)?"/g)?.length,1,'Load snow once');
+      assert.equal(read('snow.js'),readFileSync(new URL('./snow.js',import.meta.url),'utf8'));
+    }
     const coast=read('coast.css');
     const jiexi=existsSync(new URL('jiexi.css',base))?read('jiexi.css'):'';
     const css=coast+read('skins.css')+jiexi;
@@ -106,7 +110,7 @@ for (const name of ['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexite
     }
     const functions=name==='Tiktokshipingjiexitest';
     assert.equal(files.includes('_worker.js'),!functions);
-    const required=['index.html','_headers','rossi-click.js','closure-motion.js','skins.js','coast.css',
+    const required=['index.html','_headers','snow.js','rossi-click.js','closure-motion.js','skins.js','coast.css',
       'fonts/coast-title.woff','fonts/OFL-NotoSansSC.txt','video-save.js','pet-chat.js'];
     if(functions) required.push('app.js','history.js','media-hosts.js');
     else required.push('_worker.js');

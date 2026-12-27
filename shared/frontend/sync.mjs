@@ -43,6 +43,7 @@ for (const path of paths) {
     'fonts/OFL-NotoSansSC.txt'];
   if (!path.startsWith('bilibilitest')) files.push('closure-pet.webp');
   if (!notes) files.push('coast.js','fonts/coast-title.woff');
+  if (!snapshot) files.push('snow.js');
   if (!directory && !snapshot) files.push('christmas-2026.js');
   if (!directory && !path.startsWith('bilibilitest')) files.push('pet-chat.js');
   if (!notes && !directory) files.push('coast.css','skins.js');
