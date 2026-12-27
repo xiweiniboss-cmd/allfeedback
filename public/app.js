@@ -569,7 +569,17 @@
     });
   }
 
+  // Only the DeepSeek welcome entry issues ch_guest_ session IDs.
+  function isWelcomeGuest(s) {
+    return s && s.site === 'deepseek' && s.id.startsWith('ch_guest_');
+  }
+
+  function visitorName(s) {
+    return isWelcomeGuest(s) ? '游客' : '访客';
+  }
+
   function sessionLabel(s) {
+    if (isWelcomeGuest(s)) return '游客 · ' + s.id.slice(-6);
     var geo = [s.region, s.city].filter(Boolean).join(' · ') || s.country;
     if (geo && s.ip) return geo + ' (' + s.ip + ')';
     return geo || s.ip || s.id.slice(0, 14);
@@ -666,8 +676,12 @@
     var stChip = $('chatPeerStatus');
     stChip.textContent = s.status === 'closed' ? '已结束' : '进行中';
     stChip.className = 'chip ' + (s.status === 'closed' ? 'st-done' : 'res-ok');
-    $('chatPeerTitle').textContent = sessionLabel(s);
+    $('chatPeerTitle').textContent = isWelcomeGuest(s) ? '游客' : sessionLabel(s);
     var metaParts = [];
+    if (isWelcomeGuest(s)) {
+      var address = [s.country, s.region, s.city, s.ip].filter(Boolean).join(' · ');
+      if (address) metaParts.push(address);
+    }
     if (s.deviceId) metaParts.push('设备 ' + s.deviceId.slice(0, 12));
     if (s.page) metaParts.push(s.page.replace(/^https?:\/\//, ''));
     metaParts.push('会话 ' + s.id);
@@ -721,7 +735,7 @@
       '会话：' + s.id,
     ].filter(Boolean).join('\n');
     var lines = (msgs || []).map(function (m) {
-      var who = m.sender === 'admin' ? '站长' : '访客';
+      var who = m.sender === 'admin' ? '站长' : visitorName(s);
       var tm = m.createdAt ? fmtAbs(m.createdAt) : '';
       var parts = [];
       if (m.body) parts.push(m.body);
@@ -765,7 +779,8 @@
     }
     row.appendChild(bub);
     var foot = el('div', 'cm-foot');
-    foot.appendChild(el('span', 'cm-time', (m.sender === 'admin' ? '我' : '访客') + ' · ' + (m.createdAt ? fmtAbs(m.createdAt) : '')));
+    var who = m.sender === 'admin' ? '我' : visitorName(state.chat.activeSession);
+    foot.appendChild(el('span', 'cm-time', who + ' · ' + (m.createdAt ? fmtAbs(m.createdAt) : '')));
     if (m.body) {
       var cpBtn = el('button', 'cm-act'); cpBtn.type = 'button'; cpBtn.title = '复制这条消息文字';
       cpBtn.appendChild(icon('copy')); cpBtn.appendChild(el('span', null, '复制'));
