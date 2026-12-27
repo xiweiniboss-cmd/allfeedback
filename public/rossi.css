@@ -574,9 +574,12 @@ html:has(#phoneSheet[open]) {overflow:hidden}
     color:var(--text-2);background:transparent;
     -webkit-tap-highlight-color:transparent;touch-action:manipulation
   }
+  /* 四个标签共用一条基线，避开缎带底边的金色缝线。 */
+  :root[data-skin=rossi] #segView button {padding-block:0 6px}
+  #segView button::before,#segView .tab-motion {margin-bottom:-3px}
   #segView button[aria-checked=true] {box-shadow:none;font-weight:700;color:#fffbdf}
   #segView button[aria-checked=true]::before,#segView button[aria-checked=true] .tab-motion {
-    width:48px;height:48px;margin:-4px 0 0
+    width:48px;height:48px;margin-top:-4px
   }
   #segView button[aria-checked=true]::after {
     content:"";position:absolute;top:0;z-index:-1;width:min(100%,90px);height:75px;
