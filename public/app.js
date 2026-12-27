@@ -459,6 +459,7 @@
 
   function showLogin(msg) {
     state.authed = false;
+    syncTabMotion();
     // 即使立刻重新登录，旧请求和等待响应的轮询也不能在新登录周期继续。
     state.authEpoch++;
     stopChatPolling();
@@ -547,7 +548,7 @@
     g.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
-      onChange(b.getAttribute('data-v'));
+      onChange(b.getAttribute('data-v'), b);
     });
   }
 
@@ -1343,7 +1344,7 @@
   /* ---------- 解析失败（只读） ---------- */
   var pfChart = makeStackChart('pfChart', 'pfChartLegend', { unit: '次', none: '没有失败' });
   var VIEWS = ['chat', 'pf', 'pl', 'bl'];
-  function setView(v) {
+  function setView(v, button) {
     if (VIEWS.indexOf(v) < 0) v = 'chat';
     if (phone.matches) window.scrollTo(0, 0);
     state.view = v;
@@ -1358,6 +1359,7 @@
     else if (v === 'pl') { plTitle(); renderPlNav(); loadPl(true); loadPlStats(); }
     else if (v === 'bl') { $('pageTitle').textContent = '黑名单'; $('pageSub').textContent = '被拉黑的 IP / 设备在所有解析站都无法解析与发言（返回「访问受限」）'; renderPlNav(); loadBl(); }
     else { chatTitle(); renderChatNav(state.chat.summary); loadChatSessions(false); if (state.chat.activeId) loadChatMessages(false); }
+    syncTabMotion(button);
   }
   function pfTitle() {
     var s = state.pfSite;
@@ -1485,7 +1487,29 @@
       nav.appendChild(b);
     });
   }
-  seg('segView', function (v) { setView(v); });
+  // 登录或切换到洛茜时预加载。只有用户点选的最后一个页签会播放。
+  var tabMotion, tabClick = 0;
+  var allowTabMotion = matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)');
+  async function syncTabMotion(button) {
+    var click = ++tabClick;
+    var enabled = state.authed && allowTabMotion.matches && document.documentElement.dataset.skin === 'rossi';
+    if (!enabled && !tabMotion) return;
+    try {
+      if (!tabMotion) {
+        tabMotion = import('./rossi/tab-motion.js?v=1').then(function (mod) { return mod.prepareTabs(); });
+      }
+      var play = await tabMotion;
+      if (click === tabClick) play(enabled ? button : null);
+    } catch (e) {
+      // 动画资源加载失败时保留静态图标，不影响切页。
+      tabMotion = null;
+    }
+  }
+  document.addEventListener('change', function (event) {
+    if (event.target.name === 'skin') syncTabMotion();
+  });
+  if (allowTabMotion.addEventListener) allowTabMotion.addEventListener('change', function () { syncTabMotion(); });
+  seg('segView', setView);
   seg('segPfRange', function (v) { state.pfRange = v === '7' ? 7 : 30; loadPf(); });
 
   /* ---------- 解析记录 / 黑名单（D1） ---------- */
