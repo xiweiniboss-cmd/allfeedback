@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" fill="none">
+  <title>山城邮路</title>
+  <defs>
+    <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#ea9667"/><stop offset="1" stop-color="#dc765d"/></linearGradient>
+    <g id="roof">
+      <path d="M-3 0 7-8h19l9 8H-3Z"/>
+      <path d="M0 0h32v19H0z" opacity=".57"/>
+      <path d="M4 4h3v5H4zm7 0h3v5h-3zm7 0h3v5h-3zm7 0h3v5h-3z"/>
+    </g>
+    <g id="town" fill="#b65847">
+      <use href="#roof" x="15" y="26"/>
+      <path d="M46 41V-2h-2l8-20 8 20h-2v43M41 10l11-7 11 7zM73 42V9h-3L79-3l9 12h-3v33Z"/>
+      <path d="M50 4V0h4v4m-4 8V8h4v4m23 4v-4h4v4" fill="#ffeabe"/>
+      <use href="#roof" x="28" y="33"/><use href="#roof" x="61" y="24"/>
+      <use href="#roof" x="85" y="37"/><use href="#roof" x="98" y="32"/>
+      <use href="#roof" x="-8" y="42"/><use href="#roof" x="42" y="46"/>
+      <path d="M-34 70 15 42l38-3 25-6 68 22 12 15Z"/>
+    </g>
+    <path id="shine" d="M0-8Q0 0 6 0 0 0 0 8 0 0-6 0 0 0 0-8Z" fill="#df8422"/>
+  </defs>
+  <circle cx="712" cy="109" r="86" fill="#ffbc60" opacity=".34"/>
+  <circle cx="712" cy="109" r="93" stroke="#e5a358" opacity=".45"/>
+  <path d="M0 163 89 121 153 135 286 89 322 102 353 86 416 112 510 56 576 105 634 97 704 123 747 97 775 112 853 57 890 87 925 72 983 104 1077 86 1200 123V180H0Z" fill="url(#dawn)" opacity=".24"/>
+  <path d="m387 130 124-74-26 40-5-9-18 14 5-9-47 26zm389-17 77-56-8 15-8 1-7 13-4-4-14 15 4-10zm77-56 13 26 4-3 15 6z" fill="#ffefd7" opacity=".86"/>
+  <g fill="#e09579" opacity=".23">
+    <path d="m0 121 159 28 172-30 49 11 138-33 85 36 134-12 125-22 141 43 133-50 64 12v76H0Z"/>
+    <path d="m112 180 131-21 143-6 276-23 156 19 161-9 221-7v47Z"/>
+  </g>
+  <use href="#town" x="704" y="119" opacity=".55"/>
+  <use href="#town" transform="translate(493 139) scale(-.8 .8)" opacity=".38"/>
+  <path fill="#bf695c" opacity=".26" d="M0 180v-6l211-20 125 8 99-12 95 13 176-25 34-11 45 16 110 8 112-23 193 29v23Z"/>
+  <path d="M24 18c79 7 91 38 146 23S263 3 322 30c46 21 83-10 79-17-9-17-56 31 0 37 110 10 103-37 211-12s135 26 181-6 93-13 139 3 73-20 44-17 0 44 65 24 102-13 152 13" stroke="#c46741" stroke-dasharray="5 6" stroke-width="1.2" opacity=".62"/>
+  <use href="#shine" x="454" y="19"/><use href="#shine" x="535" y="76"/>
+  <use href="#shine" x="743" y="61"/><use href="#shine" x="785" y="22"/>
+  <use href="#shine" transform="translate(465 27) scale(.6)"/>
+  <use href="#shine" transform="translate(799 30) scale(.6)"/>
+</svg>

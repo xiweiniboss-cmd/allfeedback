@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 128" fill="none" stroke="#c24a35" stroke-width="2">
+  <title>洛茜邮局的邮戳</title>
+  <defs>
+    <path id="top" d="M24 64a40 40 0 0 1 80 0"/>
+    <path id="bottom" d="M14 64a50 50 0 0 0 100 0"/>
+    <path id="wave" d="M121 42c30 18 55-17 94-1"/>
+    <path id="star" d="m0 -6 1.6 4.4L6 0 1.6 1.6 0 6l-1.6-4.4L-6 0l4.4-1.6Z"/>
+  </defs>
+  <circle cx="64" cy="64" r="59" stroke-width="3"/>
+  <circle cx="64" cy="64" r="55" stroke-width=".9"/>
+  <circle cx="64" cy="64" r="35" stroke-width="1.4"/>
+  <g stroke="none" fill="#c24a35">
+    <g font-family="Georgia,serif" font-weight="bold" text-anchor="middle">
+      <text font-size="14" letter-spacing="1.9"><textPath href="#top" startOffset="50%">ROSSI POST</textPath></text>
+      <text font-size="13" letter-spacing="2.3"><textPath href="#bottom" startOffset="50%">ALL FEEDBACK</textPath></text>
+    </g>
+    <use href="#star" x="19" y="64"/><use href="#star" x="109" y="64"/>
+    <use href="#star" x="64" y="43"/>
+  </g>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M37 75 52 51l11 15 11-11 17 20zM49 57l4 4 3-3m14 2 3 3 4-4M52 82h24"/>
+    <use href="#wave"/><use href="#wave" y="13"/><use href="#wave" y="26"/><use href="#wave" y="39"/>
+  </g>
+</svg>
