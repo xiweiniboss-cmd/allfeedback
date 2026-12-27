@@ -1,88 +1,346 @@
-/* 洛茜的观察笔记 · 林间营地 */
+/* 三套皮肤共用的排版约束。洛茜的颜色与插图只在选中时生效。 */
 :root:root {
-  --bg:light-dark(#f3eada,#102129);
-  --bg-2:light-dark(#eaddc6,#10252c);
-  --surface:light-dark(#fffaf0,#1d343a);
-  --surface-2:light-dark(#f9efdb,#243f43);
-  --btn-top:var(--surface);
-  --btn-bot:var(--surface);
-  --line:light-dark(#e2d1b5,#3c5555);
-  --line-2:light-dark(#d1b997,#54706c);
-  --text:light-dark(#362921,#fff4dc);
-  --text-2:light-dark(#554337,#f1e5ce);
-  --muted:light-dark(#795f4b,#c3cdbc);
-  --primary:light-dark(#9f2221,#ffa38b);
-  --primary-2:light-dark(#c43e29,#ffb5c0);
-  --primary-soft:light-dark(#fbe5cf,#503330);
+  --btn-top:var(--surface);--btn-bot:var(--surface);
   --danger:light-dark(#a32218,#ff91a6);
-  --red:linear-gradient(115deg,#c73726,#98231b);
-  --night:#0a222e;
-  --gold:#ffdb91;
-  --shadow-sm:0 2px 7px #1a183509;
-  --shadow:0 8px 24px #15193c0a;
+  --r-sm:6px;--r:8px;--r-lg:12px;
   --inset-hi:inset 0 0 transparent;
-  --r-sm:6px; --r:8px; --r-lg:12px;
-  --sidebar:clamp(200px,16vw,254px);
+  --sidebar:clamp(200px,16vw,254px)
+}
+:root[data-skin=rossi] {
+  --bg:light-dark(#f8f4ee,#1b171b);
+  --bg-2:light-dark(#f1e8df,#413337);
+  --rail:light-dark(#fffaf2,#292125);
+  --surface:light-dark(#fffefa,#2b2327);
+  --surface-2:light-dark(#faf5ee,#362b30);
+  --text:light-dark(#322426,#fff2df);
+  --text-2:light-dark(#584447,#eddbd1);
+  --muted:light-dark(#756160,#c5b0ac);
+  --line:light-dark(#ebdfd3,#49383d);
+  --line-2:light-dark(#dccbbe,#675054);
+  --primary:light-dark(#b53124,#ff9382);
+  --primary-2:light-dark(#dc5132,#ffbaa0);
+  --primary-soft:light-dark(#ffede5,#4c2b2b);
+  --red:linear-gradient(115deg,#ce3926,#b52720);
+  --gold:light-dark(#9b5c1a,#ffca7f);
+  --on-primary:white;
+  --ok:light-dark(#415c94,#b8c7ff);
+  --ok-soft:light-dark(#e9effa,#333348);
+  --danger:light-dark(#b02337,#ff98a0);
+  --danger-soft:light-dark(#ffebeb,#502732);
+  --warn:light-dark(#9b580e,#ffcc77);
+  --warn-soft:light-dark(#fff1d6,#48342b);
+  --shadow-sm:0 2px 5px #53271d06;
+  --shadow:0 4px 20px -9px #623b2821;
+  --shadow-lg:0 20px 64px -18px #3e171b44,0 3px 14px #653b240b;
+  --r-sm:10px;--r:14px;--r-lg:18px;
+  --portraits:url(/rossi/portraits.svg);
+  --tools:url(/rossi/tools.svg);
+  --stripe:repeating-linear-gradient(115deg,#c63d2e 0 15px,#fff2dd 15px 22px,#e5a850 22px 37px,#fff2dd 37px 44px);
+  --sidebar:clamp(204px,16.4vw,266px)
 }
 body {background:var(--bg)}
+/* 白色和黑色皮肤沿用原来的控件边框、阴影和整体间距。 */
+:root:not([data-skin=rossi]) {
+  .sidebar .nav-item[aria-current=true],.seg:where(:not(#segView)) button[aria-checked=true],
+  .btn.primary,.cm-row.is-admin .cm-bubble {border-color:transparent;box-shadow:none}
+  .balance,.topbar .icon-btn {box-shadow:none}
+  .chat-list-pane {background:var(--bg);border-color:var(--line)}
+  .chat-list-head {background:var(--surface)}
+  .chat-search .search-ico {color:var(--text)}
+  .chat-list-head .search input {border:1px solid var(--line);background:var(--surface);box-shadow:inset 0 1px 4px #8b551016}
+  .chat-room-pane {background:var(--surface-2)}
+  .chat-room-pane,.chat-msgs,.chat-empty-room {position:relative;isolation:isolate}
+  .cm-bubble {box-shadow:0 2px 2px #5c3f2612}
+  .chat-room-acts .act-btn,.chat-bar-right .btn {background:var(--surface);border-color:var(--line-2);border-radius:5px}
+  .chat-room-acts .act-btn:hover,.chat-bar-right .btn:hover {border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+  .chat-bar-right .ico {color:var(--primary)}
+  .dist-bar {box-shadow:inset 0 1px 2px #49210b26}
+  #blView .btn.danger-fill {color:#fff7e4}
+  #sheetBody .balance {border:0}
+  @media(min-width:861px) {
+    .sidebar .nav-item[aria-current=true] {padding-right:18px}
+  }
+}
 .brand-mark,.brand-mark.big {border:0}
 .brand-mark::before,.brand-mark::after {display:none}
-.sidebar {
-  background:linear-gradient(160deg,#133344,var(--night) 60%,#081d26);
-  --text:white;--text-2:#efe9d6;--muted:#bdd0c6;--line:#ffffff21;
-  --surface:#1b414c;--line-2:#ffffff36;--danger:white;--danger-soft:#be3324;
-  color:white;border:0;padding-inline:12px;
+:root[data-skin=rossi] {
+  .brand-mark {
+    width:46px;height:46px;border-radius:0;
+    background:var(--portraits) 0 100%/400% 200% no-repeat;
+    box-shadow:none;filter:drop-shadow(0 2px 1px #28182036)
+  }
+  .btn,.icon-btn,.act-btn {box-shadow:none}
+  :is(input,textarea,select) {accent-color:var(--primary)}
+  .btn.primary,.btn.danger-fill {
+    background:var(--red);color:white;border:1px solid #af2920;
+    box-shadow:inset 0 1px #ffffff3b,0 3px 8px #a435261f
+  }
+  .btn.primary:hover,.btn.danger-fill:hover {filter:brightness(1.035)}
+  .btn.ghost,.icon-btn,.act-btn {background:var(--surface);border-color:var(--line)}
+  :is(.btn.ghost,.icon-btn,.act-btn,.side-btn):hover {background:var(--primary-soft);color:var(--primary);border-color:var(--line-2)}
+  .act-btn.on {background:var(--text);color:var(--surface)}
+  .seg:not(#segView) {background:var(--surface-2);border-color:var(--line)}
+  .seg:not(#segView) button[aria-checked=true] {
+    background:var(--surface);color:var(--primary);
+    box-shadow:0 2px 4px #37202214,0 0 0 1px var(--line)
+  }
+  :is(input,textarea)::placeholder {color:var(--muted)}
+  :is(.input,.select) {background-color:var(--surface-2);border-color:var(--line-2);box-shadow:none}
+  :is(.input,.select):focus {border-color:var(--primary)}
+  .modal,#phoneSheet::backdrop {background:#2e17215e;backdrop-filter:blur(5px)}
+  .modal-card {max-height:90dvh;overflow:auto;border-color:var(--line);box-shadow:var(--shadow-lg)}
+  .modal-card h3 {font-size:21px}
+  .modal-actions {flex-wrap:wrap}
+  .pet-slot {background:var(--surface-2)}
+  .toast {background:var(--text);color:var(--surface);border-radius:12px}
+  #startup {background:var(--bg)}
 }
+
+/* 登录信封，封面和表单随视口分栏或堆叠。 */
+.login-card h1 {margin-top:12px}
+:root[data-skin=rossi] {
+  .login {
+    --cover:min(48vw,568px);--inset:clamp(32px,3.6vw,56px);
+    isolation:isolate;background:var(--bg);padding:clamp(16px,3vw,56px)
+  }
+  .login-bg {
+    z-index:-1;
+    background:
+      radial-gradient(ellipse at 6% 12%,light-dark(#ffe2c5,#492729),transparent 53%),
+      radial-gradient(ellipse at 97% 98%,light-dark(#f8ddc6,#412227),transparent 47%),
+      radial-gradient(circle at 1px 1px,light-dark(#9b512718,#f0cfba14) 1px,transparent 1.2px) 0 0/18px 18px;
+  }
+  .login-bg::after {
+    content:"";position:absolute;inset:auto 0 0;height:22vh;
+    background:url(rossi/valley.svg) bottom center/max(100%,1100px) auto no-repeat;
+    mask-image:linear-gradient(transparent,light-dark(#0008,#0004))
+  }
+  .login-card {
+    margin-left:var(--cover);width:clamp(397px,37vw,486px);min-height:var(--cover);
+    flex:none;display:flex;flex-direction:column;justify-content:center;
+    padding:38px var(--inset);border:0;border-radius:0 26px 26px 0;
+    background:var(--surface);box-shadow:var(--shadow-lg);isolation:isolate
+  }
+  .login-card::before {
+    content:"";position:absolute;right:100%;top:0;height:100%;width:var(--cover);z-index:-1;
+    border-radius:26px 0 0 26px;
+    background:var(--rail) url(rossi/airmail-cover.webp) 53% 47%/cover no-repeat;
+    box-shadow:-10px 16px 56px -24px #54201b40
+  }
+  .login-card::after {
+    content:"";position:absolute;inset:0 auto 0 -4px;width:6px;
+    background:var(--stripe);box-shadow:1px 0 7px #65292111
+  }
+  .login-card .brand-mark {width:78px;height:78px;position:absolute;right:var(--inset);top:clamp(38px,6.2vw,78px)}
+  .journal-title,.operator-label {
+    font-size:13px;line-height:1.45;letter-spacing:.12em;color:var(--primary);font-weight:650
+  }
+  .journal-title {margin:0 88px 13px 0}
+  .journal-title::before {
+    content:"ALL FEEDBACK";display:block;
+    font:700 11px/1.4 Georgia,serif;letter-spacing:.22em;margin-bottom:4px;color:var(--gold)
+  }
+  .login-card h1 {font:750 clamp(28px,2.6vw,36px)/1.34 var(--font-serif);letter-spacing:.03em;margin:0}
+  .login-card h1 + p {font-size:13px;margin:10px 0 28px;text-wrap:balance}
+  .login-card .field {margin-bottom:18px}
+  .field span {font-size:14px;margin-bottom:8px;color:var(--text)}
+  .field input {height:49px;font-size:16px;box-shadow:none;background:var(--surface-2);border-color:var(--line)}
+  .field input:focus {border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);background:var(--surface)}
+  .login-ts {margin:0 0 18px}
+  .login-card .btn.block {height:49px;font:650 16px var(--font-sans);letter-spacing:.13em}
+  .login-card .login-foot {margin:20px 0 0;font-size:12px;opacity:1;letter-spacing:.03em}
+  .login-card .form-err:empty {display:none}
+}
+@media(min-width:901px) {
+  :root[data-skin=rossi] .login-card:has(.login-ts:not([hidden])) .brand-mark {top:38px}
+}
+@media(max-width:900px) {
+  .login-card h1 {margin:5px 0 20px;font-size:25px}
+  .login-card .login-foot {margin:18px 0 0}
+  .login-card .field input,.login-card .btn.block {height:48px;font-size:16px}
+  .login-card .form-err:empty {display:none}
+  :root[data-skin=rossi] {
+    .login {
+      --cover:clamp(180px,min(100vw,100svh - 404px),438px);--inset:clamp(20px,7vw,36px);
+      padding:18px;align-items:center
+    }
+    .login-card {
+      margin:0;width:min(100%,460px);min-height:0;justify-content:flex-start;
+      padding:calc(var(--cover) + 26px) var(--inset) max(26px,env(safe-area-inset-bottom));
+      border-radius:24px
+    }
+    .login-card::before {
+      width:100%;height:var(--cover);right:0;top:0;border-radius:24px 24px 0 0;
+      background-position:center 30%;box-shadow:none
+    }
+    .login-card::after {inset:calc(var(--cover) - 3px) 0 auto;width:auto;height:5px}
+    .login-card .brand-mark {
+      width:clamp(57px,18vw,74px);height:clamp(57px,18vw,74px);
+      top:calc(var(--cover) + 19px);right:var(--inset)
+    }
+    .journal-title {margin:0 72px 6px 0;font-size:12px}
+    .journal-title::before,.login-card h1 + p {display:none}
+    .login-card h1 {font-size:clamp(23px,6.6vw,28px);margin-bottom:24px}
+    .login-card .field {margin-bottom:14px}
+    .field span {margin-bottom:5px;font-size:13px}
+    .login-card .login-foot {margin-top:15px}
+    .login-ts {margin:0 -12px 14px}
+  }
+}
+@media(max-width:480px) {
+  :root[data-skin=rossi] {
+    .login {padding:0;background:var(--surface);align-items:flex-start}
+    .login-card {
+      width:100%;min-height:100svh;border-radius:0;box-shadow:none;
+      background:linear-gradient(var(--surface) 0 calc(100% - 112px),color-mix(in srgb,var(--surface) 64%,transparent)),
+        url(rossi/valley.svg) 61% bottom/auto 106px no-repeat,var(--surface)
+    }
+    .login-card::before {border-radius:0}
+    .login-ts {margin-inline:calc(8px - var(--inset))}
+    .login-bg {display:none}
+  }
+}
+
+/* 侧栏与导航 */
+.sidebar {padding-inline:12px}
 .brand-text b {font-size:19px;letter-spacing:.08em}
-.brand-text span {color:var(--gold);font-size:10px;letter-spacing:.17em}
-.nav-item,.side-btn {height:40px;flex-shrink:0;border-radius:6px}
-.sidebar .nav-item[aria-current=true],.seg:not(#segView) button[aria-checked=true],.btn.primary,.cm-row.is-admin .cm-bubble {
-  background:var(--red);color:white;border-color:transparent;box-shadow:none
-}
-.nav-item[aria-current=true]::before {display:none}
-.nav-item .dot {border-radius:1px;transform:rotate(45deg);box-shadow:none;background:color-mix(in srgb,var(--c) 65%,white)}
-.nav-item[aria-current=true] .dot {background:var(--gold)}
-.nav-item[aria-current=true] .badge {background:white;color:#ae0e30}
-.nav-item[aria-current=true] .count {color:white}
-.operator {
-  flex:none;height:min(30vh,var(--sidebar));margin-inline:-12px;
-  background:url(rossi/journal-light.webp) center 48%/cover no-repeat;
-  mask-image:linear-gradient(transparent,#000 10%,#000 91%,transparent);
-}
+.brand-text span {font-size:10px}
 .site-nav {flex:1 1 auto;min-height:0}
+.nav-item,.side-btn {height:40px;flex-shrink:0;border-radius:6px}
+.nav-item[aria-current=true]::before {display:none}
+.nav-item .dot {box-shadow:none}
 .main {--pad:clamp(16px,2vw,36px);padding:0 var(--pad) 18px;max-width:1800px}
 .topbar {
-  position:relative;isolation:isolate;align-items:center;margin:0 calc(-1 * var(--pad));
-  padding:16px var(--pad);min-height:144px;gap:12px;
-  background:#102937 url(rossi/camp.svg) 55% bottom / auto 100% no-repeat;
-  color:white;--muted:#e7e4ef;--text:white;--text-2:white;
+  position:relative;isolation:isolate;align-items:center;gap:12px;
+  margin:0 calc(-1 * var(--pad));padding:16px var(--pad)
 }
-.topbar::before {
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(90deg,#0b2331 1%,#0f2938dc 23%,transparent 44%,transparent 70%,#0b233186);
-}
-.topbar::after {
-  content:"";position:absolute;left:var(--pad);top:0;width:43px;height:85px;
-  background:url(rossi/bookmark.svg) center/100% 100% no-repeat;
-}
-.topbar-title {margin-left:62px;max-width:37%;text-shadow:0 1px 6px #190819}
-.operator-label {color:var(--gold);font:700 14px var(--font-serif);letter-spacing:.16em;margin-bottom:6px}
-.operator-label::after {content:"";display:inline-block;vertical-align:middle;width:76px;height:7px;margin-left:12px;background:linear-gradient(90deg,var(--gold),transparent) center/100% 1px no-repeat}
-.operator-label::before {content:"✦";margin-right:8px}
-
-.topbar h1 {font-size:31px;letter-spacing:.05em}
-.topbar p {font-size:12px}
-.balance,.topbar .icon-btn {background:#061f2ca6;border:1px solid #ffffff36;box-shadow:none;backdrop-filter:blur(12px)}
-.balance {border-radius:8px;max-width:29%}
-.balance-total {color:var(--gold)}
-.topbar .icon-btn:hover {color:var(--gold);background:#ffffff20}
 .topbar-actions {padding:0}
+.topbar p {font-size:12px}
+.balance {border-radius:8px;max-width:29%}
 .view-tabs {margin:0 calc(-1 * var(--pad)) 14px;padding:0 var(--pad);background:var(--surface);border-bottom:1px solid var(--line)}
 #segView {display:flex;gap:24px;background:none;border:0;padding:0;box-shadow:none;border-radius:0}
 #segView button {display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 10px;color:var(--text-2);border-radius:0;box-shadow:none}
-#segView button:hover,#segView button[aria-checked=true] {color:var(--primary);background:var(--primary-soft)}
-#segView button[aria-checked=true] {background:linear-gradient(transparent,var(--primary-soft));box-shadow:inset 0 -3px var(--primary)}
-.tab-badge,.badge {background:#af2d22;color:white;margin:0}
+#segView button:hover {color:var(--primary);background:var(--primary-soft)}
+.tab-badge,.badge {background:#c73325;color:white;margin:0}
+:root[data-skin=rossi] {
+  .sidebar {
+    height:100dvh;padding:0 clamp(12px,1.2vw,21px) 14px;background:var(--rail);
+    border-color:var(--line);gap:10px
+  }
+  .brand {
+    position:relative;gap:11px;margin:0 0 3px;padding:26px 4px 22px;
+    border-bottom:1px solid var(--line)
+  }
+  .brand-text b {font-size:20px;letter-spacing:.06em}
+  .brand-text span {margin-top:4px;font:700 10px/1.4 Georgia,serif;color:var(--primary);letter-spacing:.155em}
+  .site-nav {padding:0;gap:3px}
+  .nav-label {font-size:12px;letter-spacing:.09em;padding:8px 11px 9px}
+  .nav-item,.side-btn {border-radius:11px;min-height:39px;font-size:14px}
+  .nav-item:hover {background:var(--bg-2)}
+  .nav-item .count {font-size:12px;font-weight:600;letter-spacing:.02em}
+  .sidebar .nav-item[aria-current=true] {
+    background:var(--primary-soft);border-color:transparent;box-shadow:none;color:var(--primary)
+  }
+  .sidebar .nav-item[aria-current=true] .count {color:inherit}
+  .nav-item .dot {width:8px;height:8px;margin:0 6px;border-radius:50%}
+  .sidebar .nav-item[aria-current=true] .dot {
+    background:var(--tools) 100% 100%/600% 500% no-repeat;width:20px;height:20px;
+    transform:none;border-radius:0;margin:0
+  }
+  .operator {
+    height:min(17vh,calc(var(--sidebar) * .6));flex:none;
+    background:url(rossi/post-dog.webp) center bottom/contain no-repeat
+  }
+  .side-foot {padding-top:10px;border-top:1px solid var(--line)}
+  .side-btn {gap:12px;color:var(--text-2)}
+  .main {
+    --scene:0% 0%;--mark:0%;--mast:144px;--row:62px;
+    --pad:clamp(18px,2vw,38px);--space:clamp(14px,1.3vw,22px);padding-bottom:15px
+  }
+  .main:has(#pfView:not([hidden])) {--scene:100% 0%;--mark:33.333333%}
+  .main:has(#plView:not([hidden])) {--scene:0% 100%;--mark:66.666667%}
+  .main:has(#blView:not([hidden])) {--scene:100% 100%;--mark:100%}
+  .topbar {
+    flex-wrap:nowrap;min-height:var(--mast);overflow:hidden;
+    background:linear-gradient(108deg,light-dark(#fffaf1,#30242a) 6%,light-dark(#ffebd6,#4e2e2e) 67%,var(--rail));
+  }
+  .topbar::before {
+    content:"";position:absolute;inset:0;z-index:-2;
+    background:url(rossi/valley.svg) center bottom/max(100%,970px) auto no-repeat;
+    mask-image:linear-gradient(90deg,transparent 10%,#0002 26%,#000 43%,#000 71%,#0004 90%,#0001);
+    pointer-events:none
+  }
+  .topbar::after {
+    content:"";position:absolute;z-index:-1;left:52%;transform:translateX(-50%);
+    height:calc(var(--mast) * 1.1);aspect-ratio:3/2;top:auto;bottom:-10%;
+    background:url(rossi/airmail-scenes.webp) var(--scene)/200% 200% no-repeat;
+    pointer-events:none
+  }
+  .topbar-title {max-width:40%;min-width:0;padding-left:58px}
+  .topbar-title::before {
+    content:"";position:absolute;left:var(--pad);top:0;width:43px;height:85px;
+    background:url(rossi/bookmark.svg) center/100% 100% no-repeat
+  }
+  .operator-label {letter-spacing:.11em}
+  .operator-label::after {
+    content:"";display:inline-block;vertical-align:middle;width:56px;height:1px;margin-left:10px;
+    background:linear-gradient(90deg,var(--gold),transparent)
+  }
+  .topbar h1 {font-size:clamp(26px,2.35vw,36px);line-height:1.23;letter-spacing:.045em;margin:7px 0 0}
+  .topbar p {margin-top:6px;color:var(--text-2);line-height:1.5;text-wrap:balance}
+  .balance {
+    padding:11px 12px 11px 17px;border-radius:15px;
+    max-width:31%;background:color-mix(in srgb,var(--surface) 90%,transparent);
+    box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)
+  }
+  .balance-copy {gap:3px 12px;overflow-wrap:anywhere}
+  .balance-label {color:var(--text-2);letter-spacing:.04em}
+  .balance-total {color:var(--primary);font:750 25px/1.18 var(--font-sans);letter-spacing:-.025em}
+  .balance-detail {font-size:12px;color:var(--text-2)}
+  .balance #balanceTime {font-size:11px;text-wrap:balance}
+  .balance #balanceTime:empty {display:none}
+  .topbar .icon-btn {border-radius:12px;flex:none;width:40px;height:40px}
+  .topbar .icon-btn.sm {width:34px;height:34px;border-radius:50%;background:var(--surface-2)}
+  .view-tabs {margin-bottom:var(--space)}
+}
+@media(min-width:861px) {
+  #segView button {padding:0 20px;font:700 15px var(--font-serif)}
+  :root[data-skin=rossi] {
+    .topbar h1:has(.desktop-site:not(:empty)) {text-wrap:balance}
+    .desktop-site:not(:empty) {
+      display:inline-block;vertical-align:middle;max-width:100%;padding:4px 8px;margin-right:8px;
+      font:650 .54em/1.4 var(--font-sans);letter-spacing:.03em;overflow-wrap:anywhere;
+      color:var(--primary);border-radius:7px;background:var(--primary-soft)
+    }
+    #segView {width:fit-content;gap:clamp(4px,1.1vw,24px);max-width:100%}
+    #segView button {padding:0 clamp(8px,1.1vw,20px);height:var(--row);gap:7px}
+    #segView button:first-child {padding-left:6px}
+    #segView button[aria-checked=true] {
+      color:var(--primary);background:transparent;box-shadow:inset 0 -3px var(--primary)
+    }
+    #segView button:focus-visible {outline-offset:-3px}
+    #segView button:hover::before {transform:translateY(-2px)}
+  }
+}
+/* 页签顺序与 portraits.svg 的第一排一致。窄屏和桌面共用同一套表情。 */
+:root[data-skin=rossi] #segView button .ico {display:none}
+#segView [data-v="chat"] {--item:0%}
+#segView [data-v="pf"] {--item:33.333333%}
+#segView [data-v="pl"] {--item:66.666667%}
+#segView [data-v="bl"] {--item:100%}
+#segView button::before {
+  content:"";width:44px;height:44px;flex:none;
+  background:var(--portraits) var(--item) 0/400% 200% no-repeat;
+  filter:drop-shadow(0 1px 1px #2d152147);
+  transition:transform .18s var(--ease)
+}
+/* 视口高度不足时保留会话滚动区 */
+.main:has(#chatView:not([hidden])),#chatView {display:flex;flex-direction:column}
+.main:has(#chatView:not([hidden])) {height:100dvh}
+.topbar,.view-tabs,.chat-status-bar {flex:none}
+#chatView {flex:auto;min-height:320px}
+.chat-layout {height:auto;flex:1;min-height:260px}
+.cm-img-link img,.cm-bubble .cm-video {max-width:100%}
 .chat-status-bar {margin-bottom:12px}
 .online-pill {background:none;padding-left:4px}
 .chat-layout {grid-template-columns:clamp(284px,23vw,365px) minmax(0,1fr);}
@@ -96,15 +354,6 @@ body {background:var(--bg)}
 .chat-room-acts .act-btn.danger {color:var(--danger)}
 .chat-room-acts .act-btn {display:inline-flex;align-items:center;gap:5px}
 .chat-room-acts svg.ico,.chat-bar-right svg.ico {width:15px;height:15px}
-.chat-room-pane {position:relative;isolation:isolate;background:var(--surface-2)}
-.chat-msgs,.chat-empty-room {background:transparent}
-.chat-msgs,.chat-empty-room {
-  position:relative;isolation:isolate;background:repeating-linear-gradient(transparent 0 27px,color-mix(in srgb,var(--muted) 9%,transparent) 27px 28px);
-}
-.chat-room-pane::before {
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:url(rossi/trail.svg) center bottom 76px/100% auto no-repeat;opacity:.20
-}
 .cm-row {position:relative;padding-left:42px}
 .cm-row.is-admin {padding:0 42px 0 0}
 .cm-row::before {
@@ -127,34 +376,11 @@ body {background:var(--bg)}
 .chat-compose-row textarea {min-width:0;background:var(--surface-2)}
 #chatSendBtn {height:42px;padding:0 20px}
 .btn.primary:hover {filter:brightness(1.1)}
-.login {background:#0c2430}
-.login-bg {background:url(rossi/camp.svg) center bottom/auto 40% no-repeat;opacity:.5}
-.login-bg::after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 24px,#ffebbc08 24px 25px)}
-.login-card {
-  margin-left:min(45vw,530px);border:0;border-radius:0 14px 14px 0;
-  min-height:510px;padding-top:54px;box-shadow:inset 15px 0 22px -20px #3a1c0f80,0 18px 44px #05141f66;
-  outline:1px dashed #bc945b91;outline-offset:-10px;
-}
-.login-card::before {
-  content:"";position:absolute;right:100%;top:0;height:100%;width:min(45vw,530px);
-  background:url(rossi/journal-light.webp) center/cover;border-radius:14px 0 0 14px;
-  box-shadow:inset -22px 0 24px -22px #120f0e;
-}
-.journal-title {font:700 15px var(--font-serif);letter-spacing:.15em;color:var(--primary)}
-:root[data-skin=rossi] .login-card .brand-mark {position:absolute;width:78px;height:78px;right:25px;top:23px}
-.login-card h1 {margin-top:12px}
-/* 视口高度不足时保留会话滚动区 */
-.main:has(#chatView:not([hidden])),#chatView {display:flex;flex-direction:column}
-.main:has(#chatView:not([hidden])) {height:100dvh}
-.topbar,.view-tabs,.chat-status-bar {flex:none}
-#chatView {flex:auto;min-height:320px}
-.chat-layout {height:auto;flex:1;min-height:260px}
-.cm-img-link img,.cm-bubble .cm-video {max-width:100%}
+
+.chat-sess-item {flex:none}
+.chat-bar-right .btn,.chat-room-acts .act-btn {border-color:var(--line-2)}
 @media(max-height:790px),(max-width:1150px) {
-  .topbar {min-height:112px;padding-block:10px}
-  .topbar h1 {font-size:25px}
-  .operator-label {margin-bottom:2px}
-  .operator-label::after {width:36px}
+  .topbar {padding-block:10px}
   #segView button {height:44px}
   .view-tabs,.chat-status-bar {margin-bottom:9px}
   .chat-room-head {padding:9px 12px}
@@ -163,71 +389,72 @@ body {background:var(--bg)}
   .cm-bubble {padding:8px 11px}
   .main {padding-bottom:10px}
   .nav-item {height:34px}
+  :root[data-skin=rossi] {
+    .main {--mast:118px;--row:54px;--space:12px}
+    .operator-label {font-size:12px}
+    .topbar h1 {font-size:26px;margin-top:4px}
+    .topbar-title {padding-left:48px}
+    .topbar-title::before {width:34px;height:68px}
+    .topbar p {margin-top:4px}
+    .brand {padding-block:18px}
+    .nav-item {min-height:35px}
+  }
+}
+@media(min-width:861px) and (max-width:1090px), (min-width:861px) and (max-height:790px) {
+  :root[data-skin=rossi] #segView button {padding-inline:10px;gap:5px}
+  #segView button::before {width:38px;height:38px}
+}
+@media(min-width:1280px) and (max-width:1420px) {
+  :root[data-skin=rossi] {
+    #segView {gap:7px}
+    #segView button {padding-inline:9px;gap:5px}
+  }
 }
 @media(max-width:1150px) {
   .balance {max-width:31%;padding:7px;gap:4px}
   .balance-copy {gap:2px 5px}
   .balance-total {font-size:16px}
   .balance-detail,.balance #balanceTime {font-size:11px}
-  .topbar-title {margin-left:48px}
-  .topbar::after {width:34px;height:68px}
   .chat-room-acts {gap:4px}
   .chat-room-acts .act-btn {padding-inline:6px;font-size:12px}
   .chat-room-acts .act-btn svg {display:none}
-}
-/* 缝线、书签和信笺 */
-.sidebar {box-shadow:inset -4px 0 8px #071b2477}
-.brand {border-bottom:1px dashed #d7b37877}
-:root[data-skin=rossi] .brand-mark {
-  width:46px;height:46px;border-radius:0;
-  background:var(--portraits) 0 100%/400% 200% no-repeat;
-  box-shadow:none;filter:drop-shadow(0 2px 1px #28182036)
-}
-.sidebar .nav-item[aria-current=true],.btn.primary,#segChatStatus button[aria-checked=true] {outline:1px dashed #ffde9991;outline-offset:-4px}
-.sidebar .nav-item[aria-current=true] .dot {background:var(--tools) 100% 100%/600% 500% no-repeat;width:20px;height:20px;transform:none}
-.chat-sess-item.active {position:relative;box-shadow:inset 3px 0 var(--primary);padding-right:27px}
-.chat-sess-item.active::after {content:"";position:absolute;right:9px;top:-1px;background:var(--red);width:12px;height:22px;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
-.chat-room-head,.chat-list-head {border-bottom:1px dashed var(--line-2)}
-.chat-composer {border-top:1px dashed var(--line-2)}
-.cm-row.is-admin .cm-bubble {outline:1px solid #ffd28872;outline-offset:-4px}
-.cm-bubble {box-shadow:0 2px 2px #5c3f2612}
-.chat-room-acts .act-btn,.chat-bar-right .btn {background:var(--surface);border-color:var(--line-2);border-radius:5px}
-.chat-room-acts .act-btn:hover,.chat-bar-right .btn:hover {border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
-.chat-bar-right .ico {color:var(--primary)}
-@media(min-width:861px) {
-  .sidebar .nav-item[aria-current=true] {border-radius:4px 0 0 4px;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%);padding-right:18px}
-  #segView button {padding:0 20px;font:700 15px var(--font-serif)}
-  #segView button[aria-checked=true] {color:white;background:var(--red);box-shadow:none;outline:1px dashed #ffde9991;outline-offset:-5px}
-  #segView button[aria-checked=true] .tab-badge {background:#ffedbd;color:#872617}
-}
-
-/* 页签顺序与 portraits.svg 的第一排一致。窄屏和桌面共用同一套表情。 */
-:root[data-skin=rossi] #segView button .ico {display:none}
-#segView [data-v="chat"] {--item:0%}
-#segView [data-v="pf"] {--item:33.333333%}
-#segView [data-v="pl"] {--item:66.666667%}
-#segView [data-v="bl"] {--item:100%}
-#segView button::before {
-  content:"";width:44px;height:44px;flex:none;
-  background:var(--portraits) var(--item) 0/400% 200% no-repeat;
-  filter:drop-shadow(0 1px 1px #2d152147);
-  transition:transform .18s var(--ease)
-}
-@media(min-width:861px) {
-  :root[data-skin=rossi] #segView {gap:clamp(4px,1.5vw,24px);max-width:100%}
-  :root[data-skin=rossi] #segView button {
-    padding:0 clamp(10px,1.35vw,22px);height:60px;gap:7px
+  :root[data-skin=rossi] {
+    .balance {padding:8px 9px;max-width:29%}
+    .balance-copy {gap:1px 6px}
+    .balance-total {font-size:19px}
+    .balance-detail,.balance #balanceTime {font-size:11px}
+    .topbar::after {left:51%;height:calc(var(--mast) * 1.04);bottom:-4%}
+    .topbar-title {max-width:39%}
+    .topbar p {font-size:11px}
   }
-  #segView button:hover::before {transform:translateY(-2px)}
 }
-@media(min-width:861px) and (max-width:1090px), (min-width:861px) and (max-height:790px) {
-  :root[data-skin=rossi] #segView button {height:50px;padding:0 10px;gap:5px}
-  #segView button::before {width:38px;height:38px}
+@media(min-width:861px) and (max-width:1000px) {
+  :root[data-skin=rossi] {
+    .topbar {gap:6px}
+    .topbar-title {padding-left:40px;max-width:37%}
+    .topbar-title::before {width:29px;height:58px}
+    .topbar::after {left:50%;height:calc(var(--mast) * .97);bottom:-3%}
+    .topbar h1 {font-size:22px}
+    .balance {max-width:30%;padding:6px 7px}
+    .balance .balance-copy {display:grid;grid-template-columns:minmax(0,1fr)}
+    .balance #balanceTime {font-size:10px;line-height:1.45}
+    .topbar .icon-btn.sm {width:30px;height:30px}
+    .operator-label::after {display:none}
+    .desktop-site:not(:empty) {display:block;width:fit-content;margin-bottom:4px}
+  }
+}
+@media(min-width:861px) and (max-width:920px) {
+  :root[data-skin=rossi] {
+    .balance {max-width:31%}
+    .topbar::after {left:49%;height:calc(var(--mast) * .9);bottom:0}
+  }
+}
+@media(max-height:640px) {
+  :root[data-skin=rossi] .operator {display:none}
 }
 @media(prefers-reduced-motion:reduce) {
   #segView button::before {transition:none}
 }
-
 /* 手机端工具和站点选择 */
 .phone-menu,.phone-sites,.phone-presence,.short-date {display:none}
 #phoneSheet {
@@ -243,7 +470,7 @@ body {background:var(--bg)}
   display:flex;flex-flow:column nowrap;align-items:stretch;gap:6px;overflow:visible;
 }
 #sheetBody .nav-label {display:none}
-#sheetBody .balance {margin:0 0 6px;padding:14px;max-width:none;background:var(--night);--muted:#d1e0d8;--text:white;border:0}
+#sheetBody .balance {margin:0 0 6px;padding:14px;max-width:none;background:var(--surface-2);border-color:var(--line)}
 #sheetBody .balance-copy {display:grid;gap:2px}
 #sheetBody #balanceRefreshBtn {width:44px;height:44px;flex:none}
 #sheetBody button:not(#balanceRefreshBtn) {
@@ -262,7 +489,7 @@ html:has(#phoneSheet[open]) {overflow:hidden}
 @media(max-width:900px) {
   .phone-menu,.in-room .chat-back-btn {
     display:grid;place-items:center;width:42px;height:42px;flex:none;
-    padding:0;color:#fff6df;border:1px solid #fff1d343;border-radius:50%;background:#071e29a8;box-shadow:none
+    padding:0;color:var(--text);border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:none
   }
   .phone-menu .ico {width:24px;height:24px;stroke-width:3}
   #phoneTools {display:none}
@@ -275,14 +502,11 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   .in-room .chat-room-pane {border:0;border-radius:0}
   .in-room .chat-room-head {
     padding:max(12px,env(safe-area-inset-top)) 12px 12px;gap:11px;flex-wrap:nowrap;
-    background:linear-gradient(90deg,#102937 10%,#102937bb 67%,transparent),#0f2c39 url(rossi/camp.svg) 40% center/auto 100%;
-    --text:white;--muted:#f3e6ce;border:0
+    background:var(--surface);border:0
   }
   .chat-peer-info {min-width:0}
   .chat-peer-id {order:-1;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
   .chat-peer-top {gap:4px 6px}
-  .chat-peer-top .chip {background:#fff2d9;color:#623926}
-  .chat-peer-top .res-ok {color:#bcf6dd;background:#1e4e48}
   .chat-peer-meta {font-size:11px}
   .chat-room-head .chat-room-acts {display:none}
   .chat-msgs {padding:18px 14px;gap:14px;overscroll-behavior:contain}
@@ -295,7 +519,6 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   .cm-act {height:29px;min-width:34px;justify-content:center}
   .cm-act[title="复制这条消息文字"] span {display:none}
   .cm-act svg.ico {width:14px;height:14px}
-  .chat-room-pane::before {background-size:max(100%,510px) auto;background-position:right bottom 64px}
   .in-room .chat-composer {padding:10px 12px max(10px,env(safe-area-inset-bottom))}
   .chat-compose-row textarea {height:46px;max-height:104px;padding:10px;font-size:16px;resize:none;border-radius:12px;field-sizing:content}
   .chat-compose-row textarea::placeholder {font-size:14px}
@@ -303,28 +526,10 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   #chatImgBtn .ico {width:21px;height:21px}
   #chatSendBtn {gap:4px}
   .chat-layout.in-room:has(#chatInput:focus) {position:fixed;inset:0;z-index:15;min-height:0}
-  .in-room .chat-room-head {background-position:0 0,27% center}
   .chat-layout:has(#chatInput:focus) .chat-peer-meta {display:none}
   @supports(field-sizing:content) {
     .chat-compose-row textarea {height:auto;min-height:46px}
   }
-  .login {padding:0;min-height:100svh;background:#0e2632;align-items:center}
-  .login-card {margin:0;width:min(100%,460px);min-height:0;padding:26px clamp(22px,7vw,36px) max(26px,env(safe-area-inset-bottom));border:0;border-radius:22px;outline-offset:-8px}
-  .login-card::before {
-    position:relative;display:block;right:auto;top:auto;
-    height:clamp(220px,45svh,438px);width:auto;
-    margin:-26px calc(-1 * clamp(22px,7vw,36px)) 26px;border-radius:22px 22px 0 0;
-    background-position:center 54%;box-shadow:none
-  }
-  .login-card h1 {margin:5px 0 20px;font-size:25px}
-  :root[data-skin=rossi] .login-card .brand-mark {
-    width:clamp(57px,18vw,74px);height:clamp(57px,18vw,74px);
-    top:calc(clamp(220px,45svh,438px) + 17px);right:6%
-  }
-  .login-card h1 + p,.login-card .form-err:empty {display:none}
-  .login-card .login-foot {margin:18px 0 0}
-  .login-card .field input {font-size:16px;height:48px}
-  .login-card .btn.block {height:48px;font-size:16px}
 }
 @media(max-width:860px) {
   .sidebar,.topbar .balance,.topbar .topbar-actions,.topbar p,.chat-status-bar .chat-bar-right {display:none}
@@ -332,40 +537,29 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   .main:has(#chatView:not([hidden])):not(:has(.in-room)) {height:100dvh;padding-bottom:var(--dock)}
   .topbar {
     margin:0 calc(-1 * var(--pad)) 14px;padding:calc(17px + env(safe-area-inset-top)) 16px 16px;
-    background:#0c2430;isolation:isolate;overflow:hidden;min-height:134px;
+    isolation:isolate;overflow:hidden
   }
-  .topbar::before {
-    background:linear-gradient(90deg,#0c2430 0%,transparent 29%),url(rossi/journal-light.webp) 56% 47%/cover;
-    inset:0 0 0 auto;width:min(66%,320px)
-  }
-  .topbar::after {display:none}
   .topbar-title {margin:0;width:100%;min-width:0;max-width:100%}
   .topbar-title h1 {max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .operator-label {font-size:12px;letter-spacing:.1em;margin-bottom:4px}
-  .operator-label::after {display:none}
   .topbar h1 {font-size:25px;line-height:1.35;letter-spacing:.03em}
   #phoneTools {display:grid;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;backdrop-filter:blur(5px)}
   .desktop-site {display:none}
   #phoneSiteName {max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .phone-sites {display:inline-flex;vertical-align:middle;align-items:center;gap:10px;padding:0 12px;height:38px;margin-top:10px;background:#142f38db;border:1px solid #ffdb9166;color:#ffe3af;border-radius:7px;font-size:13px}
+  .phone-sites {display:inline-flex;vertical-align:middle;align-items:center;gap:10px;padding:0 12px;height:38px;margin-top:10px;background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:7px;font-size:13px}
   .phone-sites::after {content:"";width:6px;height:6px;border-width:0 1.5px 1.5px 0;border-style:solid;transform:translateY(-2px) rotate(45deg)}
   .main:has(#blView:not([hidden])) .phone-sites {display:none}
   /* 手帐底边与四枚洛茜页签 */
   .view-tabs {
     position:fixed;bottom:0;left:0;right:0;z-index:12;margin:0;
     height:var(--dock);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left));
-    border:0;box-shadow:0 -4px 16px #2f160f1f,inset 0 2px #d9ab68;
-    background:linear-gradient(#1b3d48,#0a2330 85%)
-  }
-  .view-tabs::before {
-    content:"";position:absolute;inset:5px 0 auto;height:1px;
-    background:repeating-linear-gradient(90deg,#ebc183a1 0 4px,transparent 4px 8px)
+    border-bottom:0;border-top:1px solid var(--line);box-shadow:0 -6px 20px #481b1109;
+    background:var(--surface)
   }
   #segView {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow:visible}
   #segView button {
     position:relative;isolation:isolate;height:76px;padding:3px 0 0;
     flex-direction:column;gap:1px;font:600 13px/18px var(--font-sans);
-    color:#f6e6c9;background:transparent;text-shadow:0 1px 2px #081e2c;
+    color:var(--text-2);background:transparent;
     -webkit-tap-highlight-color:transparent;touch-action:manipulation
   }
   #segView button[aria-checked=true] {box-shadow:none;font-weight:700;color:#fffbdf}
@@ -373,7 +567,7 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   #segView button[aria-checked=true]::after {
     content:"";position:absolute;top:0;z-index:-1;width:min(100%,90px);height:75px;
     background:url(rossi/ribbon.svg) center/100% 100% no-repeat;
-    filter:drop-shadow(0 2px 3px #02121e73)
+    filter:drop-shadow(0 2px 2px #7a2f192b)
   }
   #segView button:active::before {transform:scale(.92)}
   #segView button:focus-visible {outline:2px solid var(--gold);outline-offset:-3px}
@@ -391,10 +585,10 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   .chat-status-bar:not(#cleanupWarning) {display:none}
   .phone-presence {display:none}
   .main:has(#chatView:not([hidden])) .phone-presence {
-    display:inline-flex;align-items:center;gap:6px;color:#d0ffe7;font-size:12px;
-    font-weight:600;vertical-align:middle;margin:10px 0 0 7px;text-shadow:0 0 5px #09242f
+    display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-size:12px;
+    font-weight:600;vertical-align:middle;margin:10px 0 0 7px;
   }
-  .phone-presence::before {content:"";background:#72e1ad;width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 3px #4dda9938}
+  .phone-presence::before {content:"";background:var(--ok);width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 3px var(--ok-soft)}
   .chat-list-pane {border:none;border-radius:0;box-shadow:none}
   #chatView {min-height:0}
   #chatView:not(:has(.in-room)) {margin:0 calc(-1 * var(--pad))}
@@ -423,11 +617,7 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   .toolbar {top:0}
 }
 @media(max-width:480px) {
-  .login-card {border-radius:0;min-height:100svh;outline:0;background:var(--surface);box-shadow:none;isolation:isolate}
-  .login-card::after {content:"";position:absolute;inset:auto 0 0;z-index:-1;height:min(12svh,125px);background:url(rossi/trail.svg) bottom center/100% auto no-repeat;opacity:.13;pointer-events:none}
-  .login-card::before {border-radius:0}
   .chat-peer-meta {max-width:100%}
-  .topbar::before {background-size:100% 100%,cover}
 }
 @media(max-width:360px) {
   #chatSendBtn svg {display:none}
@@ -449,4 +639,123 @@ html:has(#phoneSheet[open]) {overflow:hidden}
   :root[data-skin=rossi] #segView button .ico {display:block}
   #segView button::before,#segView button::after {display:none}
   #segView button[aria-checked=true] {outline:2px solid Highlight;outline-offset:-3px}
+}
+
+/* 窄屏的标题、工具抽屉和输入区 */
+:root[data-skin=rossi] {
+  #phoneSheet {padding:14px 18px max(24px,env(safe-area-inset-bottom));border-radius:26px 26px 0 0}
+  #phoneSheet::before {
+    content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);
+    background:var(--line-2);border-radius:8px;width:34px;height:4px
+  }
+  #sheetBody,#sheetBody :is(.topbar-actions,.chat-room-acts,.chat-bar-right) {gap:9px}
+  #sheetBody button:not(#balanceRefreshBtn) {background:var(--surface-2);border-color:transparent;border-radius:13px}
+  #sheetBody button.nav-item[aria-current=true] {background:var(--primary-soft);color:var(--primary)}
+  #sheetBody button:not(#balanceRefreshBtn):hover {border-color:var(--line-2)}
+  #sheetBody .balance {background:var(--rail);border:1px solid var(--line);max-width:none}
+  #sheetBody .balance-copy {flex:1;gap:4px}
+  #sheetBody .balance-total {font-size:24px}
+  #sheetBody #balanceRefreshBtn {border-radius:50%}
+  .skin-picker {padding-top:10px;gap:5px}
+  #skinLabel {font-size:12px;color:var(--muted)}
+  .skin-picker label span {
+    background:transparent;border-color:transparent;min-width:76px;height:36px;
+    padding-inline:10px;gap:6px;border-radius:18px;color:var(--text-2)
+  }
+  .skin-picker label:hover span {background:var(--surface-2)}
+  .skin-picker input:checked+span {
+    color:var(--primary);background:var(--surface);border-color:var(--line-2);box-shadow:var(--shadow-sm)
+  }
+}
+@media(max-width:900px) {
+  :root[data-skin=rossi] {
+    .main:has(#chatView:not([hidden]) .in-room) {padding:0}
+    .in-room .chat-room-head {
+      background:linear-gradient(95deg,var(--rail),var(--primary-soft));
+      border-bottom:1px solid var(--line)
+    }
+    .phone-menu,.in-room .chat-back-btn {box-shadow:var(--shadow);cursor:pointer}
+    .chat-peer-id {font-weight:700;font-size:16px;line-height:1.4}
+    .chat-peer-meta {font-size:11px}
+    .skin-picker {padding:4px 10px;background:var(--surface-2);min-height:48px;flex:none}
+    .skin-picker label span {min-width:0;border-radius:10px;height:39px;padding-inline:3px;gap:5px}
+  }
+}
+@media(max-width:860px) {
+  :root[data-skin=rossi] {
+    .main {
+      --pad:14px;--mast:clamp(139px,36vw,161px);--space:14px;
+      padding-bottom:calc(var(--dock) + var(--space))
+    }
+    .main:has(#chatView:not([hidden])):not(:has(.in-room)) {padding-bottom:var(--dock)}
+    .topbar {
+      padding:calc(16px + env(safe-area-inset-top)) 16px 14px;
+      min-height:calc(var(--mast) + env(safe-area-inset-top));margin-bottom:var(--space);
+      background:linear-gradient(106deg,var(--rail) 14%,light-dark(#ffe6cf,#512e30))
+    }
+    .main:has(#chatView:not([hidden])) .topbar {margin-bottom:0}
+    .topbar::before {
+      background-size:auto 100%;background-position:62% bottom;
+      mask-image:linear-gradient(90deg,transparent 5%,#0004 30%,#000 60%,#000b 100%)
+    }
+    .topbar::after {
+      height:auto;width:min(56vw,262px);inset:auto clamp(8px,4.8vw,58px) -12px auto;transform:none
+    }
+    .topbar-title {max-width:100%;width:100%;padding:0;z-index:1}
+    .topbar-title::before,.operator-label::after {display:none}
+    .operator-label {font-size:12px;letter-spacing:.1em;margin-bottom:4px}
+    .topbar h1 {font-size:27px;max-width:55%;margin:0;letter-spacing:.04em}
+    #phoneTools {z-index:2;backdrop-filter:none;background:var(--surface);right:12px;top:calc(12px + env(safe-area-inset-top))}
+    .phone-sites,#showDetails {
+      vertical-align:middle;align-items:center;justify-content:center;
+      border:1px solid var(--line-2);background:var(--surface);color:var(--text);
+      height:36px;margin:12px 0 0;padding:0 11px;gap:8px;border-radius:11px;font-size:13px;font-weight:550
+    }
+    .phone-sites::after {color:var(--primary)}
+    #phoneSiteName {max-width:clamp(69px,20vw,116px)}
+    .main:has(:is(#plView,#pfView):not([hidden])) #showDetails {
+      display:inline-flex;color:var(--primary);padding:0 8px;margin-left:4px;gap:3px
+    }
+    .main:has(#chatView:not([hidden])) .phone-presence {
+      color:var(--text-2);margin:12px 0 0 7px;gap:6px
+    }
+    .phone-presence::before {background:#dc6a29;box-shadow:0 0 0 3px #ea954a39}
+    .view-tabs {margin:0;box-shadow:0 -5px 18px #4718290c}
+    .toast {bottom:calc(88px + env(safe-area-inset-bottom))}
+    .main:has(.in-room) ~ .toast {bottom:calc(76px + env(safe-area-inset-bottom))}
+  }
+}
+@media(max-width:395px) {
+  :root[data-skin=rossi] {
+    .main:has(:is(#plView,#pfView):not([hidden])) .phone-sites {padding-inline:8px;gap:6px}
+    #showDetails::after {display:none}
+  }
+}
+@media(max-width:360px) {
+  :root[data-skin=rossi] {
+    .main {--mast:132px}
+    .topbar {padding-inline:13px}
+    .topbar h1 {font-size:24px}
+    .topbar::after {right:4px;bottom:-4px}
+    #phoneTools {width:38px;height:38px;right:9px;top:calc(9px + env(safe-area-inset-top))}
+    .phone-sites {padding-inline:8px;gap:6px}
+  }
+}
+@media(max-width:860px) and (max-height:520px) {
+  :root[data-skin=rossi] {
+    .main {--mast:68px}
+    .topbar {padding-block:8px}
+    .topbar-title h1 {font-size:21px;margin-right:10px}
+    .topbar::after {width:127px;right:12vw}
+    @media(max-width:470px) {
+      .topbar::after {display:none}
+      .topbar-title h1 {font-size:18px;margin-right:5px}
+      .phone-sites {padding-inline:6px}
+      #phoneSiteName {max-width:61px}
+    }
+    .phone-sites,.main:has(:is(#plView,#pfView):not([hidden])) #showDetails,
+    .main:has(#chatView:not([hidden])) .phone-presence {margin-top:0}
+    .skin-picker {min-height:36px;padding:0}
+    .skin-picker label span {height:34px}
+  }
 }
