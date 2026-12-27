@@ -16,6 +16,18 @@ for(const entry of sites) {
   test(entry+' resolves local scripts, poster assets and fonts without idle video',()=>{
     const html=read('index.html');
     if (!['xxiazaibykele','bilibilitest/public'].includes(entry)) {
+      const intro = html.slice(html.indexOf('<section id="jxStory"')).split('</section>')[0];
+      const anchor = entry === 'alljiexi/public' ? 'sites' : entry === 'insjiexi/public' ? 'historyPanel' : 'jxHist';
+      const before = html.indexOf('id="' + anchor + '"');
+      assert.ok(before >= 0 && html.indexOf('<section id="jxStory"') > html.indexOf('</section>', before));
+      assert.equal(intro.match(/class="story-page"/g)?.length, 4);
+      assert.match(intro, /所有站共享 30 次解析机会/);
+      assert.match(intro, /class="story-feedback">在线反馈/);
+      for (const skin of ['rossi', 'dark', 'closure', 'paper']) {
+        const path = 'intro/' + skin + '.webp';
+        assert.ok(intro.includes('src="/' + path + '"'));
+        assert.ok(existsSync(new URL(path, base)));
+      }
       assert.equal(html.match(/<script[^>]*\bsrc="\/snow\.js(?:\?[^"]*)?"/g)?.length,1,'Load snow once');
       assert.equal(read('snow.js'),readFileSync(new URL('./snow.js',import.meta.url),'utf8'));
     }
@@ -105,6 +117,9 @@ for (const name of ['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexite
     writeFileSync(join(out,'stale.js'),'/* previous deployment */');
     build();
     const files=readdirSync(out);
+    for (const asset of ['story.js', 'story.css', 'rossi.webp', 'dark.webp', 'closure.webp', 'paper.webp']) {
+      assert.ok(existsSync(join(out, 'intro', asset)), asset);
+    }
     for(const f of ['functions','lib','test','HARDENING.md','README.md','build-pages.mjs','unlisted.js','stale.js']){
       assert.ok(!files.includes(f),f);
     }
