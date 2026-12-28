@@ -382,7 +382,6 @@ svg.ico {
   border-radius: 18px;
   padding: 38px 36px 30px;
   box-shadow: var(--shadow-lg), var(--inset-hi);
-  animation: modalIn 0.35s var(--ease);
 }
 
 .login-card h1 {
