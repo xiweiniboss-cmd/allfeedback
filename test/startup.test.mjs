@@ -27,18 +27,36 @@ function start({ admin, compact = false, hidden = false, hash = '' }) {
     if (!nodes.has(id)) nodes.set(id, Object.assign(new EventTarget(), { hidden: true, focus() {} }));
     return nodes.get(id);
   }
-  const page = { urls, get, loads: 0, dashboard };
+  const page = { urls, get, loads: 0, dashboard, requests: [] };
   page.task = runInNewContext(entry, {
     document: { hidden, readyState: 'complete', getElementById: get },
     AbortController, setTimeout, clearTimeout, location: { hash }, matchMedia: () => ({ matches: compact }),
-    fetch(path) {
+    fetch(path, options) {
       urls.push(path);
+      page.requests.push(options);
       return Promise.resolve(Response.json({ ok: true, admin, turnstile: { required: false, siteKey: '' } }));
     },
     loadDashboardModule() { page.loads++; return dashboard.promise; }
   });
   return page;
 }
+
+test('首页身份检查与预加载模式一致，聊天请求使用默认同源凭据', async () => {
+  const links = asset('index.html').match(/<link\b[^>]*href="\/api\/me"[^>]*>/g);
+  assert.equal(links?.length, 1);
+  assert.match(links[0], /rel="preload"/);
+  assert.match(links[0], /as="fetch"/);
+  assert.doesNotMatch(links[0], /crossorigin/i);
+  const page = start({ admin: true });
+  await page.task;
+  const [me, sessions] = page.requests;
+  assert.equal(page.urls[0], '/api/me');
+  assert.equal(me.method, 'GET');
+  assert.equal(me.mode, 'no-cors');
+  assert.equal(me.credentials, 'include');
+  assert.equal(sessions.mode, undefined);
+  assert.equal(sessions.credentials, 'same-origin');
+});
 
 test('登录页不等后台模块，不重复请求验证配置，输入密码只预加载代码', async () => {
   const page = start({ admin: false });

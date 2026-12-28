@@ -9,6 +9,12 @@
   async function request(path, opts) {
     opts = opts || {};
     var init = { method: opts.method || 'GET', credentials: 'same-origin', headers: {} };
+    // 仅这个固定的同源 GET 要匹配首页不带 crossorigin 的预加载。
+    // WebKit 不复用带 crossorigin 的身份预加载，其他接口仍用默认的同源凭据策略。
+    if (path === '/api/me' && init.method === 'GET') {
+      init.mode = 'no-cors';
+      init.credentials = 'include';
+    }
     if (opts.formData) {
       init.body = opts.formData;
     } else if (opts.body !== undefined) {
