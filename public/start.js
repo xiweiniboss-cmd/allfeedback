@@ -193,6 +193,13 @@
     }
   }
   function showLogin(msg) {
+    // 仅洛茜登录页请求封面。已有会话和其他皮肤不下载这张图片。
+    const cover = $('loginCover');
+    if (cover && !cover.src && document.documentElement.dataset.skin === 'rossi') {
+      const source = cover.previousElementSibling;
+      if (source?.dataset.srcset) source.srcset = source.dataset.srcset;
+      cover.src = cover.dataset.src;
+    }
     $('startup').hidden = true;
     $('login').hidden = false;
     $('loginErr').textContent = msg || '';

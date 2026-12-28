@@ -8,7 +8,7 @@ import { setImmediate } from 'node:timers/promises';
 const source = readFileSync(new URL('../public/theme.js', import.meta.url), 'utf8')
   .replace(/import\('\/snow\.js\?v=\d+'\)/, 'loadSnow()');
 
-function page({ saved, reduced = false } = {}) {
+function page({ saved, reduced = false, cover } = {}) {
   const events = new EventTarget();
   const media = { motion: new EventTarget(), contrast: new EventTarget() };
   media.motion.matches = reduced;
@@ -22,11 +22,12 @@ function page({ saved, reduced = false } = {}) {
   }
   const startup = { hidden: false };
   const picker = Object.assign(new EventTarget(), { querySelector: () => ({}) });
-  const nodes = { startup, loginForm: { append() {} }, skinPicker: picker };
+  const login = { hidden: false };
+  const nodes = { startup, login, loginCover: cover, loginForm: { append() {} }, skinPicker: picker };
   const toolbar = label();
   document.getElementById = id => nodes[id];
   document.querySelector = () => toolbar;
-  const result = { loads: 0, starts: 0, stops: 0, labels, media, document };
+  const result = { loads: 0, starts: 0, stops: 0, labels, media, document, login };
   const gate = Promise.withResolvers();
   const localStorage = {
     getItem: key => key === 'af_snow' ? saved : null,
@@ -34,10 +35,12 @@ function page({ saved, reduced = false } = {}) {
   };
   runInNewContext(source, {
     document, localStorage, addEventListener: events.addEventListener.bind(events),
+    setTimeout(fn, ms) { if (ms === 2500) result.expire = fn; return ms; },
+    clearTimeout(id) { if (id === 2500) result.expire = null; },
     matchMedia: query => query.includes('reduced-motion') ? media.motion : media.contrast,
     MutationObserver: class {
       constructor(callback) { this.callback = callback; }
-      observe(el) { result.ready = () => { el.hidden = true; this.callback(); }; }
+      observe(el) { result.ready = (hidden = true) => { el.hidden = hidden; this.callback(); }; }
       disconnect() {}
     },
     loadSnow() { result.loads++; return gate.promise; }
@@ -74,6 +77,66 @@ test('下雪等待登录检查，下载期间关闭不会在响应到达时重�
   p.storage('off');
   assert.equal(p.stops, 1);
   assert.deepEqual(p.checked(), [false, false]);
+});
+
+function loadingCover() {
+  return Object.assign(new EventTarget(), { src: '/rossi/airmail-cover.webp', complete: false });
+}
+
+test('自动飘雪等待封面，图片成功、失败或超时都只加载一次', async () => {
+  for (const event of ['load', 'error', 'timeout']) {
+    const cover = loadingCover();
+    const p = page({ cover });
+    p.ready();
+    const timer = p.expire;
+    p.document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(p.loads, 0);
+    assert.equal(p.expire, timer);
+    if (event === 'timeout') timer();
+    else cover.dispatchEvent(new Event(event));
+    assert.equal(p.expire, null);
+    assert.equal(p.loads, 1);
+    p.loaded();
+    await setImmediate();
+    cover.dispatchEvent(new Event('load'));
+    assert.equal(p.starts, 1);
+    assert.equal(p.loads, 1);
+  }
+});
+
+test('等待封面时关闭特效不会自行打开，手动开启不等封面', async () => {
+  for (const on of [true, false]) {
+    const cover = loadingCover();
+    const p = page({ cover });
+    p.ready();
+    p.toggle(1, false);
+    if (on) p.toggle(1, true);
+    assert.equal(p.loads, Number(on));
+    cover.dispatchEvent(new Event('load'));
+    p.loaded();
+    await setImmediate();
+    assert.equal(p.starts, Number(on));
+    assert.equal(p.loads, Number(on));
+  }
+});
+
+test('缓存命中和没有封面的页面直接启动，登录切换时不遗漏或重复启动', async () => {
+  for (const cover of [{ complete: true, src: '/cached' }, { src: '' }]) {
+    const p = page({ cover });
+    p.ready();
+    assert.equal(p.loads, 1);
+  }
+  const cover = loadingCover();
+  const p = page({ cover });
+  p.ready();
+  p.login.hidden = true;
+  p.ready(false);
+  cover.dispatchEvent(new Event('load'));
+  assert.equal(p.loads, 0);
+  p.ready();
+  p.loaded();
+  await setImmediate();
+  assert.equal(p.starts, 1);
 });
 
 test('关闭、减少动态效果和隐藏页面均不下载雪花，恢复后只启动一次', async () => {

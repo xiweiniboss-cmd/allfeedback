@@ -7,11 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>在线对话与运维后台</title>
-<script async fetchpriority="high" src="/start.js?v=20261228-3"></script>
+<script async fetchpriority="high" src="/start.js?v=20261228-cover"></script>
 <link rel="icon" id="siteIcon" type="image/svg+xml" href="/rossi/face.svg">
-<script src="/theme.js?v=20261228-start"></script>
+<script src="/theme.js?v=20261228-cover"></script>
 <link rel="stylesheet" href="/app.css?v=20261228-login">
-<link rel="stylesheet" href="/rossi.css?v=12">
+<link rel="stylesheet" href="/rossi.css?v=13">
 <link rel="stylesheet" href="/rossi/pages.css?v=4">
 <link rel="stylesheet" href="/skins.css?v=4">
 </head>
@@ -24,6 +24,10 @@
 <div id="login" class="login" hidden>
   <div class="login-bg" aria-hidden="true"></div>
   <form id="loginForm" class="login-card" autocomplete="on" novalidate>
+    <picture class="login-cover" aria-hidden="true">
+      <source type="image/avif" data-srcset="/rossi/cover.avif">
+      <img id="loginCover" data-src="/rossi/airmail-cover.webp" alt="" fetchpriority="high" decoding="async">
+    </picture>
     <div class="brand-mark big" aria-hidden="true"></div>
     <div class="journal-title">洛茜的观察笔记</div>
     <h1>在线对话后台</h1>

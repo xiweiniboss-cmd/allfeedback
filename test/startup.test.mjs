@@ -21,15 +21,18 @@ test('静态资源直出仍保留页面安全头，首页不缓存，接口走 F
   assert.doesNotMatch(headers, /^\/api/m);
 });
 
-function start({ admin, compact = false, hidden = false, hash = '' }) {
+function start({ admin, compact = false, hidden = false, hash = '', skin = 'rossi' }) {
   const nodes = new Map(), urls = [], dashboard = Promise.withResolvers();
   function get(id) {
     if (!nodes.has(id)) nodes.set(id, Object.assign(new EventTarget(), { hidden: true, focus() {} }));
     return nodes.get(id);
   }
-  const page = { urls, get, loads: 0, dashboard, requests: [] };
+  const cover = get('loginCover');
+  cover.dataset = { src: '/rossi/airmail-cover.webp' };
+  cover.previousElementSibling = { dataset: { srcset: '/rossi/cover.avif' } };
+  const page = { urls, get, loads: 0, dashboard, requests: [], cover };
   page.task = runInNewContext(entry, {
-    document: { hidden, readyState: 'complete', getElementById: get },
+    document: { hidden, readyState: 'complete', documentElement: { dataset: { skin } }, getElementById: get },
     AbortController, setTimeout, clearTimeout, location: { hash }, matchMedia: () => ({ matches: compact }),
     fetch(path, options) {
       urls.push(path);
@@ -61,6 +64,20 @@ test('登录页不等后台模块，不重复请求验证配置，输入密码�
   page.get('loginKey').dispatchEvent(new Event('input'));
   assert.equal(page.loads, 1);
   assert.deepEqual(page.urls, ['/api/me']);
+});
+
+test('仅显示洛茜登录页时才指定封面地址，不让浏览器预取隐藏的图片', async () => {
+  const picture = asset('index.html').match(/<picture class="login-cover"[^>]*>[\s\S]*?<\/picture>/)[0];
+  assert.doesNotMatch(picture, /\ssrc(set)?=/);
+  for (const skin of ['light', 'dark', 'rossi']) {
+    for (const admin of [true, false]) {
+      const page = start({ skin, admin });
+      await page.task;
+      const visible = !admin && skin === 'rossi';
+      assert.equal(page.cover.src, visible ? '/rossi/airmail-cover.webp' : undefined);
+      assert.equal(page.cover.previousElementSibling.srcset, visible ? '/rossi/cover.avif' : undefined);
+    }
+  }
 });
 
 test('登录后先并行请求列表，只复用一次，刷新重新取数，手机不取第一条消息', async () => {
