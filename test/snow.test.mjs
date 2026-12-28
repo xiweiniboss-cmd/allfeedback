@@ -97,3 +97,108 @@ test('关闭、减少动态效果和隐藏页面均不下载雪花，恢复后�
     assert.ok(p.labels.every(label => label.hidden));
   }
 });
+
+const snow = readFileSync(new URL('../public/snow.js', import.meta.url), 'utf8')
+  .replace('export function startSnow', 'function startSnow');
+
+// 手动推进帧和计时器，验证交互期间确实没有绘制，避免依赖测试机帧率。
+function animation() {
+  const frames = new Map(), timers = new Map();
+  const win = new EventTarget(), document = new EventTarget();
+  const overlay = new EventTarget(), reply = new EventTarget(), compact = new EventTarget();
+  const result = { document, reply, compact, frames, timers, draws: 0, reads: 0 };
+  let id = 0;
+  const noop = () => {};
+  const context = {
+    scale: noop, setTransform: noop, translate: noop, rotate: noop, save: noop, restore: noop,
+    moveTo: noop, lineTo: noop, arc: noop, fill: noop, stroke: noop, drawImage: noop,
+    clearRect() { result.draws++; }
+  };
+  Object.assign(document, {
+    body: { append(el) { result.canvas = el; } },
+    createElement: () => ({ style: {}, clientWidth: 1440, clientHeight: 900, getContext: () => context,
+      setAttribute: noop, remove() { result.removed = true; } }),
+    querySelectorAll: q => q.includes('.modal') ? [overlay] : [],
+    querySelector: q => q === '.topbar' ? { getBoundingClientRect() { result.reads++; return { bottom: 100 }; } } : overlay.open,
+    getElementById: key => key === 'chatInput' ? reply : new EventTarget()
+  });
+  result.stop = runInNewContext(snow + '\nstartSnow()', {
+    window: win, document, AbortController, devicePixelRatio: 3,
+    addEventListener: win.addEventListener.bind(win), matchMedia: () => compact,
+    requestAnimationFrame(fn) { frames.set(++id, fn); return id; },
+    cancelAnimationFrame(key) { frames.delete(key); },
+    setTimeout(fn) { timers.set(++id, fn); return id; },
+    clearTimeout(key) { timers.delete(key); },
+    ResizeObserver: class { observe() {} disconnect() {} },
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe(el) { if (el === overlay) result.toggle = open => { overlay.open = open; this.callback(); }; }
+      disconnect() {}
+    }
+  });
+  result.advance = (callbacks, now = 50) => {
+    for (const [key, fn] of [...callbacks]) { callbacks.delete(key); fn(now); }
+  };
+  return result;
+}
+
+test('首屏忙时最多让出四帧，连续输入结束后才重新测量和绘制', () => {
+  const a = animation();
+  for (const time of [100, 200, 300, 400]) a.advance(a.frames, time);
+  assert.equal(a.reads + a.draws, 0);
+  a.advance(a.frames, 500);
+  assert.equal(a.draws, 1);
+  a.document.matches = () => true;
+  for (let i = 0; i < 10; i++) a.document.dispatchEvent(new Event('input'));
+  assert.equal(a.frames.size, 0);
+  assert.equal(a.timers.size, 1);
+  assert.equal(a.reads, 1);
+  a.advance(a.timers);
+  a.advance(a.frames, 1200);
+  assert.equal(a.draws, 2);
+  assert.equal(a.reads, 2);
+  a.stop();
+});
+
+test('大屏飘雪限制画布大小，滚动期间不绘制，关闭后没有延迟重启', () => {
+  const a = animation();
+  a.advance(a.frames);
+  a.advance(a.frames, 85);
+  assert.ok(a.canvas.width * a.canvas.height <= 802000);
+  assert.equal(a.draws, 1);
+  for (let i = 0; i < 20; i++) a.document.dispatchEvent(new Event('scroll'));
+  assert.equal(a.frames.size, 0);
+  assert.equal(a.timers.size, 1);
+  assert.equal(a.reads, 1);
+  a.advance(a.timers);
+  a.advance(a.frames, 300);
+  assert.equal(a.draws, 2);
+  a.document.dispatchEvent(new Event('scroll'));
+  a.stop();
+  assert.ok(a.removed);
+  assert.equal(a.timers.size + a.frames.size, 0);
+});
+
+test('弹窗、手机输入与页面隐藏交叠时，最后一个遮挡消失才恢复一条动画循环', () => {
+  const a = animation();
+  a.advance(a.frames);
+  a.advance(a.frames, 85);
+  a.toggle(true);
+  assert.equal(a.frames.size, 0);
+  a.document.hidden = true;
+  a.document.dispatchEvent(new Event('visibilitychange'));
+  a.toggle(false);
+  assert.equal(a.frames.size, 0);
+  a.compact.matches = true;
+  a.document.activeElement = a.reply;
+  a.document.hidden = false;
+  a.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(a.frames.size, 0);
+  a.document.activeElement = null;
+  a.reply.dispatchEvent(new Event('blur'));
+  a.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(a.frames.size, 1);
+  a.advance(a.frames, 1000);
+  assert.equal(a.draws, 2);
+  a.stop();
+});

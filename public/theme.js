@@ -63,7 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (!stop && !pending && !document.hidden && startup.hidden) {
       pending = true;
       try {
-        const { startSnow } = await import('/snow.js?v=1');
+        const { startSnow } = await import('/snow.js?v=2');
         if (enabled() && !document.hidden) stop = startSnow();
       } catch {
         // 装饰资源失败不影响登录、聊天和切换皮肤。

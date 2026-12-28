@@ -102,7 +102,7 @@ export function startSnow() {
   const sky = document.createElement('canvas');
   sky.id = 'page-snow';
   sky.setAttribute('aria-hidden', 'true');
-  const ctx = sky.getContext('2d');
+  const ctx = sky.getContext('2d', { desynchronized: true });
   if (!ctx) throw new Error('Canvas unavailable');
   const grain = sprite(false), star = sprite(true);
   const surfaces = document.querySelectorAll('.login-card h1,#pageTitle,#loginKey,#balance,#chatQ,#chatInput,#blValue');
@@ -112,14 +112,15 @@ export function startSnow() {
   const bar = document.querySelector('.topbar');
   const flakes = [], thrown = [];
   let width, height, ratio, banks = new Map(), clearAreas = [];
-  let headerBottom, form, frame, last = 0, time = 0, dirty = true, trail;
+  let headerBottom, form, frame = 0, last = 0, time = 0, dirty = true;
+  let trail, pendingSweep, timer = 0, away = false;
 
   function flake(initial) {
     const near = Math.random();
     return {
       x: random(0, width), y: initial ? random(-10, height) : -12,
       size: 3.3 + near * 6, speed: random(31, 51) + near * 62,
-      phase: random(0, Math.PI * 2), crystal: near > .61 && Math.random() < .36,
+      phase: random(0, Math.PI * 2), crystal: near > .61 && Math.random() < .43,
       alpha: .45 + near * .53
     };
   }
@@ -128,40 +129,25 @@ export function startSnow() {
     dirty = false;
     const w = sky.clientWidth, h = sky.clientHeight;
     if (!w || !h) return;
-    const scale = Math.min(2, devicePixelRatio, Math.sqrt(2600000 / (w * h)));
-    if (w !== width || h !== height || scale !== ratio) {
-      width = w; height = h; ratio = scale;
-      sky.width = Math.round(w * ratio);
-      sky.height = Math.round(h * ratio);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const count = Math.min(225, Math.max(46, Math.round(w * h / 5600)));
-      flakes.length = 0;
-      while (flakes.length < count) flakes.push(flake(true));
-      thrown.length = 0;
-    }
 
-    const next = new Map();
-    const sy = scrollY;
-    function place(key, host, left, top, length, cap, glyph = 0) {
+    // 只在布局变化或滚动结束时读取视口坐标。先统一读完，再更新画布和积雪位置。
+    const rects = new Map();
+    function box(el) {
+      if (!rects.has(el)) rects.set(el, el.getBoundingClientRect());
+      return rects.get(el);
+    }
+    const placements = [];
+    function place(key, host, x, y, length, cap, glyph = 0) {
       const span = Math.floor(length);
       if (span < 6) return;
-      const origin = host.getBoundingClientRect();
-      let bank = banks.get(key);
-      if (!bank || span !== bank.width || ratio !== bank.ratio || cap !== bank.cap || glyph !== bank.glyph) {
-        bank?.strip.remove();
-        bank = makeBank(span, cap, glyph, ratio);
-        host.append(bank.strip);
-      }
-      bank.x = left;
-      bank.y = top + sy;
-      bank.strip.style.left = (left - origin.left - host.clientLeft - 2) + 'px';
-      bank.strip.style.top = (top - origin.top - host.clientTop - cap - 2) + 'px';
-      next.set(key, bank);
+      const origin = box(host);
+      placements.push({ key, host, x, y, span, cap, glyph,
+        left: x - origin.left - host.clientLeft - 2, top: y - origin.top - host.clientTop - cap - 2 });
     }
-    headerBottom = bar.getBoundingClientRect().bottom + sy;
+    headerBottom = box(bar).bottom;
     form = null;
     for (const el of surfaces) {
-      const rect = el.getBoundingClientRect();
+      const rect = box(el);
       if (!rect.width || !rect.height || el.closest('dialog')) continue;
       const host = el.closest('.topbar,.login-card,.chat-search,.chat-compose-row,.bl-row');
       if (el.tagName === 'H1') {
@@ -179,18 +165,44 @@ export function startSnow() {
           place(el.id + ':' + line++, host, r.left + 2, y, r.width - 5, Math.round(size * .18), glyph);
         }
         if (host === login) {
-          form = login.getBoundingClientRect();
-          headerBottom = rect.top + sy - 48;
+          form = box(login);
+          headerBottom = rect.top - 48;
         }
       } else {
         place(el, host, rect.left + 13, rect.top, rect.width - 26, 7);
       }
     }
+    clearAreas = Array.from(protectedAreas).filter(el => !el.closest('dialog'))
+      .map(box).filter(r => r.width && r.height);
+
+    // 飘雪每帧更新，限制总像素；窄条积雪按需重绘，保留高分屏细节。
+    const scale = Math.min(1, devicePixelRatio, Math.sqrt(800000 / (w * h)));
+    if (w !== width || h !== height || scale !== ratio) {
+      width = w; height = h; ratio = scale;
+      sky.width = Math.round(w * scale);
+      sky.height = Math.round(h * scale);
+      ctx.setTransform(sky.width / w, 0, 0, sky.height / h, 0, 0);
+      const count = Math.min(112, Math.max(32, Math.round(w * h / 8400)));
+      flakes.length = 0;
+      while (flakes.length < count) flakes.push(flake(true));
+      thrown.length = 0;
+    }
+    const next = new Map(), detail = Math.min(2, devicePixelRatio);
+    for (const { key, host, x, y, span, cap, glyph, left, top } of placements) {
+      let bank = banks.get(key);
+      if (!bank || span !== bank.width || detail !== bank.ratio || cap !== bank.cap || glyph !== bank.glyph) {
+        bank?.strip.remove();
+        bank = makeBank(span, cap, glyph, detail);
+        host.append(bank.strip);
+      }
+      bank.x = x;
+      bank.y = y;
+      bank.strip.style.left = left + 'px';
+      bank.strip.style.top = top + 'px';
+      next.set(key, bank);
+    }
     for (const [key, bank] of banks) if (!next.has(key)) bank.strip.remove();
     banks = next;
-    clearAreas = Array.from(protectedAreas).filter(el => !el.closest('dialog'))
-      .map(el => el.getBoundingClientRect()).filter(r => r.width && r.height)
-      .map(r => ({ x: r.left, y: r.top + sy + 2, w: r.width, h: r.height - 4 }));
   }
 
   function landed(f, from, y) {
@@ -207,9 +219,9 @@ export function startSnow() {
     return false;
   }
 
-  function draw(f, sy) {
+  function draw(f) {
     // 封面和页眉体验完整雪景，表单与日常工作区内的雪花淡一些。
-    const overContent = f.y + sy > headerBottom && (!form || (f.x > form.left && f.x < form.right));
+    const overContent = f.y > headerBottom && (!form || (f.x > form.left && f.x < form.right));
     ctx.globalAlpha = f.alpha * (overContent ? .42 : 1);
     const d = f.size * (f.crystal ? 1.95 : 1);
     if (f.crystal) {
@@ -221,25 +233,32 @@ export function startSnow() {
     } else ctx.drawImage(grain, f.x - d / 2, f.y - d / 2, d, d);
   }
 
+  // 首屏排版很忙时先让出几帧，避免和登录卡片或会话列表的首绘争用。
+  let warmup = 0;
   function tick(now) {
     frame = requestAnimationFrame(tick);
-    if (!dirty && now - last < 1000 / 32) return;
+    if (!width && warmup++ < 4 && (!last || now - last > 64)) {
+      last = now;
+      return;
+    }
+    if (last && now - last < 1000 / 32) return;
     if (dirty) measure();
     if (!width) return;
+    if (pendingSweep) sweep();
     const dt = last ? Math.min(.055, (now - last) / 1000) : .016;
     last = now;
     time += dt;
-    const sy = scrollY, wind = Math.sin(time * .55) * 16;
+    const wind = Math.sin(time * .55) * 16;
     ctx.clearRect(0, 0, width, height);
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
-      const from = f.y + sy + f.size * .28;
+      const from = f.y + f.size * .28;
       f.x += (wind + 22 * Math.cos(f.phase + time * 1.45)) * dt;
       f.y += f.speed * dt;
       if (f.x < -10) f.x += width + 20;
       if (f.x > width + 10) f.x -= width + 20;
-      if (f.y > height + 10 || landed(f, from, f.y + sy + f.size * .28)) flakes[i] = flake(false);
-      else draw(f, sy);
+      if (f.y > height + 10 || landed(f, from, f.y + f.size * .28)) flakes[i] = flake(false);
+      else draw(f);
     }
     for (let i = thrown.length - 1; i >= 0; i--) {
       const f = thrown[i];
@@ -247,47 +266,59 @@ export function startSnow() {
       f.vy += 1250 * dt;
       f.y += f.vy * dt;
       if (f.x < -12 || f.x > width + 12 || f.y > height + 12) thrown.splice(i, 1);
-      else draw(f, sy);
+      else draw(f);
     }
-    for (const r of clearAreas) ctx.clearRect(r.x, r.y - sy, r.w, r.h);
+    for (const r of clearAreas) ctx.clearRect(r.left, r.top + 2, r.width, r.height - 4);
     for (const bank of banks.values()) if (bank.dirty) paintBank(bank);
   }
 
-  // 按移动线段扫雪，快速划过时也不会漏掉中间的小段。触屏保留原生滚动和缩放。
-  function sweep(event) {
-    if (!frame || dirty || event.touches?.length > 1 || event.target.closest?.('dialog,.modal,button,.snow-toggle,#loginTsWrap')) {
+  // 高频移动事件只记录起点和终点。每次绘制至多扫一次，快速横划仍覆盖整段。
+  function queueSweep(event) {
+    if (!frame || dirty) return;
+    const touch = event.changedTouches?.[0];
+    if (!touch && (!event.isPrimary || (event.pointerType === 'touch' && 'TouchEvent' in window))) return;
+    if (event.touches?.length > 1 || event.target.closest?.('dialog,.modal,button,.snow-toggle,#loginTsWrap')) {
       trail = null;
       return;
     }
-    const touch = event.changedTouches?.[0];
-    if (!touch && (event.pointerType === 'touch' && 'TouchEvent' in window || !event.isPrimary)) return;
     const { clientX: x, clientY: y } = touch || event;
     const id = touch ? touch.identifier : event.pointerId;
     const now = performance.now();
     const prev = trail;
     trail = { x, y, now, id };
-    if (!prev || prev.id !== id || now - prev.now > 140 || !event.type.endsWith('move')) return;
-    const dx = x - prev.x, dy = y - prev.y, length = Math.hypot(dx, dy);
-    if (length < 1) return;
-    const radius = touch ? 38 : 27;
-    function hit(px, py) {
-      const t = Math.min(1, Math.max(0, ((px - prev.x) * dx + (py - prev.y) * dy) / (length * length)));
-      return (px - prev.x - t * dx) ** 2 + (py - prev.y - t * dy) ** 2 <= radius * radius;
+    if (!prev || prev.id !== id || now - prev.now > 140 || !event.type.endsWith('move')) {
+      pendingSweep = null;
+      return;
     }
-    function toss(px, py, size) {
-      if (thrown.length >= 100) return;
-      thrown.push({ x: px, y: py, size, alpha: .95,
+    pendingSweep = { from: pendingSweep?.from || prev, to: trail, radius: touch ? 38 : 27 };
+  }
+
+  function sweep() {
+    const { from, to, radius } = pendingSweep;
+    pendingSweep = null;
+    const dx = to.x - from.x, dy = to.y - from.y, length = Math.hypot(dx, dy);
+    if (length < 1) return;
+    const left = Math.min(from.x, to.x) - radius, right = Math.max(from.x, to.x) + radius;
+    const top = Math.min(from.y, to.y) - radius, bottom = Math.max(from.y, to.y) + radius;
+    function hit(x, y) {
+      if (x < left || x > right || y < top || y > bottom) return false;
+      const t = Math.min(1, Math.max(0, ((x - from.x) * dx + (y - from.y) * dy) / (length * length)));
+      return (x - from.x - t * dx) ** 2 + (y - from.y - t * dy) ** 2 <= radius * radius;
+    }
+    function toss(x, y, size) {
+      if (thrown.length >= 36) return;
+      thrown.push({ x, y, size, alpha: .95,
         vx: dx / length * random(220, 540) + random(-100, 100),
         vy: dy / length * 300 - random(120, 330) });
     }
-    const sy = scrollY;
     for (const bank of banks.values()) {
-      const top = bank.y - sy;
-      if (top < Math.min(y, prev.y) - radius || top > Math.max(y, prev.y) + radius + bank.cap) continue;
-      for (let i = 0; i < bank.depth.length; i++) {
-        const px = bank.x + step * i, py = top - bank.depth[i] / 2;
+      if (bank.y < top || bank.y > bottom + bank.cap) continue;
+      const first = Math.max(0, Math.ceil((left - bank.x) / step));
+      const end = Math.min(bank.depth.length, 1 + Math.floor((right - bank.x) / step));
+      for (let i = first; i < end; i++) {
+        const px = bank.x + step * i, py = bank.y - bank.depth[i] / 2;
         if (bank.depth[i] && hit(px, py)) {
-          toss(px, py, random(3, 8));
+          if (i % 3 === 0) toss(px, py, random(3, 8));
           bank.depth[i] = 0;
           bank.dirty = true;
         }
@@ -305,18 +336,42 @@ export function startSnow() {
   function invalidate() { dirty = true; }
   function pause() {
     cancelAnimationFrame(frame);
-    frame = 0;
-    last = 0;
-    trail = null;
+    frame = last = 0;
+    trail = pendingSweep = null;
     thrown.length = 0;
   }
-  function resume() {
-    pause();
-    if (!document.hidden) {
+
+  // 毛玻璃弹层会随背景逐帧重算。手机键盘打开时，对话区完全盖住飘雪。
+  const overlays = document.querySelectorAll('.modal, #phoneSheet');
+  const compact = matchMedia('(max-width: 900px)');
+  const reply = document.getElementById('chatInput');
+  function sync() {
+    const blocked = document.querySelector('.modal:not([hidden]), #phoneSheet[open]');
+    if (away || document.hidden || blocked || (compact.matches && document.activeElement === reply)) {
+      pause();
+    } else if (!timer && !frame) {
       invalidate();
+      sky.style.opacity = '';
       frame = requestAnimationFrame(tick);
     }
   }
+
+  // 给惯性滚动、连续输入和输入法让出主线程，停下后再一次性校准积雪。
+  function rest(event) {
+    if (!width || (!frame && !timer)) return;
+    const typing = event.type === 'input';
+    if (typing && !event.target.matches?.('textarea,input:not([type=radio],[type=checkbox])')) return;
+    if (frame) {
+      pause();
+      sky.style.opacity = '0';
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = 0;
+      sync();
+    }, typing ? 460 : 160);
+  }
+
   const events = new AbortController();
   const passive = { passive: true, signal: events.signal };
   const resize = new ResizeObserver(invalidate);
@@ -324,26 +379,41 @@ export function startSnow() {
   for (const el of [sky, bar, login, ...surfaces, ...protectedAreas, document.getElementById('chatLayout')]) {
     resize.observe(el);
   }
-  const changes = new MutationObserver(invalidate);
+  const changes = new MutationObserver(() => {
+    invalidate();
+    // 输入后立即切页时，旧页面的等待时间不应延续到新标题上。
+    clearTimeout(timer);
+    timer = 0;
+    sync();
+  });
   changes.observe(title, { childList: true });
   changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] });
+  const overlayChanges = new MutationObserver(sync);
+  for (const el of overlays) overlayChanges.observe(el, { attributes: true, attributeFilter: ['hidden', 'open'] });
   login.addEventListener('animationend', invalidate, passive);
   document.fonts?.addEventListener('loadingdone', invalidate, passive);
   window.visualViewport?.addEventListener('resize', invalidate, passive);
   addEventListener('resize', invalidate, passive);
-  addEventListener('pagehide', pause, passive);
-  addEventListener('pageshow', resume, passive);
-  document.addEventListener('visibilitychange', resume, passive);
+  addEventListener('pagehide', () => { away = true; sync(); }, passive);
+  addEventListener('pageshow', () => { away = false; sync(); }, passive);
+  document.addEventListener('visibilitychange', sync, passive);
+  compact.addEventListener('change', sync, passive);
+  reply.addEventListener('focus', sync, passive);
+  reply.addEventListener('blur', sync, passive);
+  document.addEventListener('scroll', rest, { ...passive, capture: true });
+  document.addEventListener('input', rest, passive);
   for (const type of ['pointerdown', 'pointermove', 'touchstart', 'touchmove']) {
-    document.addEventListener(type, sweep, passive);
+    document.addEventListener(type, queueSweep, passive);
   }
   document.body.append(sky);
-  resume();
+  sync();
   return () => {
     pause();
+    clearTimeout(timer);
     events.abort();
     resize.disconnect();
     changes.disconnect();
+    overlayChanges.disconnect();
     sky.remove();
     for (const bank of banks.values()) bank.strip.remove();
   };

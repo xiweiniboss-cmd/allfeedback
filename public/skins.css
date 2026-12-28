@@ -185,7 +185,10 @@
 #sheetBody .snow-toggle span::after {content:"下雪特效 · 关"}
 #sheetBody .snow-toggle input:checked + span::after {content:"下雪特效 · 开"}
 #page-snow,.snow-drift {position:absolute;pointer-events:none;user-select:none;z-index:3}
-#page-snow {position:fixed;inset:0;width:100%;height:100%;z-index:8}
+#page-snow {
+  position:fixed;inset:0;width:100%;height:100%;z-index:8;
+  contain:strict;transition:opacity .14s ease-out
+}
 .chat-compose-row,.bl-row {position:relative}
 /* 仅在积雪区域把横向手势留给扫雪，保留竖向滚动和双指缩放。 */
 :is(.topbar,.chat-list-head,.chat-composer,.bl-row):has(.snow-drift),
