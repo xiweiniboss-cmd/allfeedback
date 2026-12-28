@@ -27,18 +27,31 @@ function start({ admin, compact = false, hidden = false, hash = '' }) {
     if (!nodes.has(id)) nodes.set(id, Object.assign(new EventTarget(), { hidden: true, focus() {} }));
     return nodes.get(id);
   }
-  const page = { urls, get, loads: 0, dashboard };
+  const page = { urls, get, loads: 0, dashboard, requests: [] };
   page.task = runInNewContext(entry, {
     document: { hidden, readyState: 'complete', getElementById: get },
     AbortController, setTimeout, clearTimeout, location: { hash }, matchMedia: () => ({ matches: compact }),
-    fetch(path) {
+    fetch(path, options) {
       urls.push(path);
+      page.requests.push(options);
       return Promise.resolve(Response.json({ ok: true, admin, turnstile: { required: false, siteKey: '' } }));
     },
     loadDashboardModule() { page.loads++; return dashboard.promise; }
   });
   return page;
 }
+
+test('每次启动只从同源检查一次身份，不预加载或缓存过期的会话状态', async () => {
+  assert.doesNotMatch(asset('index.html'), /<link\b[^>]*href="\/api\/me"/);
+  const page = start({ admin: true });
+  await page.task;
+  assert.equal(page.urls.filter(path => path === '/api/me').length, 1);
+  assert.equal(page.urls[0], '/api/me');
+  const [me] = page.requests;
+  assert.equal(me.method, 'GET');
+  assert.equal(me.cache, 'no-store');
+  assert.equal(me.credentials, 'same-origin');
+});
 
 test('登录页不等后台模块，不重复请求验证配置，输入密码只预加载代码', async () => {
   const page = start({ admin: false });

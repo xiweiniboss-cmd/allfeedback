@@ -9,6 +9,8 @@
   async function request(path, opts) {
     opts = opts || {};
     var init = { method: opts.method || 'GET', credentials: 'same-origin', headers: {} };
+    // 由启动脚本独立发起。WebKit 的 fetch 预加载可能重复请求或复用登录前的结果。
+    if (path === '/api/me') init.cache = 'no-store';
     if (opts.formData) {
       init.body = opts.formData;
     } else if (opts.body !== undefined) {
