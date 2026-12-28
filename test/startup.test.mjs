@@ -41,21 +41,16 @@ function start({ admin, compact = false, hidden = false, hash = '' }) {
   return page;
 }
 
-test('首页身份检查与预加载模式一致，聊天请求使用默认同源凭据', async () => {
-  const links = asset('index.html').match(/<link\b[^>]*href="\/api\/me"[^>]*>/g);
-  assert.equal(links?.length, 1);
-  assert.match(links[0], /rel="preload"/);
-  assert.match(links[0], /as="fetch"/);
-  assert.doesNotMatch(links[0], /crossorigin/i);
+test('每次启动只从同源检查一次身份，不预加载或缓存过期的会话状态', async () => {
+  assert.doesNotMatch(asset('index.html'), /<link\b[^>]*href="\/api\/me"/);
   const page = start({ admin: true });
   await page.task;
-  const [me, sessions] = page.requests;
+  assert.equal(page.urls.filter(path => path === '/api/me').length, 1);
   assert.equal(page.urls[0], '/api/me');
+  const [me] = page.requests;
   assert.equal(me.method, 'GET');
-  assert.equal(me.mode, 'no-cors');
-  assert.equal(me.credentials, 'include');
-  assert.equal(sessions.mode, undefined);
-  assert.equal(sessions.credentials, 'same-origin');
+  assert.equal(me.cache, 'no-store');
+  assert.equal(me.credentials, 'same-origin');
 });
 
 test('登录页不等后台模块，不重复请求验证配置，输入密码只预加载代码', async () => {
