@@ -56,6 +56,16 @@ document.addEventListener('DOMContentLoaded', () => {
   function enabled() {
     return !contrast.matches && (choice === 'on' || (choice !== 'off' && !reduced.matches));
   }
+  // 仅首次自动飘雪让封面先加载。手动切换立即生效，图片出错或超时不阻塞特效。
+  const cover = document.getElementById('loginCover');
+  let waitForCover = true, coverTimer;
+  function coverReady() {
+    clearTimeout(coverTimer);
+    cover.removeEventListener('load', coverReady);
+    cover.removeEventListener('error', coverReady);
+    waitForCover = false;
+    sync();
+  }
   async function sync() {
     const on = enabled();
     for (const label of controls) {
@@ -67,6 +77,14 @@ document.addEventListener('DOMContentLoaded', () => {
       stop?.();
       stop = null;
     } else if (!stop && !pending && !document.hidden && startup.hidden) {
+      if (waitForCover && cover?.src && !cover.complete && !document.getElementById('login').hidden) {
+        if (!coverTimer) {
+          cover.addEventListener('load', coverReady);
+          cover.addEventListener('error', coverReady);
+          coverTimer = setTimeout(coverReady, 2500);
+        }
+        return;
+      }
       pending = true;
       try {
         const { startSnow } = await import('/snow.js?v=2');
@@ -79,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   for (const label of controls) {
     label.addEventListener('change', event => {
+      waitForCover = false;
       choice = event.target.checked ? 'on' : 'off';
       try { localStorage.setItem(key, choice); } catch {}
       sync();
@@ -90,10 +109,8 @@ document.addEventListener('DOMContentLoaded', () => {
       sync();
     }
   });
-  if (!startup.hidden) {
-    const ready = new MutationObserver(() => { ready.disconnect(); sync(); });
-    ready.observe(startup, { attributes: true, attributeFilter: ['hidden'] });
-  }
+  // 可能在等待封面时完成登录，后台打开后也要重新检查。
+  new MutationObserver(sync).observe(startup, { attributes: true, attributeFilter: ['hidden'] });
   reduced.addEventListener('change', sync);
   contrast.addEventListener('change', sync);
   document.addEventListener('visibilitychange', sync);
