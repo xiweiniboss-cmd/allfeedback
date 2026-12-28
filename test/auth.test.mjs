@@ -176,6 +176,7 @@ test('登录 Turnstile 人机验证：未配密钥 fail-closed 503、缺 token 4
   const { env: noTs } = makeChatEnv({ TURNSTILE_DISABLED: '' });
   const k0 = await (await call(noTs, '/api/turnstile-key')).json();
   assert.deepEqual(k0, { ok: true, siteKey: '', required: true });
+  assert.deepEqual((await (await call(noTs, '/api/me')).json()).turnstile, { siteKey: '', required: true });
   assert.equal((await call(noTs, '/api/login', { method: 'POST', body: { key: ADMIN_KEY }, ip: '198.51.100.50' })).status, 503);
 
   const { env } = makeChatEnv({ TURNSTILE_DISABLED: '', TURNSTILE_SITE_KEY: 'pub-af', TURNSTILE_SECRET_KEY: 'sec-af' });
@@ -183,6 +184,11 @@ test('登录 Turnstile 人机验证：未配密钥 fail-closed 503、缺 token 4
   const k1Text = await k1Res.text();
   assert.deepEqual(JSON.parse(k1Text), { ok: true, siteKey: 'pub-af', required: true });
   assert.ok(!k1Text.includes('sec-af'), '绝不泄露 secret');
+  const identity = await call(env, '/api/me');
+  assert.equal(identity.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await identity.json(), {
+    ok: true, admin: false, configured: true, turnstile: { siteKey: 'pub-af', required: true }
+  });
 
   // 缺 token -> 400 HUMAN_REQUIRED
   const rMiss = await call(env, '/api/login', { method: 'POST', body: { key: 'wrong' }, ip: '198.51.100.51' });

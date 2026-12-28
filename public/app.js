@@ -1,5 +1,5 @@
 // 在线对话与运维后台前端：用户内容一律用 textContent / 属性赋值渲染，不拼 HTML
-(function () {
+export function initDashboard(request, promptLogin) {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var SVGNS = 'http://www.w3.org/2000/svg';
@@ -43,6 +43,8 @@
       pendingReplies: new Set(),
       sessSeq: 0,
       msgSeq: 0,
+      pendingSessions: 0,
+      pendingMessages: 0,
     },
   };
   try {
@@ -206,40 +208,8 @@
   }
   async function api(path, opts) {
     var epoch = state.authEpoch;
-    opts = opts || {};
-    var init = { method: opts.method || 'GET', credentials: 'same-origin', headers: {} };
-    if (opts.formData) {
-      init.body = opts.formData;
-    } else if (opts.body !== undefined) {
-      init.headers['Content-Type'] = 'application/json';
-      init.body = JSON.stringify(opts.body);
-    }
-    if (opts.headers) {
-      for (var hk in opts.headers) {
-        if (Object.prototype.hasOwnProperty.call(opts.headers, hk)) init.headers[hk] = opts.headers[hk];
-      }
-    }
-    var r, j = null, controller, timer;
-    if ((init.method === 'GET' || path === '/api/chat/read' || path === '/api/chat/maintenance') && typeof AbortController !== 'undefined') {
-      controller = new AbortController();
-      init.signal = controller.signal;
-      timer = setTimeout(function () { controller.abort(); }, 12000);
-    }
-    try {
-      if (path === '/api/me' && window.afIdentity) {
-        r = await window.afIdentity;
-        delete window.afIdentity;
-        if (!r) return { ok: false, status: 0, error: '连接超时或网络不可用' };
-      } else r = await fetch(path, init);
-      j = await r.json();
-    } catch (e) {
-      if (!r || controller?.signal.aborted) return { ok: false, status: 0, error: '网络异常或请求超时，请重试' };
-    } finally { clearTimeout(timer); }
-    if (!j || typeof j !== 'object') j = { ok: false, error: '服务器出错（HTTP ' + r.status + '）' };
-    j.status = r.status;
-    var ra = parseInt(r.headers.get('Retry-After') || '', 10);
-    if (ra > 0) j.retryAfter = ra;
-    if (r.status === 401 && path !== '/api/login' && epoch === state.authEpoch) showLogin('登录已过期，请重新登录');
+    var j = await request(path, opts);
+    if (j.status === 401 && epoch === state.authEpoch) showLogin('登录已过期，请重新登录');
     return j;
   }
 
@@ -312,12 +282,6 @@
     });
   }
 
-  /* ---------- 主题 ---------- */
-  function isDark() {
-    var t = document.documentElement.getAttribute('data-theme');
-    if (t) return t === 'dark';
-    return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
-  }
   /* ---------- 登录 ---------- */
   function isCurrentLogin(epoch) {
     return state.authed && epoch === state.authEpoch;
@@ -339,6 +303,7 @@
     maintenanceAt = 0;
     state.chat.sessSeq++;
     state.chat.msgSeq++;
+    state.chat.pendingSessions = state.chat.pendingMessages = 0;
     state.chat.historySeq++;
     state.pl.seq++;
     state.pfSeq++;
@@ -367,96 +332,6 @@
     if ($('balanceDetail')) $('balanceDetail').textContent = '免费 — · 付费 —';
     if ($('balanceTime')) $('balanceTime').textContent = '';
   }
-  /* ---------- 登录页 Turnstile 人机验证 ---------- */
-  var loginTs = (function () {
-    var cfgP = null, scriptP = null, wid = null, token = '', waiters = [];
-    function flush(ok, val) {
-      var list = waiters; waiters = [];
-      list.forEach(function (p) { ok ? p[0](val) : p[1](val); });
-    }
-    function fetchCfg() {
-      if (!cfgP) {
-        cfgP = fetch('/api/turnstile-key', { cache: 'no-store', credentials: 'same-origin' })
-          .then(function (r) { return r.json(); })
-          .then(function (j) { return { siteKey: (j && j.ok && j.siteKey) ? String(j.siteKey).trim() : '', required: !!(j && j.required) }; })
-          .catch(function () { cfgP = null; return { siteKey: '', required: true, err: true }; });
-      }
-      return cfgP;
-    }
-    function loadScript() {
-      if (window.turnstile && typeof window.turnstile.render === 'function') return Promise.resolve();
-      if (!scriptP) {
-        scriptP = new Promise(function (resolve, reject) {
-          var s = document.createElement('script');
-          s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-          s.async = true;
-          s.onload = function () { resolve(); };
-          s.onerror = function () { scriptP = null; reject(new Error('人机验证组件加载失败，请检查网络后重试')); };
-          document.head.appendChild(s);
-        });
-      }
-      return scriptP;
-    }
-    function ensure() {
-      var wrap = $('loginTsWrap'), box = $('loginTsBox');
-      if (!wrap || !box) return Promise.resolve('');
-      return fetchCfg().then(function (cfg) {
-        if (cfg.err) throw new Error('无法获取人机验证配置，请刷新重试');
-        if (!cfg.required) { wrap.hidden = true; return ''; }
-        if (!cfg.siteKey) throw new Error('人机验证未就绪，请检查后台配置');
-        wrap.hidden = false;
-        return loadScript().then(function () {
-          if (wid === null) {
-            token = '';
-            wid = window.turnstile.render(box, {
-              sitekey: cfg.siteKey,
-              action: 'login',
-              theme: isDark() ? 'dark' : 'light',
-              language: 'zh-cn',
-              callback: function (t) { token = t || ''; flush(true, token); },
-              'error-callback': function () { token = ''; flush(false, new Error('人机验证未通过，请重新完成验证')); return true; },
-              'expired-callback': function () { token = ''; try { window.turnstile.reset(wid); } catch (e) {} },
-            });
-          }
-          return cfg.siteKey;
-        });
-      });
-    }
-    function getToken() {
-      return ensure().then(function (sk) {
-        if (!sk) return '';
-        var cur = token;
-        if (!cur && wid !== null && window.turnstile) {
-          try { cur = window.turnstile.getResponse(wid) || ''; } catch (e) {}
-        }
-        if (cur) return cur;
-        return new Promise(function (resolve, reject) {
-          var tm = setTimeout(function () { reject(new Error('请先完成人机验证后再点登录')); }, 90000);
-          waiters.push([
-            function (v) { clearTimeout(tm); resolve(v); },
-            function (e) { clearTimeout(tm); reject(e); },
-          ]);
-        });
-      });
-    }
-    function reset() {
-      token = '';
-      if (wid !== null && window.turnstile) {
-        try { window.turnstile.reset(wid); } catch (e) {}
-      }
-    }
-    function remove() {
-      token = '';
-      flush(false, new Error('已取消'));
-      if (wid !== null && window.turnstile) {
-        try { window.turnstile.remove(wid); } catch (e) {}
-      }
-      wid = null;
-      if ($('loginTsWrap')) $('loginTsWrap').hidden = true;
-    }
-    return { ensure: ensure, getToken: getToken, reset: reset, remove: remove };
-  })();
-
   function showLogin(msg) {
     state.authed = false;
     syncTabMotion();
@@ -465,46 +340,11 @@
     stopChatPolling();
     clearSensitiveDom();
     syncUnreadIndicators(0);
-    $('app').hidden = true; $('login').hidden = false;
-    $('loginErr').textContent = msg || '';
-    loginTs.ensure().catch(function () {});
+    $('app').hidden = true;
     closePhoneSheet();
-    if (!compactRoom.matches) setTimeout(function () { $('loginKey').focus(); }, 30);
+    promptLogin(msg);
   }
-  function showApp() { state.authed = true; loginTs.remove(); $('login').hidden = true; $('app').hidden = false; }
-  var loginBusy = false;
-  $('loginForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    if (loginBusy) return;
-    var keyVal = $('loginKey').value;
-    if (!keyVal) { $('loginErr').textContent = '请输入管理密码'; return; }
-    if (keyVal.length > 256) { $('loginErr').textContent = '密码长度超出限制'; return; }
-    loginBusy = true;
-    var btn = $('loginBtn'); btn.disabled = true; btn.textContent = ''; btn.appendChild(el('span', 'spin')); btn.appendChild(el('span', null, '验证中…'));
-    $('loginErr').textContent = '';
-    var tsTok;
-    try {
-      tsTok = await loginTs.getToken();
-    } catch (ve) {
-      loginBusy = false;
-      btn.disabled = false; btn.textContent = '登录';
-      $('loginErr').textContent = (ve && ve.message) || '请先完成人机验证';
-      return;
-    }
-    btn.textContent = ''; btn.appendChild(el('span', 'spin')); btn.appendChild(el('span', null, '登录中…'));
-    var hdrs = tsTok ? { 'X-Turnstile-Token': tsTok } : undefined;
-    var j = await api('/api/login', { method: 'POST', body: { key: keyVal, turnstile: tsTok }, headers: hdrs });
-    if (tsTok) loginTs.reset();
-    loginBusy = false;
-    btn.disabled = false; btn.textContent = '登录';
-    if (j.ok) { $('loginKey').value = ''; enterDashboard(); }
-    else {
-      var msg = j.error || '登录失败';
-      if (j.status === 429 && j.retryAfter) msg += '（约 ' + Math.max(1, Math.ceil(j.retryAfter / 60)) + ' 分钟后可重试）';
-      $('loginErr').textContent = msg;
-      $('loginKey').select();
-    }
-  });
+  function showApp() { state.authed = true; $('app').hidden = false; }
   async function logout() {
     var epoch = state.authEpoch;
     if (!(await confirmBox('退出登录', '确定要退出管理后台吗？退出后解析站访客将看到离线状态。', '退出'))) return;
@@ -700,9 +540,13 @@
     else {
       p.set('offset', offset);
       p.set('limit', sessionPageSize);
+      // 桌面初次进入会自动打开第一条对话，和列表一起取回，手机只读列表。
+      if (!state.chat.activeId && !state.chat.summary && !compactRoom.matches && !offset && !filter) p.set('first', '1');
     }
     if (heartbeat) p.set('active', '1');
+    state.chat.pendingSessions = my;
     var j = await api('/api/chat/sessions?' + p.toString());
+    if (state.chat.pendingSessions === my) state.chat.pendingSessions = 0;
     if (!isCurrentLogin(epoch) || my !== state.chat.sessSeq) return false;
     if (!j.ok) {
       if (!silent && !summaryOnly) toast(j.error || '会话同步失败，请重试');
@@ -717,6 +561,7 @@
     state.chat.unreadTotal = nextUnread;
     if (nextUnread !== prevUnread) syncUnreadIndicators(nextUnread);
     if (summaryOnly || state.view !== 'chat' || document.hidden) return true;
+    var openFirst = (!silent || !state.chat.summary) && !state.chat.activeId && !compactRoom.matches;
     var changedPage = offset !== state.chat.offset || sessionFilter !== filter;
     var changedItems = changedPage || !state.chat.summary ||
       JSON.stringify(state.chat.sessions) !== JSON.stringify(j.items);
@@ -730,14 +575,15 @@
     $('chatPrev').disabled = !offset;
     $('chatNext').disabled = !j.more;
     if (changedSummary) renderChatNav(j.summary);
+    if (openFirst && state.chat.sessions.length) {
+      if (changedPage) $('chatSessions').scrollTop = 0;
+      return selectChatSession(state.chat.sessions[0], j.first);
+    }
     if (changedItems) {
       renderChatSessions();
       if (changedPage) $('chatSessions').scrollTop = 0;
       var found = state.chat.sessions.find(function (x) { return x.id === state.chat.activeId; });
       if (found) { state.chat.activeSession = found; renderChatRoomHead(found); }
-    }
-    if (!silent && !state.chat.activeId && state.chat.sessions.length && window.innerWidth > 900) {
-      return selectChatSession(state.chat.sessions[0]);
     }
     return true;
   }
@@ -934,12 +780,13 @@
     var sid = s ? s.id : '';
     if (!s || sid !== state.chat.activeId) setChatSending(null);
     state.chat.msgSeq++;
+    state.chat.pendingMessages = 0;
     state.chat.historySeq++;
     state.chat.activeId = sid;
     state.chat.activeSession = s;
   }
 
-  function selectChatSession(s) {
+  function selectChatSession(s, first) {
     setActiveChat(s);
     state.chat.older = false;
     state.chat.acknowledged = 0;
@@ -956,7 +803,7 @@
     renderChatRoomHead(s);
     renderChatSessions();
     if (!compactRoom.matches) setTimeout(function () { if (roomVisible(s.id)) $('chatInput').focus(); }, 30);
-    return loadChatMessages(true);
+    return loadChatMessages(true, first);
   }
 
   function roomVisible(sid) {
@@ -1001,14 +848,21 @@
     box.scrollTop = top + box.scrollHeight - height;
   }
 
-  async function loadChatMessages(initial) {
+  async function loadChatMessages(initial, first) {
     var chat = state.chat, sid = chat.activeId;
     if (!roomVisible(sid)) return false;
     var my = ++chat.msgSeq;
     var latest = !chat.lastMsgId;
     var q = '/api/chat/messages?sessionId=' + encodeURIComponent(sid) +
       (latest ? '&latest=1' : '&afterId=' + chat.lastMsgId);
-    var j = await api(q);
+    var j;
+    if (initial && latest && first?.sessionId === sid && Array.isArray(first.messages)) {
+      j = { ok: true, messages: first.messages, more: first.more };
+    } else {
+      chat.pendingMessages = my;
+      j = await api(q);
+      if (chat.pendingMessages === my) chat.pendingMessages = 0;
+    }
     if (my !== chat.msgSeq || sid !== chat.activeId || !state.authed) return false;
     if (!j.ok) {
       if (j.status === 404) {
@@ -1164,7 +1018,8 @@
       if (!polling()) return;
       var delay = document.hidden ? 30000 : state.view === 'chat' ? 3000 : 8000;
       state.chat.pollTimer = setTimeout(async function () {
-        if (!$('refreshBtn').disabled) await loadChatSessions(true);
+        // 慢网下轮询不能抢走首屏、翻页或筛选请求的序号。
+        if (!$('refreshBtn').disabled && !state.chat.pendingSessions) await loadChatSessions(true);
         tickSessions();
       }, delay);
     }
@@ -1172,7 +1027,7 @@
       if (!polling()) return;
       var delay = document.hidden ? 6000 : 2200;
       state.chat.msgTimer = setTimeout(async function () {
-        if (!$('refreshBtn').disabled && !document.hidden && state.view === 'chat' && state.chat.activeId) {
+        if (!$('refreshBtn').disabled && !state.chat.pendingMessages && !document.hidden && state.view === 'chat' && state.chat.activeId) {
           await loadChatMessages(false);
         }
         tickMsgs();
@@ -2155,15 +2010,6 @@
     startChatPolling();
   }
 
-  $('startupRetry').addEventListener('click', function () { location.reload(); });
-  api('/api/me').then(function (j) {
-    if (!j.ok) {
-      $('startupText').textContent = j.error || '连接后台失败';
-      $('startupRetry').hidden = false;
-      return;
-    }
-    $('startup').hidden = true;
-    if (j.admin) enterDashboard();
-    else showLogin(j.configured === false ? '本站还没配置管理密码' : '');
-  });
-})();
+  // 退出再登录复用同一组控件和监听器。
+  return enterDashboard;
+}

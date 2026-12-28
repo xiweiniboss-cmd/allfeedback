@@ -125,6 +125,7 @@ body {background:var(--bg)}
     content:"";position:absolute;right:100%;top:0;height:100%;width:var(--cover);z-index:-1;
     border-radius:26px 0 0 26px;
     background:var(--rail) url(rossi/airmail-cover.webp) 53% 47%/cover no-repeat;
+    background-image:image-set(url(rossi/cover.avif) type("image/avif"),url(rossi/airmail-cover.webp) type("image/webp"));
     box-shadow:-10px 16px 56px -24px #54201b40
   }
   .login-card::after {
@@ -274,6 +275,7 @@ body {background:var(--bg)}
     content:"";position:absolute;z-index:-1;left:52%;transform:translateX(-50%);
     height:calc(var(--mast) * 1.1);aspect-ratio:3/2;top:auto;bottom:-10%;
     background:url(rossi/airmail-scenes.webp) var(--scene)/200% 200% no-repeat;
+    background-image:image-set(url(rossi/scenes.avif) type("image/avif"),url(rossi/airmail-scenes.webp) type("image/webp"));
     pointer-events:none
   }
   .topbar-title {max-width:40%;min-width:0;padding-left:58px}

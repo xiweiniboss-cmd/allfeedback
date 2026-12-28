@@ -11,15 +11,21 @@
 
 | 路径 | 说明 |
 | --- | --- |
-| `public/` | 静态页面（index.html / app.js / app.css / theme.js / _headers），无内联脚本和内联样式，图表用原生 SVG 绘制，不依赖外部库 |
+| `public/` | 静态页面。start.js 负责身份检查和登录，app.js 负责已登录的后台，theme.js 负责皮肤和飘雪开关 |
 | `functions/api/[[route]].js` | 所有 `/api/*` 接口入口 |
-| `functions/_middleware.js` | 给所有响应加安全头 |
+| `functions/_middleware.js` | 给接口响应加安全头，静态资源使用 `public/_headers` 中相同的策略 |
 | `lib/app.js` | 后端逻辑（不在 `public/` 里，不会被当静态文件公开） |
 | `shared/pf-recorder.js` | 解析失败记录器原件（各解析站内嵌同一份，见下文） |
 | `shared/embedded/parse-log.js` | 内嵌版解析记录与拉黑检查 |
 | `shared/parse_log.sql` | D1 `parse_log` 建表语句；`shared/migrations/` 是线上库的变更 |
 | `shared/pf-sync.mjs` | 把 pf-recorder / parse-log 同步到某个站点文件 / 检查是否一致 |
 | `test/` | Node 测试：`npm test` |
+
+## 首屏和缓存
+
+Pages 按 `public/_routes.json` 只让 API 走 Functions。首页和身份检查都使用 `no-store`。未登录时，身份检查同时返回公开的 Turnstile 配置。输入密码后可提前下载后台模块，只有验证通过后才初始化后台和请求数据。
+
+脚本和样式按 URL 缓存。修改文件时同步更新引用处的 `?v=`。例如更新 `app.js` 后，先改 `start.js` 里的动态导入版本，再改 `index.html` 里的 `start.js` 版本。未带版本号的插图缓存一天，立即更新时可改用新文件名。
 
 ## 接口
 
@@ -122,5 +128,6 @@ if (url.pathname === '/api/parse') return pf.wrap(request, env, ctx, () => handl
 
 - 先对现有 D1 一次性执行 `shared/migrations/2026-12-27-chat-read.sql` 的全部语句。新库直接用 `shared/parse_log.sql`。管理员发送消息不再清空访客未读，访客提交、附件和发件回执的写入规则不变。
 - `GET /api/chat/sessions` 支持 `offset` 和 `limit`，默认每页 60 条。`summary=1` 只返回未读总数。可见页面约每 12–16 秒附带一次在线心跳，访客在线窗口仍为 35 秒。
+- 桌面端未筛选的第一页可带 `first=1`，响应的 `first` 包含首个会话的 `sessionId`、最多 200 条最新消息和 `more`。读取不确认已读。手机和其他视图不预取消息。轮询遇到同类请求未完成时跳过本次，避免使较慢的首个响应失效。
 - `GET /api/chat/messages` 只读。首次用 `latest=1`，更早消息用 `beforeId`，增量用 `afterId`，每页最多 200 条。仅增量和首次加载的有序结果可以推进同步游标。消息展示后通过同源 JSON `POST /api/chat/read` 提交 `sessionId` 和 `throughId`。
 - 已登录页面可见时通过独立的 `POST /api/chat/maintenance` 读取清理状态，Pages 的 `waitUntil` 异步处理到期任务。保留删除时的即时清理、手工重试以及可选的无人值守 Worker，详见 [清理说明](cleanup/README.md)。

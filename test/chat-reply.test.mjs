@@ -5,6 +5,8 @@ import { runInNewContext } from 'node:vm';
 
 // Run the actual composer and api() with a fake DOM and manually settled requests.
 const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const boot = readFileSync(new URL('../public/start.js', import.meta.url), 'utf8');
+const request = boot.slice(boot.indexOf('  async function request('), boot.indexOf('  /* ---------- 主题'));
 function composer() {
   const replies = [];
   let posted = Promise.withResolvers();
@@ -57,10 +59,10 @@ function composer() {
       return promise;
     },
   };
-  // Skip the initial login probe only. No test hooks in the deployed script.
-  runInNewContext(app.slice(0, app.lastIndexOf("api('/api/me')")) + `
-    globalThis.ui = { state, showApp, logout, selectChatSession, sendChatReply };
-  })();`, context);
+  // Exercise the shared request helper and real dashboard without the login page.
+  runInNewContext(request + app.replace('export function', 'function').replace('  return enterDashboard;', `
+    globalThis.ui = { state, showApp, logout, selectChatSession, sendChatReply, startChatPolling, loadChatSessions };
+  `) + '\ninitDashboard(request, () => {});', context);
   const ui = context.ui;
   ui.showApp();
   function send(text, file = null) {
@@ -69,6 +71,7 @@ function composer() {
     return ui.sendChatReply();
   }
   return {
+    ui, context,
     replies, input: get('chatInput'), button: get('chatSendBtn'), chat: ui.state.chat,
     open(id) { ui.selectChatSession({ id }); },
     send, pauseDigest, toast: get('toast'),
@@ -87,6 +90,56 @@ function composer() {
     },
   };
 }
+
+test('首屏列表和首条消息返回前，轮询不发重复请求也不丢弃原响应', async () => {
+  const { ui, context, chat } = composer();
+  const timers = new Map(), calls = [];
+  const sessions = Promise.withResolvers(), messages = Promise.withResolvers();
+  const session = { id: 'ch_first01', site: 'douyin' };
+  context.setTimeout = (fn, ms) => { timers.set(ms, fn); return ms; };
+  context.requestAnimationFrame = () => {};
+  context.fetch = path => {
+    calls.push(path);
+    if (path.startsWith('/api/chat/sessions?')) return sessions.promise;
+    if (path.startsWith('/api/chat/messages?')) return messages.promise;
+    return Promise.resolve(Response.json({ ok: true }));
+  };
+  const first = ui.loadChatSessions(false);
+  ui.startChatPolling();
+  await timers.get(3000)();
+  assert.equal(calls.filter(p => p.includes('/sessions?')).length, 1);
+  sessions.resolve(Response.json({ ok: true, items: [session], summary: {} }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(chat.activeId, session.id);
+  await timers.get(2200)();
+  assert.equal(calls.filter(p => p.includes('/messages?')).length, 1);
+  messages.resolve(Response.json({ ok: true, messages: [{ id: 3, body: '首条消息' }] }));
+  assert.equal(await first, true);
+  assert.equal(chat.lastMsgId, 3);
+  await timers.get(2200)();
+  assert.match(calls.at(-1), /afterId=3/);
+});
+
+test('列表带回首个会话的消息时直接渲染，其他会话的预取结果不能串入', async () => {
+  for (const matches of [true, false]) {
+    const { ui, context, chat } = composer();
+    let loads = 0;
+    context.requestAnimationFrame = () => {};
+    context.fetch = async path => {
+      if (path.includes('/sessions?')) {
+        assert.match(path, /first=1/);
+        return Response.json({ ok: true, items: [{ id: 'ch_first01' }], summary: {},
+          first: { sessionId: matches ? 'ch_first01' : 'ch_other01', messages: [{ id: 5 }], more: true } });
+      }
+      loads++;
+      return Response.json({ ok: true, messages: [{ id: 9 }] });
+    };
+    assert.equal(await ui.loadChatSessions(false), true);
+    assert.equal(loads, matches ? 0 : 1);
+    assert.equal(chat.lastMsgId, matches ? 5 : 9);
+    assert.equal(chat.older, matches);
+  }
+});
 
 test('unknown A, successful B, retry A reuses the key until confirmed', async () => {
   const { open, send, replies } = composer();

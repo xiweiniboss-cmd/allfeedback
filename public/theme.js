@@ -1,8 +1,3 @@
-// Start the login probe while the styles and main script are still loading.
-if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
-  window.afIdentity = fetch('/api/me', { credentials: 'same-origin', signal: AbortSignal.timeout(10000) })
-    .catch(function () { return null; });
-}
 // 首次绘制和切换皮肤使用相同的设置。洛茜沿用之前的明暗偏好。
 (function () {
   'use strict';
@@ -40,6 +35,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const contrast = matchMedia('(forced-colors: active)');
   const startup = document.getElementById('startup');
+  // 启动模块本身下载失败时也能重试，正常完成后不影响登录或聊天。
+  if (!startup.hidden && typeof setTimeout === 'function') {
+    setTimeout(() => {
+      const retry = document.getElementById('startupRetry');
+      if (!startup.hidden && retry.hidden) {
+        document.getElementById('startupText').textContent = '连接较慢，仍在加载…';
+        retry.onclick = () => location.reload();
+        retry.hidden = false;
+      }
+    }, 6000);
+  }
   const toggle = document.querySelector('.snow-toggle');
   const loginToggle = toggle.cloneNode(true);
   document.getElementById('loginForm').append(loginToggle);

@@ -4,4 +4,31 @@
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Permitted-Cross-Domain-Policies: none
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' blob: https:; media-src 'self'; frame-src https://challenges.cloudflare.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+/
+  Cache-Control: no-store
+/index.html
+  Cache-Control: no-store
+
+# 脚本和样式使用带版本号的 URL，发布时更新引用。
+/start.js
+  Cache-Control: public, max-age=604800
+/theme.js
+  Cache-Control: public, max-age=604800
+/app.js
+  Cache-Control: public, max-age=604800
+/snow.js
+  Cache-Control: public, max-age=604800
+/app.css
+  Cache-Control: public, max-age=604800
+/rossi.css
+  Cache-Control: public, max-age=604800
+/skins.css
+  Cache-Control: public, max-age=604800
+/rossi/*
+  Cache-Control: public, max-age=86400
+/chat.svg
+  Cache-Control: public, max-age=86400

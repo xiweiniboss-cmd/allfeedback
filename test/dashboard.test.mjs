@@ -38,6 +38,32 @@ test('列表按相同时间戳稳定分页，其他视图仅读未读汇总，�
   assert.ok(!db.log.some(sql => /last_msg|chat_uploads|chat_messages|chat_presence/.test(sql)));
 });
 
+test('首屏仅按需带回第一条对话的最新消息，分页和已读语义不变', async t => {
+  const { db, env, get, seed } = await setup(t);
+  const first = 'ch_first01';
+  seed.run(first, 'douyin', 'another');
+  const put = db.db.prepare("INSERT INTO chat_messages(session_id,sender,created_at) VALUES (?,'user',1)");
+  for (let i = 0; i < 205; i++) put.run(first);
+  put.run(sessionId);
+  db.db.prepare('UPDATE chat_sessions SET unread_admin=205 WHERE id=?').run(first);
+  const path = '/api/chat/sessions?first=1';
+  assert.equal((await call(env, path)).status, 401);
+  const initial = await get('chat/sessions?first=1&active=1');
+  assert.equal(initial.items[0].id, first);
+  assert.equal(initial.first.sessionId, first);
+  assert.equal(initial.first.more, true);
+  const latest = await get('chat/messages?sessionId=' + first + '&latest=1');
+  assert.equal(latest.session.unreadAdmin, 205);
+  assert.deepEqual(initial.first.messages, latest.messages);
+  assert.equal(initial.first.messages.length, 200);
+  assert.ok(initial.first.messages.every(m => m.sessionId === first));
+  for (const query of ['', 'first=1&summary=1', 'first=1&offset=1', 'first=1&site=douyin', 'first=1&q=other']) {
+    db.log.length = 0;
+    assert.equal((await get('chat/sessions?' + query)).first, undefined);
+    assert.ok(!db.log.some(sql => sql.includes('chat_messages')));
+  }
+});
+
 test('分页先取最新 200 条，向前加载无遗漏，已读必须显式确认且不跨会话', async t => {
   const { db, env, cookie, get, seed } = await setup(t);
   const put = db.db.prepare("INSERT INTO chat_messages(session_id,sender,created_at) VALUES (?,'user',1)");
