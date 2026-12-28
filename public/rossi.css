@@ -122,11 +122,20 @@ body {background:var(--bg)}
     padding:38px var(--inset);border:0;border-radius:0 26px 26px 0;
     background:var(--surface);box-shadow:var(--shadow-lg);isolation:isolate
   }
-  .login-cover {
+  .login-cover,.login-card::before {
     display:block;position:absolute;right:100%;top:0;height:100%;width:var(--cover);z-index:-1;
     border-radius:26px 0 0 26px;
     background:var(--rail);pointer-events:none;
     box-shadow:-10px 16px 56px -24px #54201b40
+  }
+  /* 发布切换时旧页面或旧脚本不会设置图片地址，沿用原来的背景图。 */
+  .login-card:not(:has(#loginCover[src])) {
+    .login-cover {display:none}
+    &::before {
+      content:"";
+      background:var(--rail) url(rossi/airmail-cover.webp) 53% 47%/cover no-repeat;
+      background-image:image-set(url(rossi/cover.avif) type("image/avif"),url(rossi/airmail-cover.webp) type("image/webp"))
+    }
   }
   .login-cover img {
     display:block;width:100%;height:100%;border-radius:inherit;object-fit:cover;object-position:53% 47%
@@ -173,10 +182,11 @@ body {background:var(--bg)}
       padding:calc(var(--cover) + 26px) var(--inset) max(26px,env(safe-area-inset-bottom));
       border-radius:24px
     }
-    .login-cover {
+    .login-cover,.login-card::before {
       width:100%;height:var(--cover);right:0;top:0;border-radius:24px 24px 0 0;
       box-shadow:none
     }
+    .login-card:not(:has(#loginCover[src]))::before {background-position:center 30%}
     .login-cover img {object-position:center 30%}
     .login-card::after {inset:calc(var(--cover) - 3px) 0 auto;width:auto;height:5px}
     .login-card .brand-mark {
@@ -200,7 +210,7 @@ body {background:var(--bg)}
       background:linear-gradient(var(--surface) 0 calc(100% - 112px),color-mix(in srgb,var(--surface) 64%,transparent)),
         url(rossi/valley.svg) 61% bottom/auto 106px no-repeat,var(--surface)
     }
-    .login-cover {border-radius:0}
+    .login-cover,.login-card::before {border-radius:0}
     .login-ts {margin-inline:calc(8px - var(--inset))}
     .login-bg {display:none}
   }
