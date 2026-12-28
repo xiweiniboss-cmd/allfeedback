@@ -361,7 +361,10 @@ body {background:var(--bg)}
 #segChatStatus button {flex:1}
 .chat-sess-item {border-radius:7px}
 .chat-sess-item.active {box-shadow:inset 3px 0 var(--primary)}
-.chat-sess-item:not(.active) {border-bottom-color:var(--line)}
+:root[data-skin=rossi] .chat-sess-item + .chat-sess-item::after {
+  content:"";position:absolute;inset:-3px 10px auto;
+  border-top:1px solid var(--line-2);pointer-events:none
+}
 .chat-room-head {gap:8px}
 .chat-room-acts .act-btn.danger {color:var(--danger)}
 .chat-room-acts .act-btn {display:inline-flex;align-items:center;gap:5px}
