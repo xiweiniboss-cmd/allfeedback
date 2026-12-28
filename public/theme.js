@@ -33,3 +33,63 @@ if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
     });
   });
 })();
+
+// 等登录检查完成再按需加载。登录页和工具栏共用同一个本地偏好。
+document.addEventListener('DOMContentLoaded', () => {
+  const key = 'af_snow';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const contrast = matchMedia('(forced-colors: active)');
+  const startup = document.getElementById('startup');
+  const toggle = document.querySelector('.snow-toggle');
+  const loginToggle = toggle.cloneNode(true);
+  document.getElementById('loginForm').append(loginToggle);
+  const controls = [toggle, loginToggle];
+  let choice = null, pending = false, stop;
+  try { choice = localStorage.getItem(key); } catch {}
+
+  function enabled() {
+    return !contrast.matches && (choice === 'on' || (choice !== 'off' && !reduced.matches));
+  }
+  async function sync() {
+    const on = enabled();
+    for (const label of controls) {
+      label.hidden = contrast.matches;
+      label.title = on ? '关闭下雪特效' : '开启下雪特效';
+      label.querySelector('input').checked = on;
+    }
+    if (!on) {
+      stop?.();
+      stop = null;
+    } else if (!stop && !pending && !document.hidden && startup.hidden) {
+      pending = true;
+      try {
+        const { startSnow } = await import('/snow.js?v=1');
+        if (enabled() && !document.hidden) stop = startSnow();
+      } catch {
+        // 装饰资源失败不影响登录、聊天和切换皮肤。
+        for (const label of controls) label.hidden = true;
+      } finally { pending = false; }
+    }
+  }
+  for (const label of controls) {
+    label.addEventListener('change', event => {
+      choice = event.target.checked ? 'on' : 'off';
+      try { localStorage.setItem(key, choice); } catch {}
+      sync();
+    });
+  }
+  addEventListener('storage', event => {
+    if (event.key === key || event.key === null) {
+      choice = event.newValue;
+      sync();
+    }
+  });
+  if (!startup.hidden) {
+    const ready = new MutationObserver(() => { ready.disconnect(); sync(); });
+    ready.observe(startup, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  reduced.addEventListener('change', sync);
+  contrast.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+});
