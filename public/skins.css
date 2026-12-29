@@ -196,3 +196,72 @@
 @media print {
   .snow-toggle,#page-snow,.snow-drift {display:none}
 }
+
+/* 后台微交互。只改动效，不覆盖各皮肤的按钮前景与背景。 */
+#segView button {position:relative}
+:root[data-skin] :is(#segView,.seg) button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+#segView .af-tab-line {
+  position:absolute;inset:auto 0 0;height:3px;pointer-events:none;
+  background:var(--primary);transform-origin:left
+}
+:root[data-skin] #segView button:has(> .af-tab-line) {box-shadow:none;transition:none}
+@media(max-width:860px) {
+  #segView .af-tab-line {top:0;bottom:auto;height:2px}
+}
+.kpi-val .af-slot {
+  display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;
+  line-height:inherit;font-variant-numeric:tabular-nums
+}
+.af-slot > span {display:block}
+.af-slot .af-old {position:absolute;inset:0;user-select:none}
+.af-slot .af-old::before {content:attr(data-value)}
+.dist-bar i {transform-origin:left}
+.cm-row.is-user .cm-bubble {transform-origin:left bottom}
+.cm-row.is-admin .cm-bubble {transform-origin:right bottom}
+
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root {
+    --af-out:cubic-bezier(.22,1,.36,1);
+    --af-pop:cubic-bezier(.2,.95,.32,1.28)
+  }
+  #segView button {transition:color 140ms ease-out,background-color 140ms ease-out}
+  .seg:not(#segView) button[aria-checked=true] {animation:af-select 215ms var(--af-pop)}
+  :is(.btn,.icon-btn,.act-btn,.cm-act,.nav-item,.chat-sess-item):enabled:active {
+    scale:.975;transition-duration:75ms
+  }
+  :is(.btn,.icon-btn,.act-btn,.cm-act,.nav-item,.chat-sess-item) {
+    transition-property:background-color,border-color,color,box-shadow,transform,scale;
+    transition-duration:150ms;transition-timing-function:var(--af-out)
+  }
+  .skin-picker label span,.snow-toggle span {
+    transition:color 150ms,border-color 150ms,background-color 150ms,scale 210ms var(--af-pop)
+  }
+  :is(.skin-picker label,.snow-toggle):active span {scale:.94}
+  .skin-picker input:checked + span::before {animation:af-stamp 320ms var(--af-pop)}
+  .snow-toggle svg {transition:rotate 320ms var(--af-pop)}
+  .snow-toggle input:checked + span svg {rotate:60deg}
+  #refreshBtn[aria-busy=true] .ico,#balanceRefreshBtn:disabled .ico {
+    animation:af-refresh 850ms linear 140ms infinite
+  }
+  #phoneSheet[open] {animation:af-sheet 265ms var(--af-out)}
+  #phoneSheet[open]::backdrop {animation:af-dim 170ms ease-out}
+  .chat-pick-preview:not([hidden]),#chatActiveRoom:not([hidden]) .chat-room-head,
+  #blView:not([hidden]) > .bl-add,
+  #chatTabBadge:not([hidden]),#chatBackBadge:not([hidden]),#alertBadge:not([hidden]) {
+    animation:af-arrive 210ms var(--af-out)
+  }
+  @media(max-width:860px) {
+    :root[data-skin=rossi] #segView button[aria-checked=true]::after {
+      transform-origin:top;animation:af-bookmark 315ms var(--af-pop)
+    }
+    .chat-layout.in-room .chat-room-pane {animation:af-room 225ms var(--af-out)}
+  }
+}
+@keyframes af-refresh {to {rotate:360deg}}
+@keyframes af-select {from {scale:.94}}
+@keyframes af-stamp {from {scale:.65;rotate:-18deg}}
+@keyframes af-sheet {from {translate:0 36px;opacity:.25}}
+@keyframes af-dim {from {opacity:0}}
+@keyframes af-arrive {from {translate:0 4px;opacity:.4}}
+@keyframes af-bookmark {from {scale:1 .8}}
+@keyframes af-room {from {translate:12px 0;opacity:.5}}
