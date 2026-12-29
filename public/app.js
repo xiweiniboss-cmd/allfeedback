@@ -226,6 +226,7 @@ export function initDashboard(request, promptLogin) {
   var restoreSheet = [];
   function closePhoneSheet() {
     if (sheet.open) sheet.close();
+    $('phoneSites').setAttribute('aria-expanded', 'false');
     restoreSheet.forEach(function (move) { move.slot.replaceWith(move.node); });
     restoreSheet = [];
   }
@@ -248,6 +249,25 @@ export function initDashboard(request, promptLogin) {
   });
   $('phoneSites').addEventListener('click', function () {
     openPhoneSheet('选择站点', ['#siteNav']);
+    this.setAttribute('aria-expanded', 'true');
+    var current = $('siteNav').querySelector('[aria-current=true]');
+    if (current) {
+      current.focus({ preventScroll: true });
+      current.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  $('siteNav').addEventListener('keydown', function (event) {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || event.isComposing) return;
+    var items = Array.from(this.querySelectorAll('.nav-item'));
+    var at = items.indexOf(event.target);
+    if (at < 0) return;
+    if (event.key === 'Home') at = 0;
+    else if (event.key === 'End') at = items.length - 1;
+    else if (event.key === 'ArrowUp') at = Math.max(0, at - 1);
+    else if (event.key === 'ArrowDown') at = Math.min(items.length - 1, at + 1);
+    else return;
+    event.preventDefault();
+    items[at].focus();
   });
   $('phoneTools').addEventListener('click', function () {
     openPhoneSheet('余额与工具', ['#balance', '.topbar-actions', '.chat-bar-right']);
@@ -260,7 +280,7 @@ export function initDashboard(request, promptLogin) {
     var b = event.target.closest('button');
     if (event.target === sheet) {
       var rect = sheet.getBoundingClientRect();
-      if (event.clientY < rect.top || event.clientX < rect.left || event.clientX > rect.right) closePhoneSheet();
+      if (event.clientY < rect.top || event.clientY > rect.bottom || event.clientX < rect.left || event.clientX > rect.right) closePhoneSheet();
     }
     if (b && !['chatSoundBtn', 'balanceRefreshBtn'].includes(b.id)) closePhoneSheet();
   });
@@ -444,6 +464,49 @@ export function initDashboard(request, promptLogin) {
     var name = site && (SITES[site] || site);
     $('pageTitle').replaceChildren(el('span', 'desktop-site', name ? name + ' ' : ''), label);
     $('phoneSiteName').textContent = name || '全部站点';
+    $('phoneSites').setAttribute('data-site', site);
+    $('phoneSites').setAttribute('aria-label', '选择站点，当前为' + $('phoneSiteName').textContent);
+    $('siteNav').querySelectorAll('.nav-item').forEach(function (button) {
+      button.setAttribute('aria-current', String(button.getAttribute('data-site') === site));
+    });
+  }
+
+  // 手机弹层与侧栏共享同一组按钮。轮询更新排序和角标时，焦点跟随站点而非行号。
+  function renderSiteNav(title, sites, current, choose) {
+    var nav = $('siteNav');
+    var focused = nav.querySelector('.nav-item:focus');
+    var nextFocus;
+    nav.textContent = '';
+    nav.appendChild(el('div', 'nav-label', title));
+    sites.forEach(function (s) {
+      var name = s.label || SITES[s.site] || s.site;
+      var description = name;
+      var b = el('button', 'nav-item');
+      b.type = 'button';
+      b.setAttribute('data-site', s.site);
+      b.setAttribute('aria-current', String(current === s.site));
+      var tile = el('span', 'site-icon');
+      tile.setAttribute('aria-hidden', 'true');
+      if (s.unread) {
+        var unread = s.unread + ' 条未读消息';
+        var badge = el('span', 'badge', s.unread > 99 ? '99+' : s.unread);
+        badge.title = unread;
+        tile.appendChild(badge);
+        description += '，' + unread;
+      }
+      b.appendChild(tile);
+      b.appendChild(el('span', 'name', name));
+      if (s.total != null || s.n30 != null) {
+        b.appendChild(el('span', 'count', s.total ?? s.n30));
+        description += s.total != null ? '，共 ' + s.total + ' 个对话' : '，近 30 天失败 ' + s.n30 + ' 次';
+      }
+      b.title = description;
+      b.setAttribute('aria-label', description);
+      b.addEventListener('click', function () { choose(s.site); });
+      nav.appendChild(b);
+      if (focused && focused.getAttribute('data-site') === s.site) nextFocus = b;
+    });
+    if (focused) (nextFocus || nav.querySelector('[aria-current=true]'))?.focus({ preventScroll: true });
   }
 
   function chatTitle() {
@@ -454,23 +517,16 @@ export function initDashboard(request, promptLogin) {
 
   function renderChatNav(summary) {
     if (state.view !== 'chat') return;
-    var nav = $('siteNav'); nav.textContent = '';
-    nav.appendChild(el('div', 'nav-label', '对话站点'));
     var items = [{ site: '', label: '全部站点', total: summary ? summary.total : 0, unread: summary ? summary.unread : 0 }]
       .concat((summary && summary.sites) || []);
-    items.forEach(function (s) {
-      var b = el('button', 'nav-item ' + (s.site ? 's-' + siteKey(s.site) : 's-all')); b.type = 'button';
-      b.setAttribute('aria-current', state.chat.site === s.site ? 'true' : 'false');
-      b.appendChild(el('span', 'dot'));
-      b.appendChild(el('span', 'name', s.label || SITES[s.site] || s.site));
-      if (s.unread) { var bd = el('span', 'badge', s.unread); bd.title = s.unread + ' 条未读消息'; b.appendChild(bd); }
-      b.appendChild(el('span', 'count', s.total));
-      b.addEventListener('click', function () {
-        state.chat.site = s.site;
-        chatTitle();
-        loadChatSessions(false);
-      });
-      nav.appendChild(b);
+    // 最后一条对话被删除后仍保留当前筛选，直到用户改选其他站点。
+    if (state.chat.site && !items.some(function (item) { return item.site === state.chat.site; })) {
+      items.push({ site: state.chat.site, total: 0 });
+    }
+    renderSiteNav('对话站点', items, state.chat.site, function (site) {
+      state.chat.site = site;
+      chatTitle();
+      loadChatSessions(false);
     });
   }
 
@@ -1247,7 +1303,7 @@ export function initDashboard(request, promptLogin) {
     $('blView').hidden = v !== 'bl';
     var HASH = { pf: '#failures', pl: '#parses', bl: '#blocklist' };
     try { history.replaceState(null, '', HASH[v] || location.pathname); } catch (e) {}
-    if (v === 'pf') { pfTitle(); if (state.pf) renderPf(state.pf); loadPf(); }
+    if (v === 'pf') { pfTitle(); if (state.pf) renderPf(state.pf); else renderPfNav(); loadPf(); }
     else if (v === 'pl') { plTitle(); renderPlNav(); loadPl(true); loadPlStats(); }
     else if (v === 'bl') { $('pageTitle').textContent = '黑名单'; $('pageSub').textContent = '被拉黑的 IP / 设备在所有解析站都无法解析与发言（返回「访问受限」）'; renderPlNav(); loadBl(); }
     else { chatTitle(); renderChatNav(state.chat.summary); loadChatSessions(false); if (state.chat.activeId) loadChatMessages(false); }
@@ -1261,7 +1317,6 @@ export function initDashboard(request, promptLogin) {
   }
   function setPfSite(s) {
     state.pfSite = s; pfTitle();
-    document.querySelectorAll('.nav-item').forEach(function (b) { b.setAttribute('aria-current', b.getAttribute('data-site') === s ? 'true' : 'false'); });
     loadPf();
   }
   function renderPfKpisLoading() {
@@ -1369,19 +1424,11 @@ export function initDashboard(request, promptLogin) {
   }
   function renderPfNav(j) {
     if (state.view !== 'pf') return;
-    var nav = $('siteNav'); nav.textContent = '';
-    nav.appendChild(el('div', 'nav-label', '平台 · 近 30 天失败'));
-    var total = (j.sites || []).reduce(function (a, x) { return a + x.n30; }, 0);
-    [{ site: '', label: '全部平台', n30: total }].concat(j.sites || []).forEach(function (s) {
-      var b = el('button', 'nav-item ' + (s.site ? 's-' + siteKey(s.site) : 's-all')); b.type = 'button';
-      b.setAttribute('data-site', s.site);
-      b.setAttribute('aria-current', state.pfSite === s.site ? 'true' : 'false');
-      b.appendChild(el('span', 'dot'));
-      b.appendChild(el('span', 'name', s.label || SITES[s.site] || s.site));
-      b.appendChild(el('span', 'count', s.n30));
-      b.addEventListener('click', function () { setPfSite(s.site); });
-      nav.appendChild(b);
-    });
+    // 首次请求完成前也要切换到平台列表，避免误触上一页的对话筛选。
+    var sites = j ? (j.sites || []) : PF_SITES.map(function (site) { return { site: site }; });
+    var total = j && sites.reduce(function (a, x) { return a + x.n30; }, 0);
+    var all = { site: '', label: '全部平台', n30: total };
+    renderSiteNav('平台 · 近 30 天失败', [all].concat(sites), state.pfSite, setPfSite);
   }
   // 登录或切换到洛茜时预加载。只有用户点选的最后一个页签会播放。
   var tabMotion, tabClick = 0;
@@ -1581,22 +1628,21 @@ export function initDashboard(request, promptLogin) {
   function plTitle() {
     var s = state.pl.site;
     setSectionTitle('解析记录', s);
+    $('plSite').setAttribute('data-site', s);
     $('pageSub').textContent = '谁解析了什么：链接、结果、IP、归属地、设备 ID 与指纹（只记有效链接，保留 30 天）';
   }
   function renderPlNav() {
-    var nav = $('siteNav'); nav.textContent = '';
-    if (state.view === 'bl') { nav.appendChild(el('div', 'nav-label', '黑名单对所有解析站生效')); return; }
-    nav.appendChild(el('div', 'nav-label', '解析站'));
-    [''].concat(PF_SITES).forEach(function (k) {
-      var b = el('button', 'nav-item ' + (k ? 's-' + siteKey(k) : 's-all')); b.type = 'button';
-      b.setAttribute('aria-current', state.pl.site === k ? 'true' : 'false');
-      b.appendChild(el('span', 'dot')); b.appendChild(el('span', 'name', k ? (SITES[k] || k) : '全部站点'));
-      b.addEventListener('click', function () { setPlFilter('site', k); });
-      nav.appendChild(b);
+    if (state.view === 'bl') {
+      $('siteNav').replaceChildren(el('div', 'nav-label', '黑名单对所有解析站生效'));
+      return;
+    }
+    var sites = PF_SITES.map(function (site) { return { site: site }; });
+    renderSiteNav('解析站', [{ site: '', label: '全部站点' }].concat(sites), state.pl.site, function (site) {
+      setPlFilter('site', site);
     });
   }
   function setPlFilter(k, v) {
-    if (k === 'site') { state.pl.site = v; $('plSite').value = v; renderPlNav(); plTitle(); loadPlStats(); }
+    if (k === 'site') { state.pl.site = v; $('plSite').value = v; plTitle(); loadPlStats(); }
     if (k === 'ip') $('plIp').value = v;
     if (k === 'device') $('plDev').value = v;
     if (k === 'fp') $('plFp').value = v;

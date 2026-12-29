@@ -7,13 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>在线对话与运维后台</title>
-<script async fetchpriority="high" src="/start.js?v=20261229-motion1"></script>
+<script async fetchpriority="high" src="/start.js?v=20261229-sites1"></script>
 <link rel="icon" id="siteIcon" type="image/svg+xml" href="/rossi/face.svg">
 <script src="/theme.js?v=20261228-cover"></script>
 <link rel="stylesheet" href="/app.css?v=20261228-login">
 <link rel="stylesheet" href="/rossi.css?v=14">
 <link rel="stylesheet" href="/rossi/pages.css?v=4">
-<link rel="stylesheet" href="/skins.css?v=5">
+<link rel="stylesheet" href="/skins.css?v=6">
 </head>
 <body>
 <div id="startup" role="status">
@@ -52,7 +52,7 @@
       <div class="brand-mark" aria-hidden="true"></div>
       <div class="brand-text"><b>对话中心</b><span>ALL FEEDBACK</span></div>
     </div>
-    <nav class="site-nav" id="siteNav"></nav>
+    <nav class="site-nav" id="siteNav" aria-label="站点筛选"></nav>
     <div class="operator" aria-hidden="true"></div>
     <div class="side-foot">
       <button type="button" class="side-btn" id="logoutBtn"></button>
@@ -65,7 +65,9 @@
       <div class="topbar-title">
         <div class="operator-label" aria-hidden="true">洛茜的观察笔记</div>
         <h1 id="pageTitle">在线对话</h1>
-        <button class="phone-sites" id="phoneSites" type="button" aria-label="选择站点" aria-haspopup="dialog"><span id="phoneSiteName">全部站点</span></button>
+        <button class="phone-sites" id="phoneSites" type="button" data-site="" aria-label="选择站点，当前为全部站点" aria-haspopup="dialog" aria-controls="phoneSheet" aria-expanded="false">
+          <span class="site-icon" aria-hidden="true"></span><span id="phoneSiteName">全部站点</span>
+        </button>
         <button id="showDetails" type="button">看明细</button>
         <span class="phone-presence" title="自动同步中">在线</span>
         <p class="muted" id="pageSub">保持本页打开，访客将看到「在线」状态并可实时沟通</p>
