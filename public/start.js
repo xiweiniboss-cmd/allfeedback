@@ -156,7 +156,7 @@
   let dashboard, enter, initialList;
   function loadDashboard() {
     // 只下载模块。确认登录后才初始化控件、请求会话或启动轮询。
-    return dashboard ??= import('/app.js?v=20261228-start').catch(() => null);
+    return dashboard ??= import('/app.js?v=20261229-motion1').catch(() => null);
   }
   function prepareDashboard() {
     loadDashboard();

@@ -8,6 +8,12 @@ export function initDashboard(request, promptLogin) {
   var PF_SITES = ['douyin', 'xiaohongshu', 'bilibili', 'youtube', 'tiktok', 'kuaishou', 'weibo'];
   var BASE_TITLE = '在线对话与运维后台';
 
+  // 动效独立加载，不阻塞登录、首批会话和消息确认。
+  var motion;
+  if (window.Element?.prototype.animate) {
+    import('./dashboard-motion.js?v=1').then(function (module) { motion = module; }).catch(function () {});
+  }
+
   var MAX_PENDING_REPLIES = 64;
   var state = {
     view: 'chat',
@@ -334,6 +340,7 @@ export function initDashboard(request, promptLogin) {
   }
   function showLogin(msg) {
     state.authed = false;
+    motion?.reset();
     syncTabMotion();
     // 即使立刻重新登录，旧请求和等待响应的轮询也不能在新登录周期继续。
     state.authEpoch++;
@@ -385,9 +392,29 @@ export function initDashboard(request, promptLogin) {
   function metaItem(ic, text, title) { var s = el('span'); s.appendChild(icon(ic)); s.appendChild(el('span', null, text)); if (title) s.title = title; return s; }
   function seg(id, onChange) {
     var g = $(id);
+    g.querySelectorAll('button').forEach(function (x) {
+      x.tabIndex = x.getAttribute('aria-checked') === 'true' ? 0 : -1;
+    });
+    g.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+      var buttons = Array.from(g.querySelectorAll('button:enabled'));
+      var at = buttons.indexOf(e.target);
+      if (at < 0) return;
+      if (e.key === 'Home') at = 0;
+      else if (e.key === 'End') at = buttons.length - 1;
+      else if (e.key === 'ArrowLeft' || (id !== 'segView' && e.key === 'ArrowUp')) at = (at + buttons.length - 1) % buttons.length;
+      else if (e.key === 'ArrowRight' || (id !== 'segView' && e.key === 'ArrowDown')) at = (at + 1) % buttons.length;
+      else return;
+      e.preventDefault();
+      buttons[at].focus();
+      if (buttons[at] !== e.target) buttons[at].click();
+    });
     g.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+      g.querySelectorAll('button').forEach(function (x) {
+        x.tabIndex = x === b ? 0 : -1;
+        x.setAttribute('aria-checked', x === b ? 'true' : 'false');
+      });
       onChange(b.getAttribute('data-v'), b);
     });
   }
@@ -664,7 +691,7 @@ export function initDashboard(request, promptLogin) {
     return head + (lines ? '\n---\n' + lines : '');
   }
 
-  function appendChatMessage(m) {
+  function appendChatMessage(m, animate) {
     if (state.chat.renderedIds[m.id]) return false;
     // A send receipt may arrive before intervening visitor messages.
     var list = state.chat.messages;
@@ -720,6 +747,7 @@ export function initDashboard(request, promptLogin) {
     state.chat.renderedIds[m.id] = row;
     if (next) $('chatMsgs').insertBefore(row, next);
     else $('chatMsgs').appendChild(row);
+    if (!next && animate === true) motion?.message(bub);
     return true;
   }
 
@@ -841,7 +869,7 @@ export function initDashboard(request, promptLogin) {
     btn.disabled = false;
     if (!j.ok) { toast(j.error || '历史消息加载失败'); return; }
     var box = $('chatMsgs'), height = box.scrollHeight, top = box.scrollTop;
-    (j.messages || []).forEach(appendChatMessage);
+    (j.messages || []).forEach(function (m) { appendChatMessage(m); });
     chat.older = !!j.more;
     btn.hidden = !chat.older;
     btn.textContent = '加载更早的消息';
@@ -888,8 +916,9 @@ export function initDashboard(request, promptLogin) {
     var box = $('chatMsgs');
     var follow = latest || initial || box.scrollHeight - box.scrollTop - box.clientHeight < 120;
     var addedUserMsg = false;
+    var animateNew = !latest && follow && j.messages?.length <= 4;
     (j.messages || []).forEach(function (m) {
-      if (appendChatMessage(m) && m.sender === 'user') addedUserMsg = true;
+      if (appendChatMessage(m, animateNew) && m.sender === 'user') addedUserMsg = true;
       // Only the ordered GET response advances the synchronization cursor.
       chat.lastMsgId = Math.max(chat.lastMsgId, m.id);
     });
@@ -1001,7 +1030,7 @@ export function initDashboard(request, promptLogin) {
     if (j.message) {
       var emp = $('chatMsgs').querySelector('.cm-empty');
       if (emp) emp.remove();
-      appendChatMessage(j.message);
+      appendChatMessage(j.message, true);
       scrollChatBottom(true);
     }
     loadChatMessages(false);
@@ -1138,15 +1167,17 @@ export function initDashboard(request, promptLogin) {
       lineD += ' C' + c1x.toFixed(1) + ',' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ',' + c2y.toFixed(1) + ' ' + pts[j3 + 1].x.toFixed(1) + ',' + pts[j3 + 1].y.toFixed(1);
     }
     var areaD = 'M' + pts[0].x.toFixed(1) + ',' + baseY.toFixed(1) + ' L' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1) + lineD.slice(lineD.indexOf(' ')) + ' L' + pts[n - 1].x.toFixed(1) + ',' + baseY.toFixed(1) + ' Z';
-    svg.appendChild(svgEl('path', { d: areaD, fill: 'url(#' + gid + ')' }));
-    svg.appendChild(svgEl('path', { d: lineD, class: 'area-line' }));
+    var layer = svgEl('g', { class: 'chart-series' });
+    layer.appendChild(svgEl('path', { d: areaD, fill: 'url(#' + gid + ')' }));
+    layer.appendChild(svgEl('path', { d: lineD, class: 'area-line' }));
     var dotsG = svgEl('g', { class: 'dots' });
     days.forEach(function (d) {
       if ((maxVal > 0 && d.n === maxVal) || d.today) {
         dotsG.appendChild(svgEl('circle', { cx: d.cx.toFixed(1), cy: d.topY.toFixed(1), r: d.today ? '4' : '3.5', class: 'area-dot' + (d.n === maxVal && maxVal > 0 ? ' peak' : '') }));
       }
     });
-    svg.appendChild(dotsG);
+    layer.appendChild(dotsG);
+    svg.appendChild(layer);
     var minGap = 48, kSteps = [1, 2, 3, 5, 7, 10, 15], k = 15;
     for (var s2 = 0; s2 < kSteps.length; s2++) if (kSteps[s2] * stepX >= minGap) { k = kSteps[s2]; break; }
     days.forEach(function (d, idx) {
@@ -1202,8 +1233,14 @@ export function initDashboard(request, promptLogin) {
   function setView(v, button) {
     if (VIEWS.indexOf(v) < 0) v = 'chat';
     if (phone.matches) window.scrollTo(0, 0);
+    var previousTab = $('segView').querySelector('[aria-selected=true]');
     state.view = v;
-    $('segView').querySelectorAll('button').forEach(function (x) { var on = x.getAttribute('data-v') === v; x.setAttribute('aria-checked', on ? 'true' : 'false'); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    $('segView').querySelectorAll('button').forEach(function (x) {
+      var on = x.getAttribute('data-v') === v;
+      x.tabIndex = on ? 0 : -1;
+      x.setAttribute('aria-checked', String(on));
+      x.setAttribute('aria-selected', String(on));
+    });
     $('chatView').hidden = v !== 'chat';
     $('pfView').hidden = v !== 'pf';
     $('plView').hidden = v !== 'pl';
@@ -1214,6 +1251,7 @@ export function initDashboard(request, promptLogin) {
     else if (v === 'pl') { plTitle(); renderPlNav(); loadPl(true); loadPlStats(); }
     else if (v === 'bl') { $('pageTitle').textContent = '黑名单'; $('pageSub').textContent = '被拉黑的 IP / 设备在所有解析站都无法解析与发言（返回「访问受限」）'; renderPlNav(); loadBl(); }
     else { chatTitle(); renderChatNav(state.chat.summary); loadChatSessions(false); if (state.chat.activeId) loadChatMessages(false); }
+    if (button) motion?.tab(previousTab, button);
     syncTabMotion(button);
   }
   function pfTitle() {
@@ -1264,6 +1302,7 @@ export function initDashboard(request, promptLogin) {
     var max = Math.max.apply(null, [1].concat(rows.map(function (x) { return x[key]; })));
     rows.forEach(function (x) {
       var r = el('button', 'dist-row s-' + siteKey(x.site) + (state.pfSite && state.pfSite !== x.site ? ' dim' : '')); r.type = 'button';
+      r.dataset.site = x.site;
       r.title = x.label + '：近 7 天 ' + x.n7 + ' 次，近 30 天 ' + x.n30 + ' 次';
       r.appendChild(el('span', null, x.label));
       var bar = el('span', 'dist-bar'); var f = el('i'); f.style.width = (x[key] ? Math.max(3, Math.round(x[key] / max * 100)) : 0) + '%'; bar.appendChild(f);
@@ -1271,6 +1310,8 @@ export function initDashboard(request, promptLogin) {
       r.addEventListener('click', function () { setPfSite(state.pfSite === x.site ? '' : x.site); });
       dist.appendChild(r);
     });
+    motion?.stats(k, dist);
+    motion?.chart($('pfChart'), (j.days || []).map(function (day) { return day.day + ':' + day.total; }));
     var rb = $('pfReasons'); rb.textContent = '';
     $('pfReasonNote').textContent = '近 ' + j.range + ' 天 · 共 ' + (j.total || 0) + ' 次';
     if (!j.reasons || !j.reasons.length) rb.appendChild(el('p', 'muted small', '近 ' + j.range + ' 天没有解析失败'));
@@ -1385,15 +1426,17 @@ export function initDashboard(request, promptLogin) {
     if (!sites.length) dist.appendChild(el('p', 'muted small', '暂无解析记录'));
     sites.forEach(function (x) {
       var row = el('button', 'dist-row s-' + siteKey(x.site)); row.type = 'button';
+      row.dataset.site = x.site;
       row.appendChild(el('span', null, x.label));
       var bar = el('span', 'dist-bar'), fill = el('i'); fill.style.width = Math.max(3, x.n / max * 100) + '%'; bar.appendChild(fill); row.appendChild(bar);
       row.appendChild(el('b', null, x.n));
       if (PF_SITES.indexOf(x.site) >= 0) row.addEventListener('click', function () { setPlFilter('site', x.site); });
       dist.appendChild(row);
     });
-    drawPlChart();
+    motion?.stats(k, dist);
+    drawPlChart(true);
   }
-  function drawPlChart() {
+  function drawPlChart(reveal) {
     if (!plStats) return;
     var box = $('plChart'), days = plStats.days.slice(-Number($('plRange').value)), w = box.clientWidth, h = box.clientHeight;
     if (!w || !h || !days.length) return;
@@ -1410,9 +1453,11 @@ export function initDashboard(request, promptLogin) {
       var t = svgEl('text', { x: l - 7, y: Y(n) + 4, 'text-anchor': 'end', class: 'axis' }); t.textContent = n; svg.appendChild(t);
     });
     var line = function (key) { return days.map(function (d, i) { return (i ? ' L' : 'M') + X(i) + ',' + Y(d[key]); }).join(''); };
-    svg.appendChild(svgEl('path', { d: line('total') + ' L' + X(days.length - 1) + ',' + bottom + ' L' + X(0) + ',' + bottom + ' Z', class: 'pl-area' }));
-    svg.appendChild(svgEl('path', { d: line('total'), class: 'pl-line' }));
-    svg.appendChild(svgEl('path', { d: line('fail'), class: 'pl-line pl-fail' }));
+    var layer = svgEl('g', { class: 'chart-series' });
+    layer.appendChild(svgEl('path', { d: line('total') + ' L' + X(days.length - 1) + ',' + bottom + ' L' + X(0) + ',' + bottom + ' Z', class: 'pl-area' }));
+    layer.appendChild(svgEl('path', { d: line('total'), class: 'pl-line' }));
+    layer.appendChild(svgEl('path', { d: line('fail'), class: 'pl-line pl-fail' }));
+    svg.appendChild(layer);
     days.forEach(function (d, i) {
       if (i === 0 || i === days.length - 1 || (days.length === 30 && i % 7 === 0 && right - X(i) > 46 && X(i) - l > 46)) {
         var t = svgEl('text', { x: X(i), y: h - 5, 'text-anchor': i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle', class: 'axis' });
@@ -1422,10 +1467,11 @@ export function initDashboard(request, promptLogin) {
       var title = svgEl('title', {}); title.textContent = d.day + '：解析 ' + d.total + ' 次，失败 ' + d.fail + ' 次'; hit.appendChild(title); svg.appendChild(hit);
     });
     box.appendChild(svg);
+    if (reveal === true) motion?.chart(box, days.map(function (day) { return day.day + ':' + day.total + ':' + day.fail; }));
   }
   if (window.ResizeObserver) new ResizeObserver(drawPlChart).observe($('plChart'));
   else window.addEventListener('resize', drawPlChart);
-  $('plRange').addEventListener('change', drawPlChart);
+  $('plRange').addEventListener('change', function () { drawPlChart(true); });
   var qualitySeq = 0;
   var mediaNames=Object.assign({},SITES,{alljiexi:'综合解析',doubao:'豆包',bilibilitest:'B站 · 测试站',bizhanjiexi:'B站 · 备用站',douyinjiexibykele:'抖音 · 备用站'});
   function showMediaAlerts(items) {
@@ -1593,7 +1639,11 @@ export function initDashboard(request, promptLogin) {
   }
   function clearPl() {
     ['plIp', 'plDev', 'plFp', 'plFrom', 'plTo'].forEach(function (id) { $(id).value = ''; });
-    state.pl.result = ''; $('segPlResult').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-checked', x.getAttribute('data-v') === '' ? 'true' : 'false'); });
+    state.pl.result = '';
+    $('segPlResult').querySelectorAll('button').forEach(function (x) {
+      x.tabIndex = x.getAttribute('data-v') === '' ? 0 : -1;
+      x.setAttribute('aria-checked', String(x.tabIndex === 0));
+    });
     setPlFilter('site', '');
   }
   function shortDev(d) { return d ? d.slice(0, 8) + '…' + d.slice(-4) : ''; }
