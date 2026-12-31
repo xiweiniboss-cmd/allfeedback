@@ -34,6 +34,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         console.error('独立模块不支持分块覆盖，保留现有文件 ' + f);
         bad++; continue;
       }
+      if (name === 'parse-log' && !/^function withTimeout\(/m.test(src)) {
+        console.error('缺少公用 withTimeout，先同步准入模块 ' + f);
+        bad++; continue;
+      }
       if (cur === canon[name]) { console.log('一致：' + name + ' ' + f); continue; }
       if (check) { console.error('不一致：' + name + ' ' + f); bad++; continue; }
       src = src.replace(cur, () => canon[name]);

@@ -135,10 +135,6 @@ function plPreviewResponse() {
   const msg = '预览环境不提供解析，请到正式站使用';
   return plJson({ ok: false, code: -1, error: msg, msg }, 403);
 }
-function plWithTimeout(p, ms) {
-  let t;
-  return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error('timeout')), ms); })]).finally(() => clearTimeout(t));
-}
 function createParseLog(site, opts) {
   opts = opts || {};
   const now = opts.now || (() => Date.now());
@@ -151,7 +147,7 @@ function createParseLog(site, opts) {
     if (cache.pending) return cache.pending;
     cache.pending = (async () => {
       try {
-        const r = await plWithTimeout(db.prepare('SELECT type, value FROM blocklist LIMIT 5000').all(), PL_BLOCK_TIMEOUT_MS);
+        const r = await withTimeout(db.prepare('SELECT type, value FROM blocklist LIMIT 5000').all(), PL_BLOCK_TIMEOUT_MS);
         const set = new Set();
         for (const x of (r && r.results) || []) set.add(String(x.type) + ':' + String(x.value));
         cache.set = set;
@@ -191,11 +187,11 @@ function createParseLog(site, opts) {
       try {
         const vals = [row.ts, site, row.url, row.ok ? 1 : 0, row.status, row.reason, row.ip, row.country, row.region, row.city, row.device, row.fp, row.ua];
         const meta = row.meta;
-        const legacy = () => plWithTimeout(
+        const legacy = () => withTimeout(
           db.prepare('INSERT INTO parse_log (' + PL_COLS + ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(...vals).run(), PL_WRITE_TIMEOUT_MS);
         if (!meta || !(meta.cover || meta.title || meta.media) || now() - noMetaAt < PL_NOCOL_RETRY_MS) { await legacy(); return; }
         try {
-          await plWithTimeout(
+          await withTimeout(
             db.prepare('INSERT INTO parse_log (' + PL_COLS + ', cover, title, media) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
               .bind(...vals, meta.cover, meta.title, meta.media).run(),
             PL_WRITE_TIMEOUT_MS);

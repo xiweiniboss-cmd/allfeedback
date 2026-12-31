@@ -12,10 +12,16 @@ check_copies(){
 }
 check_copies
 node --test "$here/sites.test.mjs" "$here/../backend/sites.test.mjs" "$here/../frontend/sites.test.mjs" "$here/../embedded/workerd.test.mjs" "$here/../embedded/chat.test.mjs"
-for repo in xxiazaibykele bilibilitest; do
+for repo in xxiazaibykele threadsjiexi bilibilitest; do
   if [[ -d "$root/$repo" ]]; then
     echo "Checking $repo"
-    (cd "$root/$repo" && node --test test/*.test.mjs)
+    if [[ $repo == threadsjiexi ]]; then
+      (cd "$root/$repo" && npm test && npm run build)
+    elif [[ $repo == xxiazaibykele && -f "$root/$repo/package.json" ]]; then
+      (cd "$root/$repo" && npm test) # Build public/_worker.js before checking it.
+    else
+      (cd "$root/$repo" && node --test test/*.test.mjs)
+    fi
   fi
 done
 for repo in "${repositories[@]}"; do

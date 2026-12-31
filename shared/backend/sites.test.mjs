@@ -198,3 +198,37 @@ test('parallel admitted parses advance lifetime and geographic totals despite st
   assert.equal((await (await send('/api/stats')).json()).parseCount, 112);
   assert.equal(db.prepare("SELECT count(*) AS n FROM parse_log WHERE device_id='00000000-1234-4000-8000-0123456789ab'").get().n, 12);
 });
+
+// Cross midnight while storage is reading the holiday's last counter. A fresh
+// limit must never be combined with the previous day's successful parses.
+for (const [site, folder, limit] of [
+  ['douyin', 'douyinqushuiyintest', 30], ['bilibili', 'bilibilishipinjiexitest', 30],
+  ['kuaishou', 'kuaishoujiexi', 30], ['xhs', 'xiaohongshuqushuiyintest', 30],
+  ['youtube', 'youtubejiexisite', 20], ['tiktok', 'Tiktokshipingjiexitest', 30],
+  ['alljiexi', 'alljiexi', 30],
+]) {
+  test(site + ' refreshes the count when a quota read crosses Beijing midnight', async t => {
+    const path = site === 'kuaishou' ? '/api/quota' : '/api/parse-quota';
+    const request = new Request(origin + path, { headers: { 'cf-connecting-ip': '192.0.2.12' } });
+    const keys = [];
+    const env = { PARSE_DB: {
+      prepare() { return { bind(key) { return { async first() {
+        keys.push(key);
+        t.mock.timers.tick(100);
+        return { n: key.endsWith('2027-01-01') ? 45 : 2 };
+      } }; } }; },
+    } };
+    const pages = site === 'tiktok' || site === 'alljiexi';
+    const handler = pages
+      ? (await import('../../../' + folder + '/functions/api/parse-quota.js')).onRequestGet
+      : (await app(folder)).fetch;
+    t.mock.timers.enable({ apis:['Date'], now:Date.parse('2027-01-01T23:59:59.950+08:00') });
+    const result = pages ? await handler({ request, env }) : await handler(request, env, {waitUntil(){}});
+    assert.equal(result.status, 200);
+    const value = await result.json();
+    assert.equal(value.limit, limit);
+    assert.equal(value.used, 2);
+    assert.equal(value.remaining, limit - 2);
+    assert.deepEqual(keys.map(key => key.slice(-10)), ['2027-01-01', '2027-01-02']);
+  });
+}
