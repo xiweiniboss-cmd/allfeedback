@@ -5,19 +5,17 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createContext,runInContext } from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { siteDirectories, isX, legacyB } from './layout.mjs';
 const root=new URL('../../../',import.meta.url);
-const sites=['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexitest','youtubejiexisite',
-  'xiaohongshuqushuiyintest','xxiazaibykele','Tiktokshipingjiexitest','weibojiexiceshi/public',
-  'alljiexi/public','insjiexi/public','bilibilitest/public'];
-for(const entry of sites) {
-  if(['xxiazaibykele','bilibilitest/public'].includes(entry) && !existsSync(new URL(entry.split('/')[0],root))) continue;
+for(const entry of siteDirectories(fileURLToPath(root))) {
   const base=new URL(entry+'/',root);
   const read=file=>readFileSync(new URL(file,base),'utf8');
   test(entry+' resolves local scripts, poster assets and fonts without idle video',()=>{
     const html=read('index.html');
-    if (!['xxiazaibykele','bilibilitest/public'].includes(entry)) {
+    if (entry !== legacyB && entry !== 'xxiazaibykele') {
       const intro = html.slice(html.indexOf('<section id="jxStory"')).split('</section>')[0];
-      const anchor = entry === 'alljiexi/public' ? 'sites' : entry === 'insjiexi/public' ? 'historyPanel' : 'jxHist';
+      const anchor = entry === 'alljiexi/public' ? 'sites' : entry === 'insjiexi/public' ? 'historyPanel' : isX(entry) ? 'historyList' : 'jxHist';
       const before = html.indexOf('id="' + anchor + '"');
       assert.ok(before >= 0 && html.indexOf('<section id="jxStory"') > html.indexOf('</section>', before));
       assert.equal(intro.match(/class="story-page"/g)?.length, 4);
@@ -51,12 +49,20 @@ for(const entry of sites) {
         assert.equal(existsSync(new URL(file,base)),false,file);
       }
     }
-    if(entry==='xxiazaibykele'){
+    if(isX(entry)){
       assert.doesNotMatch(html,/christmas-2026|data-holiday|downloadModal|corsproxy\.io|AllOrigins/i);
       for(const file of ['christmas-2026.js','style.css'])assert.ok(!existsSync(new URL(file,base)),file);
       // Without a root 404, Pages serves index.html as a 200 for removed assets.
-      assert.match(read('build.mjs'),/'404\.html'/);
-      assert.match(read('build.mjs'),/'rossi-click\.js'/);
+      asset('rossi-click.js');
+      if (entry === 'xxiazaibykele/public') {
+        const manifest = JSON.parse(read('../package.json'));
+        assert.match(manifest.scripts.build, /--outfile=public\/_worker\.js/);
+        assert.ok(JSON.parse(read('_routes.json')).include.includes('/api/chat/*'));
+        assert.ok(!existsSync(new URL('src',base)));
+      } else {
+        assert.match(read('build.mjs'),/'404\.html'/);
+        assert.match(read('build.mjs'),/'rossi-click\.js'/);
+      }
       assert.match(read('404.html'),/<a href="\/"/);
       assert.match(html,/复制直链/);
     }
@@ -81,7 +87,7 @@ for(const entry of sites) {
       assert.ok(b.length<250000,img);
     }
   });
-  if(['alljiexi/public','insjiexi/public','xxiazaibykele','bilibilitest/public'].includes(entry))continue;
+  if(isX(entry) || ['alljiexi/public','insjiexi/public',legacyB].includes(entry))continue;
   test(entry+' defers the fingerprint but still attaches the completed digest',async()=>{
     const html=read('index.html');
     const js=html.includes('function prepareDeviceFp') ? html : read('app.js');
@@ -126,7 +132,7 @@ for (const name of ['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexite
     const functions=name==='Tiktokshipingjiexitest';
     assert.equal(files.includes('_worker.js'),!functions);
     const required=['index.html','_headers','snow.js','rossi-click.js','closure-motion.js','skins.js','coast.css',
-      'fonts/coast-title.woff','fonts/OFL-NotoSansSC.txt','video-save.js','pet-chat.js'];
+      'fonts/coast-title.woff','fonts/OFL-NotoSansSC.txt','video-save.js','pet-chat.js','jx-motion.js','jx-motion.css'];
     if(functions) required.push('app.js','history.js','media-hosts.js');
     else required.push('_worker.js');
     if(name!=='xiaohongshuqushuiyintest') required.push('coast.js');

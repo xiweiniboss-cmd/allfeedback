@@ -19,7 +19,7 @@ const RL_TIMEOUT_MS = 2000;
 function rlDate(now = Date.now()) {
   return new Date(now + 8 * 3600 * 1000).toISOString().slice(0, 10);
 }
-function rlWithTimeout(p, ms) {
+function withTimeout(p, ms) {
   let t;
   return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error('timeout')), ms); })]).finally(() => clearTimeout(t));
 }
@@ -48,13 +48,13 @@ async function rateTake(env, site, rawIp, renew = false) {
   const db = env && env.PARSE_DB;
   if (db && typeof db.prepare === 'function') {
     try {
-      const got = await rlWithTimeout(db.prepare(
+      const got = await withTimeout(db.prepare(
         'INSERT INTO rate_counter (k, n, last, exp) SELECT ?, 0, ?, ? WHERE NOT EXISTS ' +
         '(SELECT 1 FROM rate_counter WHERE k >= ? AND k < ? AND last > ?) ' +
         'ON CONFLICT(k) DO UPDATE SET last = excluded.last WHERE rate_counter.n < ? RETURNING n'
       ).bind(k, now, now + 2 * 86400000, lowerKey, upperKey, cutoff, limit).first(), RL_TIMEOUT_MS);
       if (got) return { ok: true, key: k, admittedAt: now };
-      const cur = await rlWithTimeout(db.prepare(
+      const cur = await withTimeout(db.prepare(
         'SELECT (SELECT n FROM rate_counter WHERE k = ?) AS n, MAX(last) AS last FROM rate_counter WHERE k >= ? AND k < ?'
       ).bind(k, lowerKey, upperKey).first(), RL_TIMEOUT_MS);
       return rlDeny(now, Number(cur && cur.last) || 0, Number(cur && cur.n) || 0, limit) || { ok: false, status: 429, retryAfter: 1, msg: '解析太频繁，请稍后再试' };
@@ -64,7 +64,7 @@ async function rateTake(env, site, rawIp, renew = false) {
 }
 async function rateConfirm(env, { key, admittedAt }) {
   try {
-    const row = await rlWithTimeout(env.PARSE_DB.prepare(
+    const row = await withTimeout(env.PARSE_DB.prepare(
       'UPDATE rate_counter SET n = n + 1 WHERE k = ? AND n < ? RETURNING n'
     ).bind(key, parseLimit(rlDate(admittedAt))).first(), RL_TIMEOUT_MS);
     if (row) return { ok: true };
@@ -74,19 +74,6 @@ async function rateConfirm(env, { key, admittedAt }) {
     if (rlDate(now) !== rlDate(admittedAt)) denied.retryAfter = 1;
     return denied;
   } catch { return RL_BUSY; }
-}
-
-async function rateUsed(env, site, rawIp) {
-  const ip = ipLimitKey(rawIp);
-  if (!ip) return null;
-  const db = env && env.PARSE_DB;
-  if (db && typeof db.prepare === 'function') {
-    try {
-      const cur = await rlWithTimeout(db.prepare('SELECT n FROM rate_counter WHERE k = ?').bind(site + ':' + ip + ':' + rlDate()).first(), RL_TIMEOUT_MS);
-      return Number(cur && cur.n) || 0;
-    } catch {}
-  }
-  return null; // Unknown quota must not look like a fresh allowance.
 }
 
 function parseRateError(rate) {

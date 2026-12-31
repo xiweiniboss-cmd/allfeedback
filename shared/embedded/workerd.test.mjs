@@ -99,6 +99,19 @@ test('Embedded chat uses D1 batch, validates host, tracks unread pages, authenti
   assert.equal(reply.message.id,1);
   const sid=reply.sessionId;
   const cookie=first.headers.get('set-cookie').split(';')[0];
+  const r2 = await mf.getR2Bucket('FEEDBACK_BUCKET');
+  const key = 'chat/'+sid+'/sample.mp4';
+  await r2.put(key,'0123456789',{httpMetadata:{contentType:'video/mp4'}});
+  const read = range => mf.dispatchFetch(wb+'/api/chat/file?sid='+sid+'&key='+key,
+    {headers:{...headers,Cookie:cookie,Range:range}});
+  const part = await read('bytes=-4');
+  assert.equal(part.status,206);
+  assert.equal(part.headers.get('Content-Length'),'4');
+  assert.equal(part.headers.get('Content-Range'),'bytes 6-9/10');
+  assert.equal(await part.text(),'6789');
+  const pastEnd = await read('bytes=10-');
+  assert.equal(pastEnd.status,416);
+  assert.equal(pastEnd.headers.get('Content-Range'),'bytes */10');
   assert.equal((await db.prepare('SELECT unread_admin FROM chat_sessions WHERE id=?').bind(sid).first()).unread_admin,1);
   const get=(auth,afterId=0)=>mf.dispatchFetch(wb+'/api/chat/messages?sessionId='+sid+'&afterId='+afterId,{headers:{...headers,...auth}});
   assert.equal((await get({'X-Chat-Token':'a'.repeat(48)})).status,403);

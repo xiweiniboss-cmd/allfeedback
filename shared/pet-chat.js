@@ -434,6 +434,24 @@
       }
       avoidControls();
     }
+    var showPet = $c('showPet');
+    if (showPet) {
+      var visibleKey = 'cl_pet_visible_' + SITE + '_v1';
+      function setPetVisible(visible) {
+        showPet.checked = visible;
+        petWrap.style.display = visible ? '' : 'none';
+        if (visible) avoidControls();
+        else closePrompt();
+      }
+      var visible = true;
+      try { visible = localStorage.getItem(visibleKey) !== 'off'; } catch (e) {}
+      setPetVisible(visible);
+      showPet.onchange = function () {
+        setPetVisible(showPet.checked);
+        try { localStorage.setItem(visibleKey, showPet.checked ? 'on' : 'off'); } catch (e) {}
+      };
+      $c('petSetting').hidden = false;
+    }
     syncPet();
     new MutationObserver(syncPet).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] });
 
@@ -847,19 +865,17 @@
     function placePet() {
       placementFrame = 0;
       if (drag) return;
-      if (!isRossi()) {
-        petWrap.style.translate = '';
-        return;
-      }
-      var label = document.querySelector('.work-card .coast-label');
-      var parse = document.querySelector('.work-card .coast-go, .work-card #parseBtn');
+      // Switching themes moves the original controls out of .work-card.
+      var coast = isRossi();
+      var label = coast ? document.querySelector('.work-card .coast-label') : $c(INPUT_ID);
+      var parse = $c('parseBtn') || $c('btnParse');
       if (!label || !parse) return;
       var control = parse.getBoundingClientRect();
       var start = label.getBoundingClientRect().top;
       var top = petWrap.offsetTop;
       var height = petWrap.offsetHeight;
       var left = petWrap.offsetLeft;
-      var header = document.querySelector('.coast-scene .topbar');
+      var header = document.querySelector(coast ? '.coast-scene .topbar' : '.jx-top, header.topbar');
       var minTop = header ? Math.max(8, header.getBoundingClientRect().bottom + 6) : 8;
       var y = Math.max(top, minTop);
       if (left < control.right && left + petWrap.offsetWidth > control.left &&
@@ -867,6 +883,11 @@
         var below = control.bottom + 6;
         var above = start - 6 - height;
         y = below + height + 8 <= innerHeight ? below : Math.max(minTop, above);
+      }
+      if (window.JxMotion && window.JxMotion.petDockTop) {
+        y = window.JxMotion.petDockTop(petWrap, y, minTop, {
+          top: start, bottom: control.bottom, left: control.left, right: control.right
+        });
       }
       var current = parseFloat((petWrap.style.translate || '').split(' ')[1]) || 0;
       positionPrompt(y - top - current);
@@ -879,8 +900,9 @@
       var placement = new ResizeObserver(avoidControls);
       placement.observe(petBtn);
       placement.observe(promptBox);
-      var card = document.querySelector('.work-card');
-      if (card) placement.observe(card);
+      document.querySelectorAll('.work-card, .jx-work, #result, #resultBox').forEach(function (node) {
+        placement.observe(node);
+      });
     }
 
     function applyPetPos(side, bottom) {

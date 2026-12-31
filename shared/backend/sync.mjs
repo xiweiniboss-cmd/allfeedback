@@ -1,6 +1,6 @@
 // Keep independently deployable, single-file Workers. Check by default.
 // node shared/backend/sync.mjs [directory-of-sibling-checkouts] [--write]
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,14 +18,14 @@ const marker = client.split('\n', 1)[0];
 const budgetPath = resolve(root, 'alljiexi/budget/client.mjs');
 if (read(budgetPath) !== client) plan.set(budgetPath, client);
 
-const common = ['http', 'admission', 'turnstile', 'parse-request', 'media-proxy', 'stats'];
+const common = ['http', 'admission', 'quota', 'turnstile', 'parse-request', 'media-range', 'media-proxy', 'stats'];
 const dashboard = ['admin-stats', 'dashboard'];
 const pages = {
   douyinqushuiyintest: [...common, 'media-probe', 'admin', ...dashboard],
   bilibilishipinjiexitest: [...common, 'admin', ...dashboard],
   xiaohongshuqushuiyintest: [...common, 'admin', ...dashboard, 'xhs-ranking'],
   kuaishoujiexi: [...common, 'media-probe'],
-  youtubejiexisite: ['stats', ...dashboard],
+  youtubejiexisite: ['stats', 'quota', 'media-range', ...dashboard],
 };
 
 // Reject an ambiguous boundary before rewriting any file.
@@ -53,6 +53,16 @@ for (const [repo, modules] of Object.entries(pages)) {
   const updated = prefix + suffix;
   if (original !== updated) plan.set(path, updated);
 }
+// These download handlers share range checks without the RedFox transport.
+const downloadHandlers = ['weibojiexiceshi/worker.js', 'Tiktokshipingjiexitest/functions/api/dl.js',
+  'insjiexi/src/worker.js'];
+if (existsSync(resolve(root, 'threadsjiexi'))) downloadHandlers.push('threadsjiexi/src/worker.js');
+for (const file of downloadHandlers) {
+  const path = resolve(root, file);
+  const original = read(path);
+  const updated = replaceBlock(original, 'media-range', path);
+  if (updated !== original) plan.set(path, updated);
+}
 // Pages Functions use ES modules instead of concatenated Workers.
 const tiktokStats = resolve(root, 'Tiktokshipingjiexitest/lib/stats.js');
 const tiktokSource = `// Generated from allfeedback/shared/backend/stats.js.
@@ -65,6 +75,12 @@ for (const name of ['chat-delivery.js', 'chat-range.js']) {
   const file = resolve(root, 'alljiexi/lib', name);
   const original = read(resolve(here, '..', name));
   if (read(file) !== original) plan.set(file, original);
+}
+// X uses the same range reader with its own chat transport and builds from src/.
+const xRange = resolve(root, 'xxiazaibykele/src/chat-range.js');
+if (existsSync(xRange)) {
+  const source = read(resolve(here, '../chat-range.js'));
+  if (read(xRange) !== source) plan.set(xRange, source);
 }
 for (const [path, content] of plan) {
   console.log(write ? 'sync' : 'drift', path);

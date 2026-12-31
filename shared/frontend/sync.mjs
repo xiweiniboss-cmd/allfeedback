@@ -2,25 +2,22 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { siteDirectories, isX, legacyB } from './layout.mjs';
 const base = dirname(fileURLToPath(import.meta.url));
 const root = resolve(base, process.argv.find((arg,i)=>i>1 && !arg.startsWith('--')) || '../../..');
 const write = process.argv.includes('--write');
-const paths = ['alljiexi/public','insjiexi/public','weibojiexiceshi/public',
-  'bilibilishipinjiexitest','douyinqushuiyintest','kuaishoujiexi','xiaohongshuqushuiyintest',
-  'youtubejiexisite','Tiktokshipingjiexitest','xxiazaibykele','bilibilitest/public'];
+const paths = siteDirectories(root);
 const pagesBuild = new Set(['douyinqushuiyintest','bilibilishipinjiexitest','kuaishoujiexi',
   'xiaohongshuqushuiyintest','Tiktokshipingjiexitest']);
 // Direct uploads own their loaders. Legacy B uses a separate renderer and CSS,
 // with no hero background or pet. Never overwrite these variants on --write.
 const legacyOnly = new Set(['closure-motion.js', 'skins.css', 'closure.webp', 'rossi-pet.svg']);
-let changed = 0;
+const plan = new Map();
 function save(name,data) {
   const target = resolve(root,name);
   const bytes = Buffer.isBuffer(data) ? data : Buffer.from(data);
   if(existsSync(target) && readFileSync(target).equals(bytes)) return;
-  console.log(write?'sync':'drift',name);
-  if(write)writeFileSync(target,bytes);
-  changed++;
+  plan.set(target, {name, bytes});
 }
 const read = name => readFileSync(resolve(base,name),'utf8');
 const season = read('season.js').trimEnd();
@@ -33,9 +30,7 @@ function withSeason(s) {
 const skins=withSeason(read('skins.js'));
 save(resolve(base,'skins.js'),skins);
 for (const path of paths) {
-  // Direct-upload snapshots are separate from the ten Git checkouts.
-  const snapshot=['xxiazaibykele','bilibilitest/public'].includes(path);
-  if (snapshot && !existsSync(resolve(root,path.split('/')[0]))) continue;
+  const separate = isX(path) || path === legacyB;
   const directory = path.startsWith('alljiexi');
   const notes = path.startsWith('xiaohongshu');
   const files = ['closure-motion.js','closure-actor.webp','closure-plate.webp','closure.webp',
@@ -43,19 +38,18 @@ for (const path of paths) {
     'fonts/OFL-NotoSansSC.txt'];
   if (!path.startsWith('bilibilitest')) files.push('closure-pet.webp');
   if (!notes) files.push('coast.js','fonts/coast-title.woff');
-  if (!snapshot) files.push('snow.js');
-  if (!directory && !snapshot) files.push('christmas-2026.js');
+  if (!separate || path === 'xxiazaibykele/public') files.push('snow.js');
+  if (!directory && !separate) files.push('christmas-2026.js');
   if (!directory && !path.startsWith('bilibilitest')) files.push('pet-chat.js');
   if (!notes && !directory) files.push('coast.css','skins.js');
-  if (['douyinqushuiyintest','kuaishoujiexi','bilibilishipinjiexitest','Tiktokshipingjiexitest',
-    'xxiazaibykele','bilibilitest/public'].includes(path)) files.push('skins.css');
+  if (separate || (pagesBuild.has(path) && !notes)) files.push('skins.css');
   if (pagesBuild.has(path)) files.push('build-pages.mjs');
   for (const name of files) {
-    if (snapshot && name==='skins.js') continue;
+    if (separate && name==='skins.js') continue;
     if (path==='bilibilitest/public' && legacyOnly.has(name)) continue;
     const source=name==='video-save.js'?'../media/video-save.js':name==='pet-chat.js'?'../pet-chat.js':name;
     let data=name==='skins.js'?skins:readFileSync(resolve(base,source));
-    if (name==='video-save.js' && snapshot) {
+    if (name==='video-save.js' && separate) {
       data=data.toString().replace(/  \/\/ BEGIN parse reuse[\s\S]*?  \/\/ END parse reuse\n/,'');
     }
     save(path+'/'+name,data);
@@ -72,4 +66,9 @@ for (const path of paths) {
   }
   save(path+'/index.html',html);
 }
-if (changed && !write) process.exitCode=1;
+// Validate every site before changing any shared frontend file.
+for (const [target, {name, bytes}] of plan) {
+  console.log(write ? 'sync' : 'drift', name);
+  if (write) writeFileSync(target, bytes);
+}
+if (plan.size && !write) process.exitCode=1;

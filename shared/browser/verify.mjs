@@ -5,18 +5,17 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname,resolve,sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { siteDirectories, isX, legacyB } from '../frontend/layout.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../..');
-const folders=['alljiexi/public','insjiexi/public','weibojiexiceshi/public','Tiktokshipingjiexitest',
-  'xiaohongshuqushuiyintest','youtubejiexisite','bilibilishipinjiexitest','douyinqushuiyintest',
-  'kuaishoujiexi','xxiazaibykele','bilibilitest/public'];
+const folders=siteDirectories(root);
 const executablePath=process.env.CHROMIUM || (existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined);
 const browser=await chromium.launch({executablePath,headless:true,args:['--enable-unsafe-swiftshader']});
 const origin='https://test.invalid';
 
 async function exercise(folder,expired) {
   const directory=resolve(root,folder);
-  const legacy=folder.startsWith('bilibilitest');
-  const snapshot=legacy || folder==='xxiazaibykele';
+  const legacy=folder === legacyB;
+  const snapshot=legacy || isX(folder);
   const page=await browser.newPage({
     viewport:{width:390,height:844},
     deviceScaleFactor:folder==='alljiexi/public'?2:1
@@ -83,10 +82,16 @@ async function exercise(folder,expired) {
       assert.equal(await field.inputValue(),value);
       assert.ok(await field.isVisible(),'Form is visible in '+name);
     };
+    // The renderer intentionally pauses outside the viewport. Theme changes
+    // preserve the focused textarea, so explicitly reveal the stage first.
+    const waitForStage = async () => {
+      await page.locator('#cl-motion-stage').scrollIntoViewIfNeeded();
+      await page.waitForSelector('#cl-motion-stage.cl-live',{state:'attached',timeout:15000});
+    };
     if(!expired && !legacy) {
       const walk=page.waitForResponse(origin+'/closure-walk.svg');
       await change('closure');
-      await page.waitForSelector('#cl-motion-stage.cl-live',{state:'attached'});
+      await waitForStage();
       assert.equal(await (await walk).finished(),null);
       await form.click();
       await page.waitForFunction(()=>{
@@ -109,7 +114,7 @@ async function exercise(folder,expired) {
       await page.waitForFunction(ctx=>ctx.isContextLost(),gl);
       await gl.dispose();
       await change('closure');
-      await page.waitForSelector('#cl-motion-stage.cl-live',{state:'attached'});
+      await waitForStage();
       assert.equal(await page.locator('#cl-motion-actor').count(),1);
     } else if(!expired) await change('paper');
     const greeting=expired?page.waitForResponse(r=>new URL(r.url()).pathname==='/rossi-click.js'):null;
@@ -160,7 +165,6 @@ async function exercise(folder,expired) {
 let failures=0;
 try {
   for(const name of folders) {
-    if(!existsSync(resolve(root,name))&&['xxiazaibykele','bilibilitest/public'].includes(name))continue;
     for (const expired of [false,true]) {
       try { await exercise(name,expired); }
       catch(e) { ++failures; console.error(name,expired?'expired':'active',e.message.slice(0,300)); }

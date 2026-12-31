@@ -1,6 +1,6 @@
 # 下载和解析的共享模块
 
-将 allfeedback 和九个有仓库的在役站点放在同一目录。可将 X 和 bilibilitest 快照一并放入，以启用对应的检查。使用 Node 24、Bash 4.4 以上和项目各自锁定的依赖。首次启用媒体可靠性模块时需要 shared/migrations/2026-12-20-reliability.sql 中的表。日常同步仅改本地文件。
+将 allfeedback 和九个有仓库的在役站点放在同一目录。可选加入 X（xxiazaibykele）、Threads（threadsjiexi）仓库和 bilibilitest 快照。两个可选仓库均需先执行 npm ci。X 仓库以 public/ 为发布目录，旧版静态快照仍可在根目录检查。使用 Node 24、Bash 4.4 以上和项目各自锁定的依赖。首次启用媒体可靠性模块时需要 shared/migrations/2026-12-20-reliability.sql 中的表。日常同步仅改本地文件。
 
 在 allfeedback 仓库中运行以下命令。默认检查差异，只有带 --write 才会写入。
 
@@ -9,9 +9,11 @@
     node --test shared/media/sites.test.mjs shared/backend/sites.test.mjs
     bash shared/media/release.sh
 
-shared/media/client.mjs 是六站 RedFox 调度、时限、续签和共享预算的原件。shared/backend/sync.mjs 维护 alljiexi/budget/client.mjs 和五个 Pages Worker 的同一段代码，还同步带有同名标记的解析准入、统计、下载代理和管理面板。只有小红书使用 xhs-ranking.js。TikTok、Instagram 和微博的上游接口各自独立，不会被 RedFox 客户端覆盖。
+shared/media/client.mjs 是六站 RedFox 调度、时限、续签和共享预算的原件。shared/backend/sync.mjs 维护 alljiexi/budget/client.mjs 和五个 Pages Worker 的同一段代码，还同步带有同名标记的解析准入、统计、下载代理和管理面板。quota.js 将日上限和成功次数按同一个北京时间日期返回。只有小红书使用 xhs-ranking.js。
 
-shared/media/parse-fetch.js 负责解析去重和续签，shared/media/disk.js 提供本地暂存，video-save.js 是浏览器入口。shared/frontend/sync.mjs 分发公共资源，桌宠脚本原件为 shared/pet-chat.js。修改资源时同时更新使用它的 HTML 版本号。独立站 X 的静态文件也在前端检查范围内，发布步骤与其他项目分开。
+下载分片校验由 shared/backend/media-range.js 同步。各站保留自己的来源、授权和超时规则。只有区间、长度和编码一致的 206 响应才能交给下载器，越界的 416 响应保留文件总长度。TikTok、Instagram 和微博的上游接口各自独立，不会被 RedFox 客户端覆盖。
+
+shared/media/parse-fetch.js 负责解析去重和续签，shared/media/disk.js 提供本地暂存，video-save.js 是浏览器入口。shared/frontend/sync.mjs 分发公共资源，桌宠脚本原件为 shared/pet-chat.js。修改资源时同时更新使用它的 HTML 版本号。独立站 X 的静态文件也在前端检查范围内。同步时保留独立加载器和不含续签功能的下载脚本，发布步骤与其他项目分开。
 
 审核各仓库变更、核实部署基线和数据库后，再决定是否发布。release.sh 默认只做检查和构建。显式添加 --publish 会按脚本中的清单依次推送主分支，跨仓库发布无法保证原子性。若中断，需要核实各站实际生效的版本。
 
@@ -32,9 +34,9 @@ shared/media/parse-fetch.js 负责解析去重和续签，shared/media/disk.js �
 
 在十个同级仓库中执行 `node --test allfeedback/shared/media/sites.test.mjs` 可独立检查九站入口。该检查已加入 release.sh。同步脚本维护共享副本，页面接入和验证门禁仍由各站维护。审核时同时检查站点脚本的版本引用。
 
-shared/embedded 下的聊天和解析记录模块面向六个内嵌脚本的站点。它们依赖各站的 ipLimitKey 和原有聊天表结构。小红书通过 trace 传入失败信息，微博通过 isPreview 传入 Workers 预览域判断。TikTok 与 Instagram 只同步 `shared chat write` 标记内的写入流程。首条消息、建会话和摘要更新由 D1 一次提交，附件写入失败不会建会话。运行 `node --test shared/embedded/chat.test.mjs` 可检查八站失败回滚与附件保护。不要用旧 pf-sync.mjs 把带有独立导入或其他表结构的模块直接覆盖进去。
+shared/embedded 下的聊天和解析记录模块面向六个内嵌脚本的站点。它们依赖各站的 ipLimitKey 和原有聊天表结构。小红书通过 trace 传入失败信息，微博通过 isPreview 传入 Workers 预览域判断。TikTok、Instagram 和可选的 Threads 只同步 `shared chat write` 和 `shared chat range` 标记内的读写逻辑，保留各自的导入和会话校验。附件范围读取源文件是 `shared/chat-range.js`，同步时同时更新总入口和 X 的独立副本。首条消息、建会话和摘要更新由 D1 一次提交，附件写入失败不会建会话。运行 `node --test shared/embedded/chat.test.mjs` 可检查失败回滚、范围读取与附件保护。不要用旧 pf-sync.mjs 把带有独立导入或其他表结构的模块直接覆盖进去。
 
-微博的全站定时任务已迁入独立配置。请先按微博仓库的说明切换定时任务。遗留 B 站和 X 的本地快照独立于 GitHub 发布列表，参加本地检查与测试。
+微博的全站定时任务已迁入独立配置。请先按微博仓库的说明切换定时任务。遗留 B 站、X 和 Threads 参加本地检查与测试。三者不在此脚本的推送列表中，使用各自的发布流程。
 
 ## 本地验收与页面结构
 

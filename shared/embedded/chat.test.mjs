@@ -1,6 +1,7 @@
 // Use the actual sibling handlers with local SQLite and in-memory R2.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { makeChatEnv } from '../../test/helpers.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -13,6 +14,7 @@ const sites = {
   weibo: 'weibojiexiceshi/worker.js',
   tiktok: 'Tiktokshipingjiexitest/functions/api/chat/[[route]].js',
   ins: 'insjiexi/src/live-chat.js',
+  threads: 'threadsjiexi/src/live-chat.js',
 };
 const origin = 'https://chat.localhost';
 const ip = '192.0.2.12';
@@ -39,15 +41,16 @@ function setup(t, fetch) {
     }
     return fetch(new Request(origin+'/api/chat/send',{method:'POST',headers:h,body}),env,ctx);
   };
-  const get = route => fetch(new Request(origin+'/api/chat/'+route,{headers}),env,ctx);
+  const get = (route,extra) => fetch(new Request(origin+'/api/chat/'+route,{headers:{...headers,...extra}}),env,ctx);
   const count = table => db.db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n;
   return {db,bucket,send,get,tasks,count};
 }
 
 for(const [site,path] of Object.entries(sites)) {
+  if (site==='threads' && !existsSync(new URL('threadsjiexi/',root))) continue;
   const mod=await import(new URL(path,root));
   const handler = site==='tiktok' ? (request,env,ctx)=>mod.onRequest({request,env,...ctx})
-    : site==='ins' ? mod.createLiveChat('ins').handle : mod.default.fetch.bind(mod.default);
+    : ['ins','threads'].includes(site) ? mod.createLiveChat(site).handle : mod.default.fetch.bind(mod.default);
   for (const withFile of [false,true]) test(site+' rolls back an empty new session on '+(withFile?'attachment':'text')+' batch failure',async t=>{
     const {db,bucket,send,count} = setup(t,handler);
     let tried=false;
@@ -114,7 +117,40 @@ for(const [site,path] of Object.entries(sites)) {
     assert.equal((await send()).status,403);
     assert.equal(count('chat_sessions'),0);
   });
-  if (site==='ins' || site==='tiktok') continue;
+  test(site+' reads only the requested attachment bytes, with no full-file fallback', async t=>{
+    const {bucket,send,get}=setup(t,handler);
+    const {sessionId,token,message} = await (await send(true)).json();
+    const path = 'file?sid='+sessionId+'&key='+message.attKey;
+    const load = range => get(path, { 'X-Chat-Token':token, ...(range ? {Range:'bytes='+range} : {}) });
+    const spy = t.mock.method(bucket,'get');
+    assert.equal((await get(path)).status,403);
+    assert.equal(spy.mock.callCount(),0);
+    const full=await load();
+    assert.equal(full.status,200);
+    assert.equal(full.headers.has('Content-Range'),false);
+    const bytes=new Uint8Array(await full.arrayBuffer());
+    assert.equal(bytes.length,8);
+    for(const [range,start,end] of [['2-4',2,4],['4-',4,7],['-3',5,7],['-999',0,7],['6-15',6,7]]) {
+      const part=await load(range);
+      assert.equal(part.status,206);
+      assert.equal(part.headers.get('Content-Range'),'bytes '+start+'-'+end+'/8');
+      assert.equal(Number(part.headers.get('Content-Length')),end-start+1);
+      assert.deepEqual(new Uint8Array(await part.arrayBuffer()),bytes.slice(start,end+1));
+    }
+    for(const bad of ['8-','5-4','-0','-','1-2,5-7']) {
+      const denied=await load(bad);
+      assert.equal(denied.status,416,bad);
+      assert.equal(denied.headers.get('Content-Range'),'bytes */8');
+    }
+    assert.equal(spy.mock.callCount(),6);
+    spy.mock.mockImplementation(()=>{throw new Error('storage unavailable');});
+    assert.equal((await load('1-')).status,503);
+    assert.equal(spy.mock.callCount(),7);
+    spy.mock.mockImplementation(()=>({size:8,body:bytes,range:{offset:1,length:7}}));
+    assert.equal((await load('1-')).status,503);
+  });
+
+  if (['ins','threads','tiktok'].includes(site)) continue;
   test(site+' rechecks blocks on send and keeps the last denial during a D1 read failure', async t=>{
     const {db,send,count}=setup(t,handler);
     db.db.prepare("INSERT INTO blocklist(type,value,created_at) VALUES('fp',?,1)").run(fp);

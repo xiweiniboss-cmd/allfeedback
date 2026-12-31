@@ -63,12 +63,14 @@ function mediaStream(body, signal, maxBytes, release, size) {
         const { done, value } = await reader.read();
         if (!active) return;
         if (done) {
+          if (size !== null && total !== size) throw new RangeError('文件传输不完整');
           close();
           c.close();
           return;
         }
         total += value.byteLength;
         if (total > maxBytes) throw new RangeError('文件超过下载上限');
+        if (size !== null && total > size) throw new RangeError('文件长度不符');
         c.enqueue(value);
       } catch (error) {
         if (!active) return;
@@ -127,8 +129,15 @@ async function proxyMedia(request, url, {
     if (![200, 206].includes(response.status) || (!isHead && !response.body)) {
       return json({ ok: false, error: '下载失败（HTTP ' + response.status + '）' }, 502);
     }
-    const length = Number(source.get('content-length'));
-    if (length > maxBytes) return json({ ok: false, error: '文件超过下载上限' }, 413);
+    if (response.status === 206 && !validMediaPart(response, request)) {
+      return json({ ok: false, error: '下载分段无效，请重新下载' }, 502);
+    }
+    const rawLength = source.get('content-length');
+    const length = rawLength === null ? null : Number(rawLength);
+    if (length !== null && (!/^\d+$/.test(rawLength) || !Number.isSafeInteger(length))) {
+      return json({ ok: false, error: '文件长度无效' }, 502);
+    }
+    if (length !== null && length > maxBytes) return json({ ok: false, error: '文件超过下载上限' }, 413);
     const type = source.get('content-type') || '';
     const h = new Headers({
       'Content-Type': /^(?:video|audio|image)\/[a-z0-9.+-]+(?:\s*;|$)/i.test(type) && !/svg/i.test(type)
@@ -144,8 +153,8 @@ async function proxyMedia(request, url, {
       }
     }
     if (response.status === 206) {
-      if (source.has('content-range')) h.set('Content-Range', source.get('content-range'));
-      if (identity) h.set('Accept-Ranges', 'bytes');
+      h.set('Content-Range', source.get('content-range'));
+      h.set('Accept-Ranges', 'bytes');
     }
     if (disposition) h.set('Content-Disposition', contentDisposition(disposition, url.searchParams.get('filename') || filename));
     const body = isHead ? null : mediaStream(response.body, signal, maxBytes, lease?.release, identity ? length : null);
